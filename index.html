@@ -384,8 +384,8 @@
   </div>
 
   <!-- ==================== 1. 카드 등록 / 수정 모달 ==================== -->
-  <div id="formModal" class="hidden fixed inset-0 z-40 bg-navy/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
-    <div class="bg-card border border-line rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+  <div id="formModal" class="hidden fixed inset-0 z-40 bg-navy/60 backdrop-blur-sm flex items-center justify-center pt-8 pb-3 px-2.5 sm:p-4">
+    <div class="bg-card border border-line rounded-2xl w-full max-w-2xl max-h-[85vh] sm:max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="px-4 py-3 border-b border-line flex items-center justify-between bg-ivory/70 shrink-0">
         <h2 id="formModalTitle" class="text-base font-black text-navy">새 컬렉션 카드 등록</h2>
         <button id="btnCloseForm" type="button" class="w-9 h-9 rounded-xl hover:bg-line/50 text-navy font-black">✕</button>
@@ -396,7 +396,7 @@
         <div id="photoDropZone" tabindex="0" class="relative w-full h-56 sm:h-64 rounded-2xl border-2 border-dashed border-line bg-ivory flex flex-col items-center justify-center overflow-hidden cursor-pointer transition-all outline-none">
           <div id="photoPreviewWrap" class="w-full h-full hidden relative"></div>
           <div id="photoPlaceholder" class="text-center px-4 pointer-events-none">
-            <p class="text-sm font-extrabold text-navy mb-1">여기를 클릭 후 Ctrl+V(Cmd+V)로 사진 붙여넣기</p>
+            <p class="text-[13px] sm:text-sm font-extrabold text-navy mb-1 whitespace-nowrap">클릭후 Ctrl+V로 사진 붙여넣기</p>
             <p class="text-xs text-inkMuted">또는 이미지를 끌어다 놓거나 아래 버튼을 사용하세요</p>
           </div>
           <span id="pasteFocusBadge" class="hidden absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-gulf text-white text-[10px] font-black shadow">Ctrl+V 붙여넣기 대기 중</span>
@@ -2375,10 +2375,10 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
             }
           }
           el.photoDropZone?.focus();
-          showToast('사진 영역을 누른 상태에서 Ctrl+V(Cmd+V)로 붙여넣어 주세요.');
+          showToast('사진 영역을 누른 상태에서 Ctrl+V로 붙여넣어 주세요.');
         } catch {
           el.photoDropZone?.focus();
-          showToast('브라우저 권한 제한으로 Ctrl+V(Cmd+V)를 직접 눌러 붙여넣어 주세요.');
+          showToast('브라우저 권한 제한으로 Ctrl+V를 직접 눌러 붙여넣어 주세요.');
         }
       });
 
