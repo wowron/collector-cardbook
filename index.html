@@ -777,9 +777,10 @@
         <button type="button" data-layout="grid" class="mc-layout-btn u-btn bg-white text-navy border border-line">그리드</button>
       </div>
       <div id="multiCutSlots" class="grid grid-cols-2 gap-2.5 max-h-64 overflow-y-auto"></div>
-      <div class="grid grid-cols-2 gap-2">
-        <button id="btnAddExtraPhoto" type="button" class="u-btn bg-white text-navy border border-line">+ 추가 사진 넣기</button>
-        <button id="btnApplyMultiCut" type="button" class="u-btn bg-gulf text-white">선택 적용</button>
+      <div class="grid grid-cols-3 gap-1.5">
+        <button id="btnAddExtraPhoto" type="button" class="u-btn bg-white hover:bg-ivory text-navy border border-line px-1.5">+ 파일 추가</button>
+        <button id="btnPasteExtraPhoto" type="button" class="u-btn bg-white hover:bg-ivory text-navy border border-line px-1.5">붙여넣기</button>
+        <button id="btnApplyMultiCut" type="button" class="u-btn bg-gulf hover:bg-[#d95619] text-white px-1.5">선택 적용</button>
       </div>
     </div>
   </div>
@@ -1562,6 +1563,22 @@
       }
       renderFormPhotoPreview();
       showToast('사진이 등록되었습니다. [AI 분석]을 눌러보세요.');
+    }
+
+    async function addExtraPhotoFromFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('이미지 파일만 추가할 수 있습니다.', true);
+        return;
+      }
+      const dataUrl = await readFileAsCompressedDataUrl(file);
+      const idx = formPhotoPool.extras.length;
+      formPhotoPool.extras.push(dataUrl);
+      if (formSelectedKeys.length < 4) {
+        formSelectedKeys.push(`extra_${idx}`);
+      }
+      renderFormPhotoPreview();
+      openMultiCutModal();
+      showToast(`추가 사진 ${idx + 1}이(가) 등록되었습니다.`);
     }
 
     function openLightbox(images, startIndex = 0, caption = '') {
@@ -2356,14 +2373,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       });
       el.extraPhotoInput?.addEventListener('change', async (e) => {
         const file = e.target.files?.[0];
-        if (file) {
-          const dataUrl = await readFileAsCompressedDataUrl(file);
-          const idx = formPhotoPool.extras.length;
-          formPhotoPool.extras.push(dataUrl);
-          formSelectedKeys.push(`extra_${idx}`);
-          renderFormPhotoPreview();
-          openMultiCutModal();
-        }
+        if (file) await addExtraPhotoFromFile(file);
         e.target.value = '';
       });
 
@@ -2396,7 +2406,12 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         if (!imgItem) return;
         e.preventDefault();
         const file = imgItem.getAsFile();
-        if (file) await setMainPhotoFromFile(file);
+        if (!file) return;
+        if (!el.multiCutModal.classList.contains('hidden')) {
+          await addExtraPhotoFromFile(file);
+        } else {
+          await setMainPhotoFromFile(file);
+        }
       });
 
       el.btnPaste?.addEventListener('click', async () => {
@@ -2633,6 +2648,26 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       el.btnOpenMultiCut?.addEventListener('click', openMultiCutModal);
       el.btnCloseMultiCut?.addEventListener('click', () => el.multiCutModal.classList.add('hidden'));
       el.btnAddExtraPhoto?.addEventListener('click', () => el.extraPhotoInput?.click());
+      el.btnPasteExtraPhoto?.addEventListener('click', async () => {
+        try {
+          if (navigator.clipboard && navigator.clipboard.read) {
+            const clipItems = await navigator.clipboard.read();
+            for (const item of clipItems) {
+              const imgType = item.types.find(t => t.startsWith('image/'));
+              if (imgType) {
+                const blob = await item.getType(imgType);
+                await addExtraPhotoFromFile(new File([blob], 'pasted-extra.png', { type: imgType }));
+                return;
+              }
+            }
+            showToast('클립보드에 복사된 이미지가 없습니다.', true);
+            return;
+          }
+          showToast('이 화면에서 Ctrl+V를 눌러 추가 사진을 붙여넣어 주세요.');
+        } catch {
+          showToast('브라우저 권한 제한 시 이 화면에서 Ctrl+V로 바로 붙여넣어 주세요.');
+        }
+      });
       el.btnApplyMultiCut?.addEventListener('click', () => {
         renderFormPhotoPreview();
         el.multiCutModal.classList.add('hidden');
