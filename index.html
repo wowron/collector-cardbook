@@ -784,6 +784,15 @@
         <button type="button" data-layout="vertical" class="mc-layout-btn u-btn bg-white text-navy border border-line">세로 분할</button>
         <button type="button" data-layout="grid" class="mc-layout-btn u-btn bg-white text-navy border border-line">그리드</button>
       </div>
+      <div id="multiCutSubPosWrap" class="space-y-1.5">
+        <p class="text-[11px] font-extrabold text-navy">서브 사진 위치 (메인 끝선 간격 유지)</p>
+        <div class="grid grid-cols-4 gap-1.5" id="multiCutSubPosBtns">
+          <button type="button" data-subpos="tl" class="mc-subpos-btn u-btn bg-white text-navy border border-line text-xs">좌측 상단</button>
+          <button type="button" data-subpos="tr" class="mc-subpos-btn u-btn bg-white text-navy border border-line text-xs">우측 상단</button>
+          <button type="button" data-subpos="bl" class="mc-subpos-btn u-btn bg-white text-navy border border-line text-xs">좌측 하단</button>
+          <button type="button" data-subpos="br" class="mc-subpos-btn u-btn bg-navy text-white text-xs">우측 하단</button>
+        </div>
+      </div>
       <div id="multiCutSlots" class="grid grid-cols-2 gap-2.5 max-h-64 overflow-y-auto"></div>
       <div class="grid grid-cols-3 gap-1.5">
         <button id="btnAddExtraPhoto" type="button" class="u-btn bg-white hover:bg-ivory text-navy border border-line px-1.5">+ 파일 추가</button>
@@ -995,6 +1004,7 @@
     let pendingAfterApiKey = null;
     let formPriceMeta = { type: '', note: '', sources: [], lowestNewUrl: '', lowestNewLabel: '' };
     let formMultiCutLayout = 'pip';
+    let formSubPhotoPos = 'br';
     let formPhotoPool = { original: '', ai: '', official: '', extras: [] };
     let formSelectedKeys = [];
     let lightboxImages = [];
@@ -1503,7 +1513,7 @@
       return entries.length > 0 ? [entries[0].src] : [];
     }
 
-    function renderPhotoMarkup(images, layout = 'pip', heightClass = 'h-44') {
+    function renderPhotoMarkup(images, layout = 'pip', heightClass = 'h-44', subPos = 'br') {
       const list = (images || []).filter(Boolean);
       if (list.length === 0) return '';
       if (list.length === 1) {
@@ -1527,10 +1537,17 @@
           ${sliced.map((s, i) => `<img src="${s}" alt="사진 ${i + 1}" class="w-full h-full object-cover" />`).join('')}
         </div>`;
       }
-      // 기본 pip: 1번 메인 + 2번 우측 하단 작은 창
+      const posClassMap = {
+        tl: 'top-2 left-2',
+        tr: 'top-2 right-2',
+        bl: 'bottom-2 left-2',
+        br: 'bottom-2 right-2'
+      };
+      const pipPosClass = posClassMap[subPos] || posClassMap.br;
+      // 기본 pip: 1번 메인 + 2번 끝선 간격(8px) 유지 서브 창
       return `<div class="relative w-full ${heightClass} rounded-xl overflow-hidden bg-white">
         <img src="${list[0]}" alt="메인 사진" class="w-full h-full object-cover" />
-        <img src="${list[1]}" alt="서브 사진" class="absolute bottom-2 right-2 w-[34%] h-[38%] object-cover rounded-lg border-2 border-white shadow-lg bg-white" />
+        <img src="${list[1]}" alt="서브 사진" class="absolute ${pipPosClass} w-[34%] h-[38%] object-cover rounded-lg border-2 border-white shadow-lg bg-white" />
       </div>`;
     }
 
@@ -1545,8 +1562,8 @@
       el.photoPlaceholder.classList.add('hidden');
       el.photoPreviewWrap.classList.remove('hidden');
       el.photoPreviewWrap.innerHTML = `
-        ${renderPhotoMarkup(imgs, formMultiCutLayout, 'h-full')}
-        <button id="btnClearFormPhoto" type="button" class="absolute top-2 left-2 px-2 py-1 rounded-lg bg-black/65 hover:bg-black/80 text-white text-[10px] font-bold">사진 비우기</button>
+        ${renderPhotoMarkup(imgs, formMultiCutLayout, 'h-full', formSubPhotoPos)}
+        <button id="btnClearFormPhoto" type="button" class="absolute top-2 ${formMultiCutLayout === 'pip' && formSubPhotoPos === 'tl' ? 'right-2' : 'left-2'} z-10 px-2 py-1 rounded-lg bg-black/65 hover:bg-black/80 text-white text-[10px] font-bold">사진 비우기</button>
       `;
       const clearBtn = $('btnClearFormPhoto');
       if (clearBtn) {
@@ -1620,6 +1637,11 @@
       document.querySelectorAll('.mc-layout-btn').forEach(btn => {
         const active = btn.dataset.layout === formMultiCutLayout;
         btn.className = `mc-layout-btn u-btn ${active ? 'bg-navy text-white' : 'bg-white text-navy border border-line'}`;
+      });
+      el.multiCutSubPosWrap?.classList.toggle('hidden', formMultiCutLayout !== 'pip');
+      document.querySelectorAll('.mc-subpos-btn').forEach(btn => {
+        const active = btn.dataset.subpos === formSubPhotoPos;
+        btn.className = `mc-subpos-btn u-btn text-xs ${active ? 'bg-navy text-white' : 'bg-white text-navy border border-line'}`;
       });
       el.multiCutSlots.innerHTML = entries.map(entry => {
         const orderIdx = formSelectedKeys.indexOf(entry.key);
@@ -2204,7 +2226,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         }
 
         const photoBlock = cardImgs.length
-          ? `<div class="rounded-xl overflow-hidden border border-line/80 bg-white">${renderPhotoMarkup(cardImgs, item.multiCutLayout || 'pip', 'h-44')}</div>`
+          ? `<div class="rounded-xl overflow-hidden border border-line/80 bg-white">${renderPhotoMarkup(cardImgs, item.multiCutLayout || 'pip', 'h-44', item.subPhotoPos || 'br')}</div>`
           : `<div class="h-36 rounded-xl bg-ivory/75 border border-dashed border-line flex flex-col items-center justify-center text-inkMuted text-[11px] font-bold gap-1">
               <span>사진 미등록</span>
               <span class="text-[10px] opacity-75">카드를 눌러 수정·사진 추가</span>
@@ -2327,6 +2349,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
 
       formPriceMeta = item?.priceMeta ? { ...item.priceMeta } : { type: '', note: '', sources: [], lowestNewUrl: '', lowestNewLabel: '' };
       formMultiCutLayout = item?.multiCutLayout || 'pip';
+      formSubPhotoPos = item?.subPhotoPos || 'br';
 
       const existingImgs = (Array.isArray(item?.images) && item.images.length) ? item.images : (item?.image ? [item.image] : []);
       formPhotoPool = {
@@ -2370,7 +2393,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       const imgs = (Array.isArray(item.images) && item.images.length) ? item.images : (item.image ? [item.image] : []);
       if (imgs.length > 0) {
         el.detailPhotoWrap.classList.remove('hidden');
-        el.detailPhotoWrap.innerHTML = renderPhotoMarkup(imgs, item.multiCutLayout || 'pip', 'h-full');
+        el.detailPhotoWrap.innerHTML = renderPhotoMarkup(imgs, item.multiCutLayout || 'pip', 'h-full', item.subPhotoPos || 'br');
         el.detailPhotoWrap.onclick = () => openLightbox(imgs, 0, `${item.brand || ''} ${item.name || ''}`.trim());
       } else {
         el.detailPhotoWrap.classList.remove('hidden');
@@ -2800,6 +2823,13 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
           openMultiCutModal();
         });
       });
+      document.querySelectorAll('.mc-subpos-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          formSubPhotoPos = btn.dataset.subpos || 'br';
+          renderFormPhotoPreview();
+          openMultiCutModal();
+        });
+      });
       el.multiCutSlots?.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-mc-key]');
         if (!btn) return;
@@ -2894,6 +2924,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
           image: activeImgs[0] || '',
           images: activeImgs,
           multiCutLayout: formMultiCutLayout,
+          subPhotoPos: formSubPhotoPos,
           createdAt: editingId ? (items.find(i => i.id === editingId)?.createdAt || Date.now()) : Date.now()
         };
         if (!payload.brand || !payload.name) {
