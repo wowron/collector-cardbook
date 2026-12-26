@@ -1100,7 +1100,19 @@
       }
     }
 
-    async function callGeminiWithFallback({ apiKey, parts, models, responseMimeType, responseModalities, preferImage = false, useSearch = false }) {
+    const _failedModelsSession = new Set();
+
+    async function callGeminiWithFallback({
+      apiKey,
+      parts,
+      models,
+      responseMimeType,
+      responseModalities,
+      preferImage = false,
+      useSearch = false,
+      fastMode = false,
+      timeoutMs = 15000
+    }) {
       const storageKey = preferImage ? WORKING_IMG_MODEL_STORAGE : WORKING_MODEL_STORAGE;
       const savedModel = localStorage.getItem(storageKey) || '';
       const baseList = Array.from(new Set([
@@ -1111,13 +1123,24 @@
       const tried = new Set();
       let lastError = null;
 
+      const fetchWithTimeout = async (url, options, ms) => {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), ms);
+        try {
+          return await fetch(url, { ...options, signal: ctrl.signal });
+        } finally {
+          clearTimeout(timer);
+        }
+      };
+
       const tryModelList = async (list) => {
         for (const model of list) {
-          if (tried.has(model)) continue;
+          if (tried.has(model) || _failedModelsSession.has(model)) continue;
           tried.add(model);
           try {
             const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-            const sendReq = async (withSearch) => {
+
+            const sendReq = async (withSearch, withNoThinking) => {
               const body = { contents: [{ parts }] };
               const genConfig = {};
               if (withSearch) {
@@ -1126,20 +1149,25 @@
                 genConfig.responseMimeType = responseMimeType;
               }
               if (responseModalities) genConfig.responseModalities = responseModalities;
+              if (fastMode && !preferImage) {
+                genConfig.temperature = 0.2;
+                genConfig.maxOutputTokens = 900;
+                if (withNoThinking) genConfig.thinkingConfig = { thinkingBudget: 0 };
+              }
               if (Object.keys(genConfig).length > 0) body.generationConfig = genConfig;
 
-              const r = await fetch(endpoint, {
+              const r = await fetchWithTimeout(endpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(body)
-              });
+              }, timeoutMs);
               const d = await r.json().catch(() => ({}));
               return { res: r, data: d };
             };
 
-            let { res, data } = await sendReq(useSearch);
-            if (!res.ok && useSearch && res.status === 400) {
-              ({ res, data } = await sendReq(false));
+            let { res, data } = await sendReq(useSearch, fastMode);
+            if (!res.ok && res.status === 400 && (useSearch || fastMode)) {
+              ({ res, data } = await sendReq(false, false));
             }
             if (!res.ok) {
               const errMsg = data?.error?.message || `HTTP ${res.status}`;
@@ -1150,23 +1178,24 @@
             localStorage.setItem(storageKey, model);
             return { data, model };
           } catch (err) {
-            lastError = err;
-            // API 키 자체가 잘못된 경우(INVALID_ARGUMENT + api key)는 즉시 중단
+            lastError = err?.name === 'AbortError' ? new Error('응답 시간 초과로 다음 모델로 전환합니다.') : err;
             const msg = String(err?.message || '').toLowerCase();
             if (msg.includes('api key not valid') || msg.includes('api_key_invalid')) {
               throw new Error('Gemini API 키가 유효하지 않습니다. 상단 [API 키]에서 다시 확인해 주세요.');
             }
-            if (!isModelUnavailableError(err)) throw err;
+            if (err?.status === 404 || msg.includes('no longer available') || msg.includes('not found')) {
+              _failedModelsSession.add(model);
+            }
+            if (err?.name === 'AbortError' || isModelUnavailableError(err)) continue;
+            throw err;
           }
         }
         return null;
       };
 
-      // 1차: 기본 우선순위 목록 시도
       const firstHit = await tryModelList(baseList);
       if (firstHit) return firstHit;
 
-      // 2차: API에서 실제 사용 가능한 모델 목록을 동적으로 받아 재시도
       const discovered = await discoverAvailableGeminiModels(apiKey, preferImage);
       if (discovered.length > 0) {
         const secondHit = await tryModelList(discovered);
@@ -1641,11 +1670,17 @@
 
       const origText = el.btnAiAnalyze.innerHTML;
       el.btnAiAnalyze.disabled = true;
-      el.btnAiAnalyze.innerHTML = '<span>분석 중...</span>';
+      let _aiSec = 0;
+      el.btnAiAnalyze.innerHTML = '<span class="text-[11px] sm:text-[13px]">분석 중...</span>';
+      const _aiTimer = setInterval(() => {
+        _aiSec += 1;
+        el.btnAiAnalyze.innerHTML = `<span class="text-[11px] sm:text-[13px]">분석 중 ${_aiSec}s</span>`;
+      }, 1000);
 
       try {
         const parts = [];
-        const imgPart = dataUrlToInlinePart(imgs[0]);
+        const fastImg = imgs[0] ? await compressImageDataUrl(imgs[0], 640, 0.72) : '';
+        const imgPart = dataUrlToInlinePart(fastImg);
         if (imgPart) parts.push(imgPart);
 
         const prompt = `당신은 다이캐스트(Hot Wheels, Mini GT, Tomica, Tarmac Works 등) 및 피규어(Bandai, Good Smile 등) 전문 감정사입니다.
@@ -1692,7 +1727,9 @@ JSON 스키마:
           parts,
           models: TEXT_MODEL_FALLBACKS,
           responseMimeType: 'application/json',
-          useSearch: true
+          useSearch: false,
+          fastMode: true,
+          timeoutMs: 14000
         });
 
         const parsed = parseJsonFromGeminiText(extractTextFromGemini(data));
@@ -1702,6 +1739,7 @@ JSON 스키마:
       } catch (err) {
         showToast(err?.message || 'AI 분석 중 오류가 발생했습니다.', true);
       } finally {
+        clearInterval(_aiTimer);
         el.btnAiAnalyze.disabled = false;
         el.btnAiAnalyze.innerHTML = origText;
       }
