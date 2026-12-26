@@ -667,6 +667,14 @@
         <button id="btnAiConfirmCloseX" type="button" class="w-9 h-9 rounded-xl hover:bg-line/50 text-navy font-black">✕</button>
       </div>
       <div id="aiConfirmScroll" class="overflow-y-auto p-4 space-y-3 flex-1">
+        <!-- 중복 보유 의심 알림 -->
+        <div id="aiConfirmDupWrap" class="hidden p-3 rounded-xl bg-rose-50 border-2 border-rose-300 space-y-2">
+          <div class="flex items-center gap-1.5 text-xs font-black text-rose-700">
+            <span>⚠️</span>
+            <span>이미 해당 제품을 보유하신 것 같습니다.</span>
+          </div>
+          <div id="aiConfirmDupList" class="space-y-1.5"></div>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
             <label class="block text-[11px] font-extrabold text-navy mb-1">대분류</label>
@@ -1762,6 +1770,119 @@ JSON 스키마:
       }
     }
 
+    function findDuplicateItems(brand, name) {
+      const targetName = String(name || '').trim();
+      const targetBrand = String(brand || '').trim();
+      if (!targetName) return [];
+
+      const normTargetName = normalizeForSearch(targetName);
+      const normTargetBrand = normalizeForSearch(targetBrand);
+      const tokenize = (s) => Array.from(new Set(
+        String(s || '')
+          .toLowerCase()
+          .replace(/[^a-z0-9가-힣]+/g, ' ')
+          .trim()
+          .split(/\s+/)
+          .filter(w => w.length >= 2 || /^\d+$/.test(w))
+      ));
+      const targetTokens = tokenize(targetName);
+
+      const calcOverlap = (aTokens, bTokens) => {
+        if (!aTokens.length || !bTokens.length) return 0;
+        const setB = new Set(bTokens);
+        const hits = aTokens.filter(t => setB.has(t)).length;
+        return hits / Math.min(aTokens.length, bTokens.length);
+      };
+
+      const matches = [];
+      for (const item of items) {
+        if (editingId && item.id === editingId) continue;
+        const itemName = String(item.name || '').trim();
+        const itemBrand = String(item.brand || '').trim();
+        if (!itemName) continue;
+
+        const normItemName = normalizeForSearch(itemName);
+        const normItemBrand = normalizeForSearch(itemBrand);
+        const brandMatch = !normTargetBrand || !normItemBrand ||
+          normTargetBrand === normItemBrand ||
+          normTargetBrand.includes(normItemBrand) ||
+          normItemBrand.includes(normTargetBrand);
+
+        let score = 0;
+        let viaSet = '';
+
+        if (normTargetName && normTargetName === normItemName) {
+          score = brandMatch ? 1.0 : 0.92;
+        } else {
+          const itemTokens = tokenize(itemName);
+          const overlap = calcOverlap(targetTokens, itemTokens);
+          const containsMatch = normTargetName.length >= 6 && normItemName.length >= 6 &&
+            (normTargetName.includes(normItemName) || normItemName.includes(normTargetName));
+
+          if (brandMatch && (overlap >= 0.65 || containsMatch)) {
+            score = Math.max(overlap, containsMatch ? 0.85 : 0);
+          } else if (!brandMatch && overlap >= 0.9) {
+            score = overlap * 0.9;
+          }
+        }
+
+        // 세트 구성품 안의 개별 차량/모델명과도 대조
+        if (score === 0 && Array.isArray(item.setItems) && item.setItems.length) {
+          for (const sub of item.setItems) {
+            const subName = String(sub?.name || '').trim();
+            if (!subName) continue;
+            const normSub = normalizeForSearch(subName);
+            const subOverlap = calcOverlap(targetTokens, tokenize(subName));
+            if ((normTargetName && normTargetName === normSub) || subOverlap >= 0.75) {
+              score = Math.max(0.75, subOverlap);
+              viaSet = subName;
+              break;
+            }
+          }
+        }
+
+        if (score > 0) {
+          matches.push({ item, score, viaSet });
+        }
+      }
+
+      matches.sort((a, b) => b.score - a.score);
+      return matches.slice(0, 3);
+    }
+
+    function renderAiDuplicateWarning(brand, name) {
+      if (!el.aiConfirmDupWrap || !el.aiConfirmDupList) return;
+      const dups = findDuplicateItems(brand, name);
+      if (dups.length === 0) {
+        el.aiConfirmDupWrap.classList.add('hidden');
+        el.aiConfirmDupList.innerHTML = '';
+        return;
+      }
+
+      el.aiConfirmDupList.innerHTML = dups.map(({ item, viaSet }) => {
+        const thumb = (Array.isArray(item.images) && item.images[0]) || item.image || '';
+        const qty = Math.max(1, parseNumeric(item.quantity || 1));
+        const meta = [item.mint || 'MISB', item.year || '', `현재 ${qty}개 보유`].filter(Boolean).join(' · ');
+        return `
+          <div class="p-2 rounded-lg bg-white border border-rose-200 flex items-center gap-2.5">
+            ${thumb
+              ? `<img src="${thumb}" alt="" class="w-11 h-11 rounded-lg object-cover border border-line shrink-0 bg-white" />`
+              : `<div class="w-11 h-11 rounded-lg bg-ivory border border-dashed border-line flex items-center justify-center text-[9px] font-bold text-inkMuted shrink-0">사진없음</div>`}
+            <div class="min-w-0 flex-1">
+              <p class="text-[11px] font-black text-navy truncate">[${escapeHtml(item.brand || '미분류')}] ${escapeHtml(item.name || '')}</p>
+              <p class="text-[10px] font-bold text-inkMuted truncate">${escapeHtml(meta)}</p>
+              ${viaSet ? `<p class="text-[10px] font-bold text-rose-600 truncate">세트 구성품 일치: ${escapeHtml(viaSet)}</p>` : ''}
+            </div>
+            <div class="flex flex-col gap-1 shrink-0">
+              <button type="button" data-dup-view="${escapeHtml(item.id)}" class="px-2 py-1 rounded-md bg-navy hover:bg-navy/90 text-white text-[10px] font-bold whitespace-nowrap">기존 카드 보기</button>
+              <button type="button" data-dup-plus="${escapeHtml(item.id)}" class="px-2 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold whitespace-nowrap">수량 +1</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      el.aiConfirmDupWrap.classList.remove('hidden');
+    }
+
     function openAiConfirmModal(d) {
       el.aiConfirmCategory.value = ['다이캐스트', '피규어', '기타'].includes(d.category) ? d.category : '다이캐스트';
       el.aiConfirmBrand.value = d.brand || '';
@@ -1797,6 +1918,7 @@ JSON 스키마:
         el.aiConfirmSetItemsWrap.classList.add('hidden');
       }
 
+      renderAiDuplicateWarning(d.brand, d.name);
       el.aiConfirmModal.classList.remove('hidden');
     }
 
@@ -2701,6 +2823,30 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         el.aiConfirmQty.value = Math.min(999, parseNumeric(el.aiConfirmQty.value) + 1);
       });
       el.btnAiConfirmApply?.addEventListener('click', applyAiDataToForm);
+      const refreshAiDupCheck = () => renderAiDuplicateWarning(el.aiConfirmBrand?.value, el.aiConfirmName?.value);
+      el.aiConfirmBrand?.addEventListener('input', refreshAiDupCheck);
+      el.aiConfirmName?.addEventListener('input', refreshAiDupCheck);
+      el.aiConfirmDupList?.addEventListener('click', (e) => {
+        const viewBtn = e.target.closest('[data-dup-view]');
+        if (viewBtn) {
+          const targetId = viewBtn.dataset.dupView;
+          el.aiConfirmModal.classList.add('hidden');
+          closeFormModal();
+          openDetailModal(targetId);
+          return;
+        }
+        const plusBtn = e.target.closest('[data-dup-plus]');
+        if (plusBtn) {
+          const item = items.find(i => i.id === plusBtn.dataset.dupPlus);
+          if (!item) return;
+          item.quantity = Math.min(999, Math.max(1, parseNumeric(item.quantity || 1)) + 1);
+          saveItems();
+          renderAll();
+          el.aiConfirmModal.classList.add('hidden');
+          closeFormModal();
+          showToast(`"${item.brand} ${item.name}" 보유 수량을 ${item.quantity}개로 늘렸습니다.`);
+        }
+      });
       el.btnAiConfirmReanalyze?.addEventListener('click', () => {
         const hint = `대분류: ${el.aiConfirmCategory.value}, 브랜드: ${el.aiConfirmBrand.value}, 제품명: ${el.aiConfirmName.value}, 연도: ${el.aiConfirmYear.value}, 구성: ${el.aiConfirmSetType.value}, 민트: ${el.aiConfirmMint.value}, 패키지: ${el.aiConfirmPackageType.value}`;
         el.aiConfirmModal.classList.add('hidden');
