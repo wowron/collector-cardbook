@@ -260,7 +260,7 @@
           </div>
           <div class="min-w-0">
             <h1 class="text-base sm:text-lg font-black text-navy truncate leading-tight">컬렉터 카드북</h1>
-            <p class="text-[11px] text-inkMuted truncate">미니카 · 피규어 트레이딩 카드 컬렉션 매니저</p>
+            <p class="text-[11px] text-inkMuted truncate">다이캐스트 · 피규어 트레이딩 카드 컬렉션 매니저</p>
           </div>
         </div>
         <!-- 상단 액션 버튼 5개 (모두 40px 균일 높이) -->
@@ -307,7 +307,7 @@
     <!-- 1차 대분류 탭 (4등분 균등 너비, 40px 높이) -->
     <div id="categoryTabs" class="grid grid-cols-4 gap-2">
       <button type="button" data-cat="전체" class="cat-tab u-btn bg-navy text-white border border-navy">전체</button>
-      <button type="button" data-cat="미니카" class="cat-tab u-btn bg-white text-navy border border-line hover:bg-ivory">미니카</button>
+      <button type="button" data-cat="다이캐스트" class="cat-tab u-btn bg-white text-navy border border-line hover:bg-ivory">다이캐스트</button>
       <button type="button" data-cat="피규어" class="cat-tab u-btn bg-white text-navy border border-line hover:bg-ivory">피규어</button>
       <button type="button" data-cat="기타" class="cat-tab u-btn bg-white text-navy border border-line hover:bg-ivory">기타</button>
     </div>
@@ -353,7 +353,7 @@
     <!-- 빈 상태 -->
     <div id="emptyState" class="hidden py-16 text-center bg-card border border-dashed border-line rounded-2xl">
       <p class="text-sm font-bold text-navy mb-1">표시할 컬렉션 카드가 없습니다.</p>
-      <p class="text-xs text-inkMuted mb-4">상단의 <b>+ 등록</b> 버튼을 눌러 미니카나 피규어를 추가해 보세요.</p>
+      <p class="text-xs text-inkMuted mb-4">상단의 <b>+ 등록</b> 버튼을 눌러 다이캐스트나 피규어를 추가해 보세요.</p>
     </div>
   </main>
 
@@ -441,7 +441,7 @@
           <div>
             <label class="block text-[11px] font-extrabold text-navy mb-1">대분류 *</label>
             <select id="fCategory" class="u-input">
-              <option value="미니카">미니카</option>
+              <option value="다이캐스트">다이캐스트</option>
               <option value="피규어">피규어</option>
               <option value="기타">기타</option>
             </select>
@@ -554,7 +554,7 @@
         </div>
 
         <div>
-          <label class="block text-[11px] font-extrabold text-navy mb-1">실차 설명 (미니카 전용)</label>
+          <label class="block text-[11px] font-extrabold text-navy mb-1">실차 설명 (다이캐스트 전용)</label>
           <textarea id="fRealCar" rows="2" placeholder="실제 차량의 제원, 역사, 레이싱 헤리티지 등" class="w-full rounded-xl border border-line bg-white p-2.5 text-xs focus:outline-none focus:border-gulfBlue"></textarea>
         </div>
 
@@ -643,7 +643,7 @@
           <p id="detailSignificance" class="text-xs text-ink leading-relaxed whitespace-pre-line">-</p>
         </div>
 
-        <!-- 실차 설명 (미니카 전용) -->
+        <!-- 실차 설명 (다이캐스트 전용) -->
         <div id="detailRealCarWrap" class="hidden p-3 rounded-2xl bg-ivory/70 border border-line space-y-1">
           <p class="text-xs font-extrabold text-navy">실차 설명</p>
           <p id="detailRealCar" class="text-xs text-ink leading-relaxed whitespace-pre-line">-</p>
@@ -671,7 +671,7 @@
           <div>
             <label class="block text-[11px] font-extrabold text-navy mb-1">대분류</label>
             <select id="aiConfirmCategory" class="u-input">
-              <option value="미니카">미니카</option>
+              <option value="다이캐스트">다이캐스트</option>
               <option value="피규어">피규어</option>
               <option value="기타">기타</option>
             </select>
@@ -900,7 +900,7 @@
     const SAMPLE_ITEMS = [
       {
         id: 'sample-amg-6x6',
-        category: '미니카',
+        category: '다이캐스트',
         brand: 'Hot Wheels',
         name: 'Mercedes-Benz G 63 AMG 6×6',
         setType: '단품',
@@ -924,7 +924,7 @@
       },
       {
         id: 'sample-mclaren-f1',
-        category: '미니카',
+        category: '다이캐스트',
         brand: 'Hot Wheels',
         name: 'McLaren Formula 1 Team 2025 2-Car Set',
         setType: '풀세트',
@@ -951,7 +951,7 @@
       },
       {
         id: 'sample-minigt-porsche',
-        category: '미니카',
+        category: '다이캐스트',
         brand: 'Mini GT',
         name: 'Porsche 911 GT3 RS Weissach Package',
         setType: '단품',
@@ -1100,7 +1100,7 @@
       }
     }
 
-    async function callGeminiWithFallback({ apiKey, parts, models, responseMimeType, responseModalities, preferImage = false }) {
+    async function callGeminiWithFallback({ apiKey, parts, models, responseMimeType, responseModalities, preferImage = false, useSearch = false }) {
       const storageKey = preferImage ? WORKING_IMG_MODEL_STORAGE : WORKING_MODEL_STORAGE;
       const savedModel = localStorage.getItem(storageKey) || '';
       const baseList = Array.from(new Set([
@@ -1117,18 +1117,30 @@
           tried.add(model);
           try {
             const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-            const body = { contents: [{ parts }] };
-            const genConfig = {};
-            if (responseMimeType) genConfig.responseMimeType = responseMimeType;
-            if (responseModalities) genConfig.responseModalities = responseModalities;
-            if (Object.keys(genConfig).length > 0) body.generationConfig = genConfig;
+            const sendReq = async (withSearch) => {
+              const body = { contents: [{ parts }] };
+              const genConfig = {};
+              if (withSearch) {
+                body.tools = [{ google_search: {} }];
+              } else if (responseMimeType) {
+                genConfig.responseMimeType = responseMimeType;
+              }
+              if (responseModalities) genConfig.responseModalities = responseModalities;
+              if (Object.keys(genConfig).length > 0) body.generationConfig = genConfig;
 
-            const res = await fetch(endpoint, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(body)
-            });
-            const data = await res.json().catch(() => ({}));
+              const r = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+              });
+              const d = await r.json().catch(() => ({}));
+              return { res: r, data: d };
+            };
+
+            let { res, data } = await sendReq(useSearch);
+            if (!res.ok && useSearch && res.status === 400) {
+              ({ res, data } = await sendReq(false));
+            }
             if (!res.ok) {
               const errMsg = data?.error?.message || `HTTP ${res.status}`;
               const err = new Error(errMsg);
@@ -1636,21 +1648,25 @@
         const imgPart = dataUrlToInlinePart(imgs[0]);
         if (imgPart) parts.push(imgPart);
 
-        const prompt = `당신은 미니카(Hot Wheels, Mini GT, Tomica, Tarmac Works 등) 및 피규어(Bandai, Good Smile 등) 전문 감정사입니다.
+        const prompt = `당신은 다이캐스트(Hot Wheels, Mini GT, Tomica, Tarmac Works 등) 및 피규어(Bandai, Good Smile 등) 전문 감정사입니다.
 첨부된 사진(및 사용자 힌트)을 정밀 분석하여 반드시 순수 JSON 객체 하나만 반환하세요.
 ${customHint ? `\n[사용자 수정 힌트]\n${customHint}\n` : ''}
 규칙:
 1. brand와 name은 제조사 공식 영어 표기 기준(예: "Hot Wheels", "Mini GT", "Mercedes-Benz G 63 AMG 6x6").
-2. category는 반드시 "미니카", "피규어", "기타" 중 하나.
+2. category는 반드시 "다이캐스트", "피규어", "기타" 중 하나.
 3. setType은 "단품", "풀세트", "파셜" 중 하나. 2대 이상 세트면 setItems 배열에 개별 차량/모델명을 담으세요.
 4. mint는 사진 상태를 보고 "MISB"(미개봉), "MIB"(개봉 민트), "VNM", "Opened", "Loose" 중 하나.
 5. Mini GT인 경우 사진에서 박스인지 블리스터(카드)인지 판독하여 packageType에 "박스" 또는 "블리스터"를 넣고, 해당 패키지 기준 시세 하나만 marketKrw/marketUsd에 넣으세요.
-6. releaseKrw, releaseUsd, marketKrw, marketUsd는 숫자(KRW 정수, USD 소수점 2자리)로 추정하세요.
+6. [시세 산정 엄격 규칙 - 혼선 금지]
+   - 반드시 사진 속 정확한 제조사·세부 라인업(예: Hot Wheels Mainline vs Premium vs RLC vs Elite 64 vs 2-Car Set, Mini GT 일반 vs Kaido House vs Chase 등)·스케일(1/64, 1/43, 1/18)·구성(단품/멀티팩)·민트 상태(MISB/MIB/Loose)가 모두 일치하는 동일 제품의 실제 최근 거래가(eBay Sold, 국내 전문샵·중고거래 실거래가)만 기준으로 삼으세요.
+   - 같은 차종이라도 저렴한 하위 보급형 라인업(예: 핫휠 일반 메인라인)이나 박스 없는 개봉품(Loose) 가격과 절대 혼동하여 시세를 낮게 잡지 마세요.
+   - 출시가(releaseKrw/releaseUsd)는 정식 발매가(배송비 제외), 현재 시세(marketKrw/marketUsd)는 현재 실제 구매 가능한 시장가(KRW 정수, USD 소수점 2자리, 환율 약 1,400~1,450원 기준 일관성 유지)로 산정하세요.
+   - priceNote에 어떤 세부 라인업·스케일·상태 기준으로 산정했는지(예: "Hot Wheels Premium 2-Car Set 1/64 미개봉(MISB) 최근 실거래가 기준")를 반드시 명시하세요.
 7. significance(수집 의미/특징)와 realCar(실차 설명, 피규어면 빈 문자열)는 한국어로 간결하게 작성하세요.
 
 JSON 스키마:
 {
-  "category": "미니카",
+  "category": "다이캐스트",
   "brand": "",
   "name": "",
   "year": 2025,
@@ -1675,7 +1691,8 @@ JSON 스키마:
           apiKey,
           parts,
           models: TEXT_MODEL_FALLBACKS,
-          responseMimeType: 'application/json'
+          responseMimeType: 'application/json',
+          useSearch: true
         });
 
         const parsed = parseJsonFromGeminiText(extractTextFromGemini(data));
@@ -1691,7 +1708,7 @@ JSON 스키마:
     }
 
     function openAiConfirmModal(d) {
-      el.aiConfirmCategory.value = ['미니카', '피규어', '기타'].includes(d.category) ? d.category : '미니카';
+      el.aiConfirmCategory.value = ['다이캐스트', '피규어', '기타'].includes(d.category) ? d.category : '다이캐스트';
       el.aiConfirmBrand.value = d.brand || '';
       el.aiConfirmName.value = d.name || '';
       el.aiConfirmYear.value = d.year || '';
@@ -1784,13 +1801,15 @@ JSON 스키마:
 제품: ${item.brand} ${item.name} (${item.year || '연도미상'}, ${item.setType}, ${item.mint}${isMiniGtBrand(item.brand) ? `, 패키지: ${item.packageType || '박스'}` : ''})
 기존 시세: ${formatKRW(item.marketKrw)} / ${formatUSD(item.marketUsd)}
 재확인 사유: ${reason}
+주의: 유사 차종의 하위 보급형 라인업(예: 일반 메인라인)이나 노박스(Loose) 가격과 절대 혼동하지 말고, 정확한 동일 라인업·스케일·패키지·상태 기준의 실제 최근 거래가(eBay Sold 및 국내 시세)로 산정하세요. 반드시 순수 JSON만 반환하세요.
 JSON: {"marketKrw": 0, "marketUsd": 0, "priceType": "신품 기준 또는 중고 기준", "priceNote": "재산정 근거 (한국어)"}`;
 
         const { data, model } = await callGeminiWithFallback({
           apiKey,
           parts: [{ text: prompt }],
           models: TEXT_MODEL_FALLBACKS,
-          responseMimeType: 'application/json'
+          responseMimeType: 'application/json',
+          useSearch: true
         });
         const res = parseJsonFromGeminiText(extractTextFromGemini(data));
         item.marketKrw = Math.round(parseNumeric(res.marketKrw)) || item.marketKrw;
@@ -1839,7 +1858,8 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
           apiKey,
           parts,
           models: TEXT_MODEL_FALLBACKS,
-          responseMimeType: 'application/json'
+          responseMimeType: 'application/json',
+          useSearch: true
         });
         const res = parseJsonFromGeminiText(extractTextFromGemini(data));
         item.componentCheck = {
@@ -1918,6 +1938,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         }
         const parsed = JSON.parse(raw);
         items = Array.isArray(parsed) && parsed.length ? parsed : SAMPLE_ITEMS.slice();
+        items = items.map(it => it && it.category === '미니카' ? { ...it, category: '다이캐스트' } : it);
       } catch (err) {
         console.warn('Failed to load stored items:', err);
         items = SAMPLE_ITEMS.slice();
@@ -2107,7 +2128,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
     function openFormModal(item = null) {
       editingId = item ? item.id : null;
       el.formModalTitle.textContent = item ? '컬렉션 카드 수정' : '새 컬렉션 카드 등록';
-      el.fCategory.value = item?.category || '미니카';
+      el.fCategory.value = item?.category || '다이캐스트';
       el.fBrand.value = item?.brand || '';
       el.fName.value = item?.name || '';
       el.fSetType.value = item?.setType || '단품';
@@ -2167,7 +2188,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       el.detailPackageBadge.textContent = item.packageType || '박스';
       el.detailPackageBadge.classList.toggle('hidden', !isMiniGtBrand(item.brand));
       el.detailTitle.textContent = item.name || '';
-      el.detailMetaLine.textContent = `${item.category || '미니카'} · ${item.setType || '단품'}`;
+      el.detailMetaLine.textContent = `${item.category || '다이캐스트'} · ${item.setType || '단품'}`;
 
       const imgs = (Array.isArray(item.images) && item.images.length) ? item.images : (item.image ? [item.image] : []);
       if (imgs.length > 0) {
