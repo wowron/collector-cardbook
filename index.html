@@ -402,53 +402,42 @@
           <span id="pasteFocusBadge" class="hidden absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-gulf text-white text-[10px] font-black shadow">Ctrl+V 붙여넣기 대기 중</span>
         </div>
 
-        <!-- 상단 버튼 줄: 카메라·업로드·붙여넣기(최소 동일 너비) + AI 분석 + AI/제조사 이미지 + 멀티 컷 -->
-        <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5">
-          <div class="grid grid-cols-3 gap-1.5 shrink-0">
-            <button id="btnCamera" type="button" class="u-btn bg-white hover:bg-ivory text-navy border border-line w-[72px] px-1">
-              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
-              <span class="text-[11px]">카메라</span>
-            </button>
-            <button id="btnUpload" type="button" class="u-btn bg-white hover:bg-ivory text-navy border border-line w-[72px] px-1">
-              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><path d="m21 15-5-5L5 21"></path></svg>
-              <span class="text-[11px]">업로드</span>
-            </button>
-            <button id="btnPaste" type="button" class="u-btn bg-white hover:bg-ivory text-navy border border-line w-[72px] px-1">
-              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1"></rect></svg>
-              <span class="text-[11px]">붙여넣기</span>
-            </button>
-          </div>
-          <div class="flex items-center gap-1.5 flex-1 min-w-[200px]">
-            <button id="btnAiAnalyze" type="button" class="u-btn flex-1 bg-gulf hover:bg-[#d95619] text-white px-2">
-              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
-              <span>AI 분석</span>
-            </button>
-            <button id="btnAiOfficialImage" type="button" class="u-btn flex-1 bg-navy hover:bg-navy/90 text-white px-2" title="AI 이미지 보정 및 제조사 공식 이미지 동시 조회 후 멀티 컷 열기">
-              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"></path></svg>
-              <span class="truncate">AI/제조사 이미지</span>
-            </button>
-            <!-- 멀티 컷 버튼: 사각형 2개가 겹쳐진 아이콘 -->
-            <button id="btnOpenMultiCut" type="button" class="u-btn w-10 shrink-0 bg-white hover:bg-ivory text-navy border border-line" title="멀티 컷 (1번 메인 + 2번 우측 하단 작은 창)">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
-                <rect x="4" y="4" width="12" height="12" rx="2"></rect>
-                <rect x="9" y="9" width="11" height="11" rx="2" fill="#FFFFFF"></rect>
-              </svg>
-            </button>
-          </div>
+        <!-- 상단 버튼 줄: 모바일 1줄 통합 (아이콘 3개 + AI 분석 + 이미지 보정 + 멀티컷) -->
+        <div class="flex flex-nowrap items-center gap-1 sm:gap-1.5">
+          <button id="btnCamera" type="button" title="카메라" aria-label="카메라" class="u-btn bg-white hover:bg-ivory text-navy border border-line w-9 sm:w-[70px] px-0 sm:px-1 shrink-0">
+            <svg class="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+            <span class="hidden sm:inline text-[11px]">카메라</span>
+          </button>
+          <button id="btnUpload" type="button" title="업로드" aria-label="업로드" class="u-btn bg-white hover:bg-ivory text-navy border border-line w-9 sm:w-[70px] px-0 sm:px-1 shrink-0">
+            <svg class="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><path d="m21 15-5-5L5 21"></path></svg>
+            <span class="hidden sm:inline text-[11px]">업로드</span>
+          </button>
+          <button id="btnPaste" type="button" title="붙여넣기" aria-label="붙여넣기" class="u-btn bg-white hover:bg-ivory text-navy border border-line w-9 sm:w-[70px] px-0 sm:px-1 shrink-0">
+            <svg class="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1"></rect></svg>
+            <span class="hidden sm:inline text-[11px]">붙여넣기</span>
+          </button>
+          <button id="btnAiAnalyze" type="button" class="u-btn flex-1 min-w-0 bg-gulf hover:bg-[#d95619] text-white px-1.5 sm:px-2">
+            <svg class="hidden sm:block w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
+            <span class="text-[11px] sm:text-[13px] truncate">AI 분석</span>
+          </button>
+          <button id="btnAiOfficialImage" type="button" class="u-btn flex-1 min-w-0 bg-navy hover:bg-navy/90 text-white px-1.5 sm:px-2" title="이미지 보정 후 멀티 컷 열기">
+            <svg class="hidden sm:block w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"></path></svg>
+            <span class="text-[11px] sm:text-[13px] truncate">이미지 보정</span>
+          </button>
+          <button id="btnOpenMultiCut" type="button" class="u-btn w-9 sm:w-10 shrink-0 bg-white hover:bg-ivory text-navy border border-line" title="멀티 컷 (1번 메인 + 2번 우측 하단 작은 창)" aria-label="멀티 컷">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+              <rect x="4" y="4" width="12" height="12" rx="2"></rect>
+              <rect x="9" y="9" width="11" height="11" rx="2" fill="#FFFFFF"></rect>
+            </svg>
+          </button>
         </div>
 
         <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
         <input id="galleryInput" type="file" accept="image/*" class="hidden" />
         <input id="extraPhotoInput" type="file" accept="image/*" class="hidden" />
 
-        <!-- 제조사 공식 페이지 링크 안내 -->
-        <div id="officialSourceNotice" class="hidden px-3 py-2 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between gap-2 text-xs">
-          <span class="font-bold text-navy truncate">제조사 공식 이미지를 확인했습니다.</span>
-          <a id="officialSourceLink" href="#" target="_blank" rel="noopener noreferrer" class="font-extrabold text-blue-700 hover:underline whitespace-nowrap">공식 페이지 열기 ↗</a>
-        </div>
-
         <!-- 기본 정보 -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="block text-[11px] font-extrabold text-navy mb-1">대분류 *</label>
             <select id="fCategory" class="u-input">
@@ -458,7 +447,7 @@
             </select>
           </div>
           <div>
-            <label class="block text-[11px] font-extrabold text-navy mb-1">브랜드 (공식 영어 기준) *</label>
+            <label class="block text-[11px] font-extrabold text-navy mb-1 truncate">브랜드 <span class="hidden sm:inline">(공식 영어 기준)</span>*</label>
             <input id="fBrand" type="text" required placeholder="예: Mini GT, Hot Wheels, Bandai" class="u-input" />
           </div>
         </div>
@@ -2158,7 +2147,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       if (el.fSetType.value !== '단품') {
         renderSetItemRows(Array.isArray(item?.setItems) ? item.setItems : []);
       }
-      el.officialSourceNotice.classList.add('hidden');
+      
       el.formModal.classList.remove('hidden');
     }
 
@@ -2374,16 +2363,76 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
 
       // AI 분석 · 확인 모달 · 멀티 컷
       el.btnAiAnalyze?.addEventListener('click', () => runAiAnalyze());
-      el.btnAiOfficialImage?.addEventListener('click', () => {
-        const q = `${el.fBrand.value.trim()} ${el.fName.value.trim()}`.trim();
-        if (!q) {
-          showToast('먼저 [AI 분석]을 실행하거나 브랜드·제품명을 입력해 주세요.', true);
+      el.btnAiOfficialImage?.addEventListener('click', async () => {
+        const imgs = getActiveFormImages();
+        if (imgs.length === 0) {
+          showToast('보정할 사진을 먼저 등록해 주세요.', true);
           return;
         }
-        const searchUrl = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(q + ' official diecast')}`;
-        el.officialSourceLink.href = searchUrl;
-        el.officialSourceNotice.classList.remove('hidden');
-        showToast('공식 이미지 검색 링크를 준비했습니다.');
+        const origHtml = el.btnAiOfficialImage.innerHTML;
+        el.btnAiOfficialImage.disabled = true;
+        el.btnAiOfficialImage.innerHTML = '<span class="text-[11px] sm:text-[13px]">보정 중...</span>';
+
+        const enhanceLocally = (src) => new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas');
+            c.width = img.width;
+            c.height = img.height;
+            const ctx = c.getContext('2d');
+            ctx.filter = 'contrast(1.12) brightness(1.06) saturate(1.14)';
+            ctx.drawImage(img, 0, 0);
+            try { resolve(c.toDataURL('image/jpeg', 0.88)); } catch { resolve(src); }
+          };
+          img.onerror = () => resolve(src);
+          img.src = src;
+        });
+
+        try {
+          let enhancedUrl = '';
+          let usedAi = false;
+          const apiKey = (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+          const imgPart = dataUrlToInlinePart(imgs[0]);
+          if (apiKey && imgPart) {
+            try {
+              const titleHint = `${el.fBrand.value.trim()} ${el.fName.value.trim()}`.trim();
+              const { data } = await callGeminiWithFallback({
+                apiKey,
+                parts: [
+                  imgPart,
+                  { text: `Clean studio product photo of this collectible${titleHint ? ` (${titleHint})` : ''}. Keep exact item details, remove cluttered background, bright even studio lighting.` }
+                ],
+                models: IMG_MODEL_FALLBACKS,
+                responseModalities: ['IMAGE', 'TEXT'],
+                preferImage: true
+              });
+              const respParts = data?.candidates?.[0]?.content?.parts || [];
+              const inline = respParts.find(pt => pt.inlineData?.data)?.inlineData;
+              if (inline?.data) {
+                const rawUrl = `data:${inline.mimeType || 'image/png'};base64,${inline.data}`;
+                enhancedUrl = await compressImageDataUrl(rawUrl, 1080, 0.86);
+                usedAi = true;
+              }
+            } catch (aiErr) {
+              console.warn('Gemini image enhance fallback:', aiErr);
+            }
+          }
+          if (!enhancedUrl) {
+            enhancedUrl = await enhanceLocally(imgs[0]);
+          }
+          formPhotoPool.ai = enhancedUrl;
+          if (!formSelectedKeys.includes('ai')) {
+            formSelectedKeys = [...formSelectedKeys.filter(k => k !== 'ai'), 'ai'].slice(0, 4);
+          }
+          renderFormPhotoPreview();
+          openMultiCutModal();
+          showToast(usedAi ? 'AI 이미지 보정 완료! 멀티 컷에서 선택하세요.' : '자동 화질 보정 완료! 멀티 컷에서 선택하세요.');
+        } catch (err) {
+          showToast(err?.message || '이미지 보정에 실패했습니다.', true);
+        } finally {
+          el.btnAiOfficialImage.disabled = false;
+          el.btnAiOfficialImage.innerHTML = origHtml;
+        }
       });
       el.btnOpenMultiCut?.addEventListener('click', openMultiCutModal);
       el.btnCloseMultiCut?.addEventListener('click', () => el.multiCutModal.classList.add('hidden'));
