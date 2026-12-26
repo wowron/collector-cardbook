@@ -696,10 +696,6 @@
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div>
-            <label class="block text-[11px] font-extrabold text-navy mb-1">출시 연도 (DB 기준)</label>
-            <input id="aiConfirmYear" type="text" class="u-input" />
-          </div>
-          <div>
             <label class="block text-[11px] font-extrabold text-navy mb-1">구성 유형</label>
             <select id="aiConfirmSetType" class="u-input">
               <option value="단품">단품</option>
@@ -716,6 +712,10 @@
               <option value="Opened">Opened (개봉)</option>
               <option value="Loose">Loose (노박스)</option>
             </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold text-navy mb-1">출시 연도 (DB 기준)</label>
+            <input id="aiConfirmYear" type="text" class="u-input" />
           </div>
           <div>
             <label class="block text-[11px] font-extrabold text-navy mb-1">보유 수량</label>
@@ -1973,6 +1973,15 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
           ? `${escapeHtml(item.packageType || '박스')} ${formatKRW(item.marketKrw)}`
           : formatKRW(item.marketKrw);
         const cardImgs = (Array.isArray(item.images) && item.images.length) ? item.images : (item.image ? [item.image] : []);
+        const deleteBtnHtml = `
+          <button type="button" class="btn-card-delete w-7 h-7 rounded-lg bg-white/85 hover:bg-rose-50 text-inkMuted hover:text-rose-600 border border-line/80 inline-flex items-center justify-center shrink-0 transition" data-delete-id="${escapeHtml(item.id)}" title="카드 삭제" aria-label="카드 삭제">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              <path d="M10 11v6M14 11v6"></path>
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+            </svg>
+          </button>`;
 
         if (currentView === 'list') {
           const thumbHtml = cardImgs.length
@@ -1985,16 +1994,19 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
               <div class="${wmClass}" style="color: ${theme.color};">${theme.svg}</div>
               <div class="relative z-10">${thumbHtml}</div>
               <div class="relative z-10 flex-1 min-w-0">
-                <div class="flex items-center gap-2 text-[11px] font-black text-navy">
+                <div class="flex items-center gap-1.5 text-[11px] font-black text-navy">
                   <span class="truncate">${escapeHtml(item.brand || '미분류')}</span>
-                  <span class="text-inkMuted">${escapeHtml(item.year || '')}</span>
                   <span class="px-1.5 py-0.5 rounded bg-white/80 border border-line text-[10px]">${escapeHtml(item.mint || 'MISB')}</span>
+                  ${item.year ? `<span class="text-inkMuted font-bold">${escapeHtml(item.year)}</span>` : ''}
                 </div>
                 <h3 class="text-sm font-black text-navy truncate mt-0.5">${escapeHtml(item.name || '')}</h3>
               </div>
-              <div class="relative z-10 text-right shrink-0">
-                <p class="text-xs font-black text-gulf">${priceDisplay}</p>
-                <p class="text-[10px] font-bold text-inkMuted">${Math.max(1, parseNumeric(item.quantity || 1))}개</p>
+              <div class="relative z-10 flex items-center gap-2 shrink-0">
+                <div class="text-right">
+                  <p class="text-xs font-black text-gulf">${priceDisplay}</p>
+                  <p class="text-[10px] font-bold text-inkMuted">${Math.max(1, parseNumeric(item.quantity || 1))}개</p>
+                </div>
+                ${deleteBtnHtml}
               </div>
             </article>
           `;
@@ -2006,6 +2018,11 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
               <span>사진 미등록</span>
               <span class="text-[10px] opacity-75">카드를 눌러 수정·사진 추가</span>
             </div>`;
+        const metaParts = [
+          escapeHtml(item.mint || 'MISB'),
+          item.year ? escapeHtml(item.year) : '',
+          `${Math.max(1, parseNumeric(item.quantity || 1))}개`
+        ].filter(Boolean).join(' · ');
 
         return `
           <article class="tc-frame rounded-2xl p-3.5 flex flex-col justify-between gap-2.5 cursor-pointer"
@@ -2016,13 +2033,13 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
               <div class="h-1.5 w-full rounded-full" style="background: ${theme.accent};"></div>
               <div class="flex items-center justify-between gap-2 text-[11px] font-black text-navy">
                 <span class="px-2 py-0.5 rounded-full bg-navy text-white truncate">${escapeHtml(item.brand || '미분류')}</span>
-                <span class="text-inkMuted shrink-0">${escapeHtml(item.year || '')}</span>
+                ${deleteBtnHtml}
               </div>
               ${photoBlock}
               <h3 class="text-sm font-black text-navy leading-snug line-clamp-2">${escapeHtml(item.name || '')}</h3>
             </div>
             <div class="relative z-10 flex items-center justify-between pt-2 border-t border-line/70 text-xs font-extrabold">
-              <span class="text-inkMuted">${escapeHtml(item.mint || 'MISB')} · ${Math.max(1, parseNumeric(item.quantity || 1))}개</span>
+              <span class="text-inkMuted">${metaParts}</span>
               <span class="text-gulf font-black">${priceDisplay}</span>
             </div>
           </article>
@@ -2253,6 +2270,16 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       el.btnViewList?.addEventListener('click', () => setViewMode('list'));
 
       el.cardContainer?.addEventListener('click', (e) => {
+        const delBtn = e.target.closest('.btn-card-delete');
+        if (delBtn) {
+          e.stopPropagation();
+          const item = items.find(i => i.id === delBtn.dataset.deleteId);
+          if (!item) return;
+          deletingId = item.id;
+          el.confirmMessage.textContent = `"${item.brand} ${item.name}" 카드를 삭제하시겠습니까?`;
+          el.confirmModal.classList.remove('hidden');
+          return;
+        }
         const card = e.target.closest('article[data-id]');
         if (card) openDetailModal(card.dataset.id);
       });
