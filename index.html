@@ -1006,6 +1006,25 @@
     let formMultiCutLayout = 'pip';
     let formSubPhotoPos = 'br';
     let formPhotoPool = { original: '', ai: '', official: '', extras: [] };
+          formAiCropBox = null;
+    let formAiCropBox = null;
+
+    function normalizeCropBox(raw) {
+      if (!Array.isArray(raw) || raw.length !== 4) return null;
+      const nums = raw.map(v => Number(v));
+      if (nums.some(v => !Number.isFinite(v))) return null;
+      let [ymin, xmin, ymax, xmax] = nums;
+      // 0~1 비율로 온 경우 0~1000 스케일로 변환
+      if (ymax <= 1 && xmax <= 1 && ymax > 0 && xmax > 0) {
+        ymin *= 1000; xmin *= 1000; ymax *= 1000; xmax *= 1000;
+      }
+      ymin = Math.max(0, Math.min(1000, ymin));
+      xmin = Math.max(0, Math.min(1000, xmin));
+      ymax = Math.max(0, Math.min(1000, ymax));
+      xmax = Math.max(0, Math.min(1000, xmax));
+      if (ymax - ymin < 80 || xmax - xmin < 80) return null;
+      return [ymin, xmin, ymax, xmax];
+    }
     let formSelectedKeys = [];
     let lightboxImages = [];
     let lightboxIndex = 0;
@@ -1427,6 +1446,244 @@
           </svg>`
         };
       }
+      if (txt.includes('pagani') || txt.includes('zonda') || txt.includes('huayra') || txt.includes('utopia')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 56%, #E8EEF5 100%)',
+          accent: 'linear-gradient(90deg, #0F172A 0%, #3B82F6 52%, #94A3B8 100%)',
+          border: '#1E3A5F',
+          color: '#1E3A5F',
+          svg: `<svg viewBox="0 0 112 72" fill="none">
+            <ellipse cx="56" cy="36" rx="44" ry="20" stroke="#1E3A5F" stroke-width="2.6" fill="#94A3B8" fill-opacity="0.16"/>
+            <ellipse cx="56" cy="36" rx="39" ry="15" stroke="#3B82F6" stroke-width="1.4"/>
+            <text x="56" y="41" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="13" fill="#0F172A" letter-spacing="2.2">PAGANI</text>
+          </svg>`
+        };
+      }
+      if (txt.includes('bugatti') || txt.includes('chiron') || txt.includes('veyron') || txt.includes('bolide') || txt.includes('tourbillon')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 56%, #E5EFFB 100%)',
+          accent: 'linear-gradient(90deg, #0055A4 0%, #0055A4 68%, #BE0030 68%, #BE0030 100%)',
+          border: '#0055A4',
+          color: '#BE0030',
+          svg: `<svg viewBox="0 0 112 72" fill="none">
+            <ellipse cx="56" cy="36" rx="42" ry="22" stroke="#BE0030" stroke-width="2.6" fill="#BE0030" fill-opacity="0.14"/>
+            <ellipse cx="56" cy="36" rx="36" ry="17" stroke="#0055A4" stroke-width="1.4" stroke-dasharray="3 2"/>
+            <text x="56" y="33" text-anchor="middle" font-family="serif" font-weight="900" font-size="11" fill="#111827">EB</text>
+            <text x="56" y="46" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="11" fill="#BE0030" letter-spacing="1.4">BUGATTI</text>
+          </svg>`
+        };
+      }
+      if (txt.includes('koenigsegg') || txt.includes('jesko') || txt.includes('agera') || txt.includes('regera') || txt.includes('gemera')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 56%, #F6EFE2 100%)',
+          accent: 'linear-gradient(90deg, #111827 0%, #C59B27 55%, #B91C1C 100%)',
+          border: '#B8860B',
+          color: '#111827',
+          svg: `<svg viewBox="0 0 100 72" fill="none">
+            <path d="M28 10 H72 V38 C72 53 50 64 50 64 C50 64 28 53 28 38 Z" stroke="#B8860B" stroke-width="2.6" fill="#111827" fill-opacity="0.1"/>
+            <path d="M36 22 L50 14 L64 22 L50 38 Z" stroke="#B91C1C" stroke-width="2" fill="#C59B27" fill-opacity="0.22"/>
+            <text x="50" y="53" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="8.5" fill="#111827" letter-spacing="0.6">KOENIGSEGG</text>
+          </svg>`
+        };
+      }
+      if (txt.includes('aston martin') || txt.includes('valkyrie') || txt.includes('vantage') || txt.includes('dbr9')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 56%, #E3F0EB 100%)',
+          accent: 'linear-gradient(90deg, #004225 0%, #006F62 72%, #CBD5E1 100%)',
+          border: '#00594C',
+          color: '#004225',
+          svg: `<svg viewBox="0 0 116 72" fill="none">
+            <path d="M10 28 H106 L94 42 H22 Z" stroke="#00594C" stroke-width="2.4" fill="#006F62" fill-opacity="0.14"/>
+            <path d="M16 33 H100 M24 38 H92" stroke="#00594C" stroke-width="1.2"/>
+            <rect x="34" y="25" width="48" height="14" rx="2" stroke="#004225" stroke-width="1.8" fill="#FFFEFA"/>
+            <text x="58" y="35" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="8.5" fill="#004225" letter-spacing="0.8">ASTON</text>
+          </svg>`
+        };
+      }
+      if (txt.includes('maserati') || txt.includes('mc20') || txt.includes('mc12')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #E6ECF5 100%)',
+          accent: 'linear-gradient(90deg, #0C2340 0%, #0C2340 72%, #C8102E 72%, #C8102E 100%)',
+          border: '#0C2340',
+          color: '#0C2340',
+          svg: `<svg viewBox="0 0 100 72" fill="none">
+            <path d="M50 12 V58 M34 18 V32 C34 40 42 44 50 44 C58 44 66 40 66 32 V18" stroke="#0C2340" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M46 16 L50 10 L54 16 M30 22 L34 16 L38 22 M62 22 L66 16 L70 22" stroke="#C8102E" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M38 58 H62" stroke="#0C2340" stroke-width="2.6" stroke-linecap="round"/>
+          </svg>`
+        };
+      }
+      if (txt.includes('bentley')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #E6EFEA 100%)',
+          accent: 'linear-gradient(90deg, #143D29 0%, #334155 70%, #94A3B8 100%)',
+          border: '#143D29',
+          color: '#143D29',
+          svg: `<svg viewBox="0 0 116 72" fill="none">
+            <path d="M12 28 L42 32 L38 44 L18 38 Z M104 28 L74 32 L78 44 L98 38 Z" stroke="#143D29" stroke-width="2.2" fill="#143D29" fill-opacity="0.12"/>
+            <circle cx="58" cy="36" r="14" stroke="#143D29" stroke-width="2.6" fill="#FFFEFA"/>
+            <text x="58" y="42" text-anchor="middle" font-family="serif" font-weight="900" font-size="18" fill="#143D29">B</text>
+          </svg>`
+        };
+      }
+      if (txt.includes('rolls-royce') || txt.includes('rolls royce')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #EFEBF6 100%)',
+          accent: 'linear-gradient(90deg, #2E1A47 0%, #64748B 100%)',
+          border: '#2E1A47',
+          color: '#2E1A47',
+          svg: `<svg viewBox="0 0 100 72" fill="none">
+            <rect x="28" y="10" width="44" height="52" rx="4" stroke="#2E1A47" stroke-width="2.6" fill="#2E1A47" fill-opacity="0.1"/>
+            <path d="M28 20 H72 M28 52 H72" stroke="#2E1A47" stroke-width="1.6"/>
+            <text x="50" y="43" text-anchor="middle" font-family="serif" font-weight="900" font-size="22" fill="#2E1A47">RR</text>
+          </svg>`
+        };
+      }
+      if (txt.includes('lotus') || txt.includes('emira') || txt.includes('evija')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FBF5D6 100%)',
+          accent: 'linear-gradient(90deg, #004225 0%, #004225 62%, #FACC15 62%, #FACC15 100%)',
+          border: '#004225',
+          color: '#004225',
+          svg: `<svg viewBox="0 0 100 72" fill="none">
+            <circle cx="50" cy="36" r="24" stroke="#004225" stroke-width="2.6" fill="#FACC15" fill-opacity="0.22"/>
+            <path d="M30 44 L50 16 L70 44 Z" stroke="#004225" stroke-width="2.2" fill="#004225" fill-opacity="0.14"/>
+            <text x="50" y="54" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="9.5" fill="#004225" letter-spacing="1">LOTUS</text>
+          </svg>`
+        };
+      }
+      if (txt.includes('alfa romeo') || txt.includes('giulia') || txt.includes('stradale')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FCE8EA 100%)',
+          accent: 'linear-gradient(90deg, #981E32 0%, #981E32 68%, #008C45 68%, #008C45 100%)',
+          border: '#981E32',
+          color: '#981E32',
+          svg: `<svg viewBox="0 0 100 72" fill="none">
+            <circle cx="50" cy="36" r="24" stroke="#981E32" stroke-width="2.6" fill="#981E32" fill-opacity="0.12"/>
+            <path d="M50 16 V56 M34 36 H50" stroke="#981E32" stroke-width="2.2"/>
+            <path d="M54 22 C62 24 62 32 56 36 C62 40 62 48 54 50" stroke="#008C45" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>`
+        };
+      }
+      if (txt.includes('audi') || txt.includes('quattro') || /\br8\b/.test(txt)) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #ECEFF3 100%)',
+          accent: 'linear-gradient(90deg, #111827 0%, #111827 72%, #BB0A30 72%, #BB0A30 100%)',
+          border: '#1E293B',
+          color: '#111827',
+          svg: `<svg viewBox="0 0 116 72" fill="none">
+            <circle cx="28" cy="36" r="14" stroke="#111827" stroke-width="2.6"/>
+            <circle cx="48" cy="36" r="14" stroke="#111827" stroke-width="2.6"/>
+            <circle cx="68" cy="36" r="14" stroke="#111827" stroke-width="2.6"/>
+            <circle cx="88" cy="36" r="14" stroke="#BB0A30" stroke-width="2.6"/>
+          </svg>`
+        };
+      }
+      if (txt.includes('nissan') || txt.includes('gt-r') || txt.includes('gtr') || txt.includes('skyline') || txt.includes('nismo')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #F6E9EC 100%)',
+          accent: 'linear-gradient(90deg, #1E293B 0%, #64748B 62%, #C3002F 62%, #C3002F 100%)',
+          border: '#C3002F',
+          color: '#C3002F',
+          svg: `<svg viewBox="0 0 104 72" fill="none">
+            <rect x="18" y="16" width="68" height="40" rx="6" stroke="#1E293B" stroke-width="2.6" fill="#C3002F" fill-opacity="0.1"/>
+            <text x="52" y="42" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="18" fill="#C3002F" letter-spacing="1.2">GT-R</text>
+          </svg>`
+        };
+      }
+      if (txt.includes('toyota') || txt.includes('supra') || txt.includes('lexus') || txt.includes('lfa') || txt.includes('gazoo')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FCEAEA 100%)',
+          accent: 'linear-gradient(90deg, #EB0A1E 0%, #EB0A1E 68%, #111827 68%, #111827 100%)',
+          border: '#EB0A1E',
+          color: '#EB0A1E',
+          svg: `<svg viewBox="0 0 108 72" fill="none">
+            <ellipse cx="54" cy="36" rx="34" ry="21" stroke="#EB0A1E" stroke-width="2.6" fill="#EB0A1E" fill-opacity="0.1"/>
+            <ellipse cx="54" cy="36" rx="11" ry="20" stroke="#111827" stroke-width="2"/>
+            <ellipse cx="54" cy="27" rx="22" ry="8" stroke="#111827" stroke-width="2"/>
+          </svg>`
+        };
+      }
+      if (txt.includes('honda') || txt.includes('acura') || txt.includes('nsx') || txt.includes('s2000') || txt.includes('type r')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FCE8E8 100%)',
+          accent: 'linear-gradient(90deg, #CC0000 0%, #CC0000 72%, #111827 100%)',
+          border: '#CC0000',
+          color: '#CC0000',
+          svg: `<svg viewBox="0 0 100 72" fill="none">
+            <rect x="22" y="14" width="56" height="44" rx="10" stroke="#CC0000" stroke-width="2.6" fill="#CC0000" fill-opacity="0.12"/>
+            <path d="M36 22 L39 50 M64 22 L61 50 M38 38 H62" stroke="#CC0000" stroke-width="3.2" stroke-linecap="round"/>
+          </svg>`
+        };
+      }
+      if (txt.includes('mazda') || txt.includes('rx-7') || txt.includes('rx7') || txt.includes('787b')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FBE7EA 100%)',
+          accent: 'linear-gradient(90deg, #910A2D 0%, #910A2D 70%, #334155 100%)',
+          border: '#910A2D',
+          color: '#910A2D',
+          svg: `<svg viewBox="0 0 100 72" fill="none">
+            <path d="M50 12 C68 20 76 38 70 54 C54 62 46 62 30 54 C24 38 32 20 50 12 Z" stroke="#910A2D" stroke-width="2.6" fill="#910A2D" fill-opacity="0.12"/>
+            <circle cx="50" cy="39" r="10" stroke="#334155" stroke-width="2"/>
+          </svg>`
+        };
+      }
+      if (txt.includes('subaru') || txt.includes('impreza') || txt.includes('wrx') || txt.includes('sti')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #E4EEFB 100%)',
+          accent: 'linear-gradient(90deg, #003399 0%, #003399 70%, #EAB308 70%, #EAB308 100%)',
+          border: '#003399',
+          color: '#003399',
+          svg: `<svg viewBox="0 0 112 72" fill="none">
+            <ellipse cx="56" cy="36" rx="40" ry="22" stroke="#003399" stroke-width="2.6" fill="#003399" fill-opacity="0.14"/>
+            <path d="M36 28 L39 36 L47 36 L40 40 L36 48 L32 40 L25 36 L33 36 Z" fill="#EAB308"/>
+            <circle cx="58" cy="28" r="3" fill="#EAB308"/><circle cx="70" cy="31" r="2.5" fill="#EAB308"/>
+            <circle cx="62" cy="40" r="2.5" fill="#EAB308"/><circle cx="74" cy="42" r="2.5" fill="#EAB308"/>
+          </svg>`
+        };
+      }
+      if (txt.includes('ford') || txt.includes('gt40') || txt.includes('mustang') || txt.includes('shelby')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #E5EFFA 100%)',
+          accent: 'linear-gradient(90deg, #003478 0%, #003478 72%, #CBD5E1 100%)',
+          border: '#003478',
+          color: '#003478',
+          svg: `<svg viewBox="0 0 112 72" fill="none">
+            <ellipse cx="56" cy="36" rx="40" ry="20" stroke="#003478" stroke-width="2.8" fill="#003478" fill-opacity="0.14"/>
+            <text x="56" y="42" text-anchor="middle" font-family="serif" font-style="italic" font-weight="900" font-size="18" fill="#003478">Ford</text>
+          </svg>`
+        };
+      }
+      if (txt.includes('chevrolet') || txt.includes('corvette') || txt.includes('camaro') || txt.includes('dodge') || txt.includes('viper') || txt.includes('challenger')) {
+        const isDodge = txt.includes('dodge') || txt.includes('viper') || txt.includes('challenger');
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FCE9E9 100%)',
+          accent: isDodge
+            ? 'linear-gradient(90deg, #111827 0%, #111827 62%, #BA0C2F 62%, #BA0C2F 100%)'
+            : 'linear-gradient(90deg, #D4AF37 0%, #111827 65%, #CC0000 100%)',
+          border: isDodge ? '#BA0C2F' : '#B8860B',
+          color: isDodge ? '#BA0C2F' : '#111827',
+          svg: isDodge
+            ? `<svg viewBox="0 0 100 72" fill="none">
+                <path d="M26 56 L44 16 H56 L38 56 Z M48 56 L66 16 H78 L60 56 Z" stroke="#BA0C2F" stroke-width="2.4" fill="#BA0C2F" fill-opacity="0.22"/>
+              </svg>`
+            : `<svg viewBox="0 0 112 72" fill="none">
+                <path d="M16 30 H42 V22 H70 V30 H96 L88 42 H70 V50 H42 V42 H24 Z" stroke="#B8860B" stroke-width="2.6" fill="#D4AF37" fill-opacity="0.2"/>
+              </svg>`
+        };
+      }
+      if (txt.includes('jaguar')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #E4F0EA 100%)',
+          accent: 'linear-gradient(90deg, #004225 0%, #1E293B 100%)',
+          border: '#004225',
+          color: '#004225',
+          svg: `<svg viewBox="0 0 112 72" fill="none">
+            <ellipse cx="56" cy="36" rx="40" ry="20" stroke="#004225" stroke-width="2.6" fill="#004225" fill-opacity="0.12"/>
+            <text x="56" y="41" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="13" fill="#004225" letter-spacing="1.8">JAGUAR</text>
+          </svg>`
+        };
+      }
       if (txt.includes('hot wheels')) {
         return {
           bg: 'linear-gradient(135deg, #FFFEFA 58%, #FFF0E6 100%)',
@@ -1583,6 +1840,7 @@
       }
       const dataUrl = await readFileAsCompressedDataUrl(file);
       formPhotoPool.original = dataUrl;
+      formAiCropBox = null;
       if (!formSelectedKeys.includes('original')) {
         formSelectedKeys = ['original', ...formSelectedKeys.filter(k => k !== 'original')].slice(0, 4);
       }
@@ -1744,7 +2002,8 @@ ${customHint ? `\n[사용자 수정 힌트]\n${customHint}\n` : ''}
    - 같은 차종이라도 저렴한 하위 보급형 라인업(예: 핫휠 일반 메인라인)이나 박스 없는 개봉품(Loose) 가격과 절대 혼동하여 시세를 낮게 잡지 마세요.
    - 출시가(releaseKrw/releaseUsd)는 정식 발매가(배송비 제외), 현재 시세(marketKrw/marketUsd)는 현재 실제 구매 가능한 시장가(KRW 정수, USD 소수점 2자리, 환율 약 1,400~1,450원 기준 일관성 유지)로 산정하세요.
    - priceNote에 어떤 세부 라인업·스케일·상태 기준으로 산정했는지(예: "Hot Wheels Premium 2-Car Set 1/64 미개봉(MISB) 최근 실거래가 기준")를 반드시 명시하세요.
-7. significance(수집 의미/특징)와 realCar(실차 설명, 피규어면 빈 문자열)는 한국어로 간결하게 작성하세요.
+7. cropBox는 사진 속 메인 제품(패키지 박스·블리스터·차체 본체)만 정확히 감싸는 [ymin, xmin, ymax, xmax] 좌표(0~1000 정수)로 반환하세요. 책상·바닥·손/스마트폰 그림자·빛 반사 여백은 반드시 제외하세요.
+8. significance(수집 의미/특징)와 realCar(실차 설명, 피규어면 빈 문자열)는 한국어로 간결하게 작성하세요.
 
 JSON 스키마:
 {
@@ -1765,7 +2024,8 @@ JSON 스키마:
   "setItems": [{"name": "", "owned": true}],
   "componentCheck": {"isBoxOpened": false, "status": "완전 구성", "missing": [], "note": ""},
   "significance": "",
-  "realCar": ""
+  "realCar": "",
+  "cropBox": [0, 0, 1000, 1000]
 }`;
         parts.push({ text: prompt });
 
@@ -1781,6 +2041,7 @@ JSON 스키마:
 
         const parsed = parseJsonFromGeminiText(extractTextFromGemini(data));
         pendingAiData = parsed;
+        formAiCropBox = normalizeCropBox(parsed.cropBox);
         openAiConfirmModal(parsed);
         showToast(`AI 분석 완료 (${model})`);
       } catch (err) {
@@ -2358,6 +2619,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         official: '',
         extras: existingImgs.slice(1)
       };
+      formAiCropBox = null;
       formSelectedKeys = [];
       if (formPhotoPool.original) formSelectedKeys.push('original');
       formPhotoPool.extras.forEach((_, idx) => formSelectedKeys.push(`extra_${idx}`));
@@ -2592,13 +2854,38 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         el.btnAiOfficialImage.disabled = true;
         el.btnAiOfficialImage.innerHTML = '<span class="text-[11px] sm:text-[13px]">보정 중...</span>';
 
-        const enhanceStudioLocal = (dataUrl) => new Promise((resolve) => {
+        const enhanceStudioLocal = (dataUrl, aiBox = null) => new Promise((resolve) => {
           const img = new Image();
           img.onload = () => {
             try {
               const iw = img.naturalWidth || img.width;
               const ih = img.naturalHeight || img.height;
 
+              // 0) AI 좌표 칼크롭 우선 적용 (그림자·반사 완벽 무시, 3% 여유 마진)
+              let sx = 0, sy = 0, sw = iw, sh = ih;
+              let usedAiCrop = false;
+              const validBox = normalizeCropBox(aiBox);
+              if (validBox) {
+                const [ymin, xmin, ymax, xmax] = validBox;
+                const bw = (xmax - xmin) / 1000;
+                const bh = (ymax - ymin) / 1000;
+                const padX = bw * 0.035;
+                const padY = bh * 0.035;
+                const nx0 = Math.max(0, (xmin / 1000) - padX);
+                const ny0 = Math.max(0, (ymin / 1000) - padY);
+                const nx1 = Math.min(1, (xmax / 1000) + padX);
+                const ny1 = Math.min(1, (ymax / 1000) + padY);
+                if (nx1 - nx0 >= 0.12 && ny1 - ny0 >= 0.12) {
+                  sx = Math.round(nx0 * iw);
+                  sy = Math.round(ny0 * ih);
+                  sw = Math.max(16, Math.round((nx1 - nx0) * iw));
+                  sh = Math.max(16, Math.round((ny1 - ny0) * ih));
+                  usedAiCrop = true;
+                }
+              }
+
+              // 1) AI 좌표 없을 때만 로컬 여백 감지 폴백
+              if (!usedAiCrop) {
               // 1) 스마트 여백 감지 (축소 캔버스에서 4면 가장자리 대비 피사체 바운딩 박스 계산)
               const probeMax = 220;
               const scale = Math.min(1, probeMax / Math.max(iw, ih));
@@ -2637,7 +2924,6 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
               }
 
               // 안전 크롭 영역 결정 (제품 잘림 방지: 최소 원본의 66% 유지 + 5% 여유 마진)
-              let sx = 0, sy = 0, sw = iw, sh = ih;
               const hitRatio = hitCnt / (pw * ph);
               if (hitRatio > 0.08 && hitRatio < 0.88 && maxX > minX && maxY > minY) {
                 const padX = Math.round((maxX - minX) * 0.06);
@@ -2648,7 +2934,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
                 const cy1 = Math.min(ph, maxY + padY);
                 const rw = (cx1 - cx0) / pw;
                 const rh = (cy1 - cy0) / ph;
-                if (rw >= 0.45 && rh >= 0.45 && (rw < 0.94 || rh < 0.94)) {
+                if (rw >= 0.25 && rh >= 0.25 && (rw < 0.94 || rh < 0.94)) {
                   sx = Math.round((cx0 / pw) * iw);
                   sy = Math.round((cy0 / ph) * ih);
                   sw = Math.round(rw * iw);
@@ -2665,6 +2951,8 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
                 sy = Math.round(ih * 0.06);
                 sw = Math.round(iw * 0.88);
                 sh = Math.round(ih * 0.88);
+              }
+
               }
 
               // 출력 캔버스 생성 (최대 1080px)
@@ -2775,7 +3063,34 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         });
 
         try {
-          const enhancedUrl = await enhanceStudioLocal(src);
+          if (!formAiCropBox) {
+            const apiKey = (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+            if (apiKey) {
+              try {
+                const probeImg = await compressImageDataUrl(src, 512, 0.70);
+                const imgPart = dataUrlToInlinePart(probeImg);
+                if (imgPart) {
+                  const { data } = await callGeminiWithFallback({
+                    apiKey,
+                    parts: [
+                      imgPart,
+                      { text: 'Return ONLY JSON {"cropBox":[ymin,xmin,ymax,xmax]} (0-1000 integers) tightly bounding the main collectible product or its box. Exclude desk, floor, shadows, and reflections.' }
+                    ],
+                    models: TEXT_MODEL_FALLBACKS,
+                    responseMimeType: 'application/json',
+                    useSearch: false,
+                    fastMode: true,
+                    timeoutMs: 9000
+                  });
+                  const boxRes = parseJsonFromGeminiText(extractTextFromGemini(data));
+                  formAiCropBox = normalizeCropBox(boxRes?.cropBox);
+                }
+              } catch (boxErr) {
+                console.warn('Lightweight cropBox lookup skipped:', boxErr);
+              }
+            }
+          }
+          const enhancedUrl = await enhanceStudioLocal(src, formAiCropBox);
           formPhotoPool.ai = enhancedUrl;
           // 보정본을 1번(메인), 원본을 2번으로 자동 배치 (멀티 컷에서 자유 변경 가능)
           const rest = formSelectedKeys.filter(k => k !== 'ai');
