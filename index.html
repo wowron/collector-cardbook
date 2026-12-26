@@ -165,10 +165,15 @@
         padding-left: 0.4rem !important;
         padding-right: 0.4rem !important;
       }
+      #appHeader .stat-grid {
+        grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 1.4fr) !important;
+        gap: 0.3rem !important;
+      }
       #appHeader .stat-box {
         height: 28px !important;
-        padding-left: 0.5rem !important;
-        padding-right: 0.5rem !important;
+        padding-left: 0.375rem !important;
+        padding-right: 0.375rem !important;
+        gap: 0.25rem !important;
         border-radius: 0.5rem !important;
       }
       #appHeader .stat-box span:first-child {
@@ -177,7 +182,6 @@
       #appHeader .stat-box span:last-child {
         font-size: 11px !important;
       }
-      #appHeader .stat-grid,
       #categoryTabs {
         gap: 0.35rem !important;
       }
@@ -280,19 +284,19 @@
         </div>
       </div>
 
-      <!-- 대시보드 요약 바 (3등분 균등 너비) -->
+      <!-- 대시보드 요약 바 (모바일: 총 보유·브랜드 축소 / 추정 확장, PC: 3등분) -->
       <div class="stat-grid grid grid-cols-3 gap-2">
-        <div class="stat-box h-10 px-3 rounded-xl bg-ivory border border-line flex items-center justify-between gap-2">
-          <span class="text-[11px] font-bold text-inkMuted truncate">총 보유</span>
+        <div class="stat-box h-10 px-3 rounded-xl bg-ivory border border-line flex items-center justify-between gap-2 min-w-0">
+          <span class="text-[11px] font-bold text-inkMuted whitespace-nowrap shrink-0">총 보유</span>
           <span id="statTotalCount" class="text-xs sm:text-sm font-black text-navy whitespace-nowrap">0개</span>
         </div>
-        <div class="stat-box h-10 px-3 rounded-xl bg-ivory border border-line flex items-center justify-between gap-2">
-          <span class="text-[11px] font-bold text-inkMuted truncate">브랜드</span>
+        <div class="stat-box h-10 px-3 rounded-xl bg-ivory border border-line flex items-center justify-between gap-2 min-w-0">
+          <span class="text-[11px] font-bold text-inkMuted whitespace-nowrap shrink-0">브랜드</span>
           <span id="statBrandCount" class="text-xs sm:text-sm font-black text-navy whitespace-nowrap">0개</span>
         </div>
-        <div class="stat-box h-10 px-3 rounded-xl bg-gulf-soft border border-gulf/30 flex items-center justify-between gap-2">
-          <span class="text-[11px] font-bold text-navy truncate">추정 시세</span>
-          <span id="statTotalValue" class="text-xs sm:text-sm font-black text-gulf whitespace-nowrap">₩0</span>
+        <div class="stat-box h-10 px-3 rounded-xl bg-gulf-soft border border-gulf/30 flex items-center justify-between gap-2 min-w-0">
+          <span class="text-[11px] font-bold text-navy whitespace-nowrap shrink-0"><span class="sm:hidden">추정</span><span class="hidden sm:inline">추정 시세</span></span>
+          <span id="statTotalValue" class="text-xs sm:text-sm font-black text-gulf whitespace-nowrap">0원</span>
         </div>
       </div>
     </div>
@@ -1939,7 +1943,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       const brands = new Set(items.map(i => (i.brand || '').trim()).filter(Boolean));
       if (el.statBrandCount) el.statBrandCount.textContent = `${brands.size}개`;
       const totalKrw = items.reduce((sum, i) => sum + parseNumeric(i.marketKrw) * Math.max(1, parseNumeric(i.quantity || 1)), 0);
-      if (el.statTotalValue) el.statTotalValue.textContent = formatKRW(totalKrw);
+      if (el.statTotalValue) el.statTotalValue.textContent = `${Math.round(totalKrw).toLocaleString('ko-KR')}원`;
 
       const filtered = items.filter(item => {
         if (currentCategory !== '전체' && item.category !== currentCategory) return false;
