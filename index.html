@@ -1,0 +1,2940 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>컬렉터 카드북 (Collector's Cardbook)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: '#14213D',
+            gulf: '#F26522',
+            gulfBlue: '#68A8DC',
+            'gulf-soft': '#FFF1E8',
+            ivory: '#F7F5EE',
+            card: '#FFFEFA',
+            ink: '#1E2430',
+            inkMuted: '#5C6475',
+            line: '#DFDBD0'
+          },
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'Apple SD Gothic Neo', 'Noto Sans KR', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      background-color: #F7F5EE;
+      color: #1E2430;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+      font-variant-numeric: tabular-nums;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* 모든 버튼·입력창·셀렉트 40px 균일 높이 */
+    .u-ctrl {
+      height: 40px !important;
+      line-height: 40px;
+    }
+    .u-btn {
+      height: 40px !important;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.375rem;
+      white-space: nowrap;
+      border-radius: 0.75rem;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      transition: all 0.15s ease;
+    }
+    .u-input {
+      height: 40px !important;
+      border-radius: 0.75rem;
+      border: 1px solid #D5CFC2;
+      background-color: #FFFFFF;
+      padding: 0 0.75rem;
+      font-size: 0.8125rem;
+      color: #1E2430;
+      width: 100%;
+    }
+    .u-input:focus {
+      outline: none;
+      border-color: #68A8DC;
+      box-shadow: 0 0 0 3px rgba(104, 168, 220, 0.22);
+    }
+    /* 트레이딩 카드 프레임 */
+    .tc-frame {
+      position: relative;
+      overflow: hidden;
+      border: 2px solid #14213D;
+      box-shadow: 0 6px 18px rgba(20, 33, 61, 0.08);
+    }
+    .tc-frame::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border: 1px solid rgba(255,255,255,0.65);
+      border-radius: inherit;
+      pointer-events: none;
+    }
+    .card-wm {
+      position: absolute;
+      top: 75%;
+      left: 75%;
+      transform: translate(-50%, -50%);
+      width: 48%;
+      height: 42%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.14;
+      pointer-events: none;
+      user-select: none;
+      z-index: 1;
+    }
+    .card-wm svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    .card-wm-list {
+      position: absolute;
+      right: 6%;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 48%;
+      height: 82%;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      opacity: 0.09;
+      pointer-events: none;
+      user-select: none;
+      z-index: 1;
+    }
+    .card-wm-list svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    .photo-drop-focused {
+      border-color: #F26522 !important;
+      box-shadow: 0 0 0 3px rgba(242, 101, 34, 0.25) !important;
+      background-color: #FFF7F2 !important;
+    }
+    /* 모바일(<640px): 카드 목록 이전 상단 영역 버튼·입력창·간격 70% 컴팩트 축소 */
+    @media (max-width: 639px) {
+      #appHeader > div {
+        padding-top: 0.5rem !important;
+        padding-bottom: 0.5rem !important;
+      }
+      #appHeader > div > :not([hidden]) ~ :not([hidden]) {
+        margin-top: 0.45rem !important;
+      }
+      #appHeader .header-top-row {
+        gap: 0.45rem !important;
+      }
+      #appHeader .header-logo-box {
+        width: 28px !important;
+        height: 28px !important;
+        border-radius: 0.5rem !important;
+      }
+      #appHeader .header-logo-box svg {
+        width: 14px !important;
+        height: 14px !important;
+      }
+      #appHeader h1 {
+        font-size: 0.875rem !important;
+      }
+      #appHeader p {
+        font-size: 10px !important;
+      }
+      #appHeader .u-btn,
+      #categoryTabs .u-btn,
+      #filterSection .u-btn,
+      #filterSection .u-input {
+        height: 28px !important;
+        font-size: 11px !important;
+        border-radius: 0.5rem !important;
+        padding-left: 0.4rem !important;
+        padding-right: 0.4rem !important;
+      }
+      #appHeader .stat-box {
+        height: 28px !important;
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+        border-radius: 0.5rem !important;
+      }
+      #appHeader .stat-box span:first-child {
+        font-size: 10px !important;
+      }
+      #appHeader .stat-box span:last-child {
+        font-size: 11px !important;
+      }
+      #appHeader .stat-grid,
+      #categoryTabs {
+        gap: 0.35rem !important;
+      }
+      #appMain {
+        padding-top: 0.65rem !important;
+        padding-bottom: 0.75rem !important;
+      }
+      #appMain > :not([hidden]) ~ :not([hidden]) {
+        margin-top: 0.6rem !important;
+      }
+      #filterSection {
+        padding: 0.5rem !important;
+        border-radius: 0.75rem !important;
+      }
+      #filterSection > :not([hidden]) ~ :not([hidden]) {
+        margin-top: 0.45rem !important;
+      }
+      #filterSection .filter-grid {
+        gap: 0.35rem !important;
+      }
+      #brandChips {
+        gap: 0.25rem !important;
+      }
+      #brandChips button {
+        height: 23px !important;
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+        font-size: 10px !important;
+      }
+      #resultBar p {
+        font-size: 11px !important;
+      }
+      #gsAutoStatusBadge {
+        font-size: 10px !important;
+        padding: 0.125rem 0.5rem !important;
+      }
+    }
+    @media print {
+      body { background: #FFFFFF !important; }
+      .no-print { display: none !important; }
+    }
+    /* 커스텀 스크롤바 */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CEC8BA; border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 상단 헤더 -->
+  <header id="appHeader" class="no-print sticky top-0 z-30 bg-card/95 backdrop-blur border-b border-line shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 space-y-2.5">
+      <div class="header-top-row flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="header-logo-box w-10 h-10 rounded-xl bg-navy text-white flex items-center justify-center shrink-0 border-2 border-gulf">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
+              <path d="M7 9h10M7 13h6"></path>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-black text-navy truncate leading-tight">컬렉터 카드북</h1>
+            <p class="text-[11px] text-inkMuted truncate">미니카 · 피규어 트레이딩 카드 컬렉션 매니저</p>
+          </div>
+        </div>
+        <!-- 상단 액션 버튼 4개 (모두 40px 균일 높이) -->
+        <div class="grid grid-cols-4 sm:flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+          <button id="btnOpenAdd" type="button" class="u-btn px-2 sm:px-3.5 bg-gulf hover:bg-[#d95619] text-white sm:min-w-[96px]">
+            <span>+ 등록</span>
+          </button>
+          <button id="btnOpenBackup" type="button" class="u-btn px-2 sm:px-3.5 bg-white hover:bg-ivory text-navy border border-line sm:min-w-[88px]">
+            <span>백업</span>
+          </button>
+          <button id="btnImportJson" type="button" class="u-btn px-2 sm:px-3.5 bg-white hover:bg-ivory text-navy border border-line sm:min-w-[88px]">
+            <span>불러오기</span>
+          </button>
+          <button id="btnOpenApiKey" type="button" class="u-btn px-2 sm:px-3 bg-navy hover:bg-navy/90 text-white sm:min-w-[80px]" title="Gemini API 키 설정">
+            <span>API 키</span>
+          </button>
+          <input id="importFileInput" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+      </div>
+
+      <!-- 대시보드 요약 바 (3등분 균등 너비) -->
+      <div class="stat-grid grid grid-cols-3 gap-2">
+        <div class="stat-box h-10 px-3 rounded-xl bg-ivory border border-line flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold text-inkMuted truncate">총 보유</span>
+          <span id="statTotalCount" class="text-xs sm:text-sm font-black text-navy whitespace-nowrap">0개</span>
+        </div>
+        <div class="stat-box h-10 px-3 rounded-xl bg-ivory border border-line flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold text-inkMuted truncate">브랜드</span>
+          <span id="statBrandCount" class="text-xs sm:text-sm font-black text-navy whitespace-nowrap">0개</span>
+        </div>
+        <div class="stat-box h-10 px-3 rounded-xl bg-gulf-soft border border-gulf/30 flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold text-navy truncate">추정 시세</span>
+          <span id="statTotalValue" class="text-xs sm:text-sm font-black text-gulf whitespace-nowrap">₩0</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 콘텐츠 -->
+  <main id="appMain" class="no-print flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 space-y-4">
+    <!-- 1차 대분류 탭 (4등분 균등 너비, 40px 높이) -->
+    <div id="categoryTabs" class="grid grid-cols-4 gap-2">
+      <button type="button" data-cat="전체" class="cat-tab u-btn bg-navy text-white border border-navy">전체</button>
+      <button type="button" data-cat="미니카" class="cat-tab u-btn bg-white text-navy border border-line hover:bg-ivory">미니카</button>
+      <button type="button" data-cat="피규어" class="cat-tab u-btn bg-white text-navy border border-line hover:bg-ivory">피규어</button>
+      <button type="button" data-cat="기타" class="cat-tab u-btn bg-white text-navy border border-line hover:bg-ivory">기타</button>
+    </div>
+
+    <!-- 검색 · 필터 · 정렬 · 뷰 전환 바 -->
+    <section id="filterSection" class="bg-card border border-line rounded-2xl p-3 space-y-2.5 shadow-sm">
+      <div class="filter-grid grid grid-cols-1 md:grid-cols-12 gap-2">
+        <div class="md:col-span-6">
+          <input id="searchInput" type="search" placeholder="제품명, 브랜드, 세트 내 개별 차량명으로 검색..." class="u-input" />
+        </div>
+        <div class="md:col-span-2 grid">
+          <select id="brandFilter" class="u-input">
+            <option value="전체">브랜드: 전체</option>
+          </select>
+        </div>
+        <div class="md:col-span-2 grid">
+          <select id="sortSelect" class="u-input">
+            <option value="newest">최신 등록순</option>
+            <option value="brand">브랜드순</option>
+            <option value="year_desc">출시 연도순</option>
+            <option value="price_desc">시세 높은순</option>
+          </select>
+        </div>
+        <div class="md:col-span-2 grid grid-cols-2 gap-1.5">
+          <button id="btnViewGrid" type="button" class="u-btn bg-navy text-white border border-navy">카드형</button>
+          <button id="btnViewList" type="button" class="u-btn bg-white text-navy border border-line hover:bg-ivory">리스트</button>
+        </div>
+      </div>
+
+      <!-- 브랜드 빠른 칩 -->
+      <div id="brandChips" class="flex flex-wrap gap-1.5"></div>
+    </section>
+
+    <!-- 결과 개수 -->
+    <div id="resultBar" class="flex items-center justify-between px-1">
+      <p id="resultCountText" class="text-xs font-bold text-inkMuted">총 0개의 카드</p>
+      <span id="gsAutoStatusBadge" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">구글 시트 자동 저장 ON</span>
+    </div>
+
+    <!-- 카드 목록 영역 -->
+    <div id="cardContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+
+    <!-- 빈 상태 -->
+    <div id="emptyState" class="hidden py-16 text-center bg-card border border-dashed border-line rounded-2xl">
+      <p class="text-sm font-bold text-navy mb-1">표시할 컬렉션 카드가 없습니다.</p>
+      <p class="text-xs text-inkMuted mb-4">상단의 <b>+ 등록</b> 버튼을 눌러 미니카나 피규어를 추가해 보세요.</p>
+    </div>
+  </main>
+
+  <!-- ==================== 1. 카드 등록 / 수정 모달 ==================== -->
+  <div id="formModal" class="hidden fixed inset-0 z-40 bg-navy/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-card border border-line rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-line flex items-center justify-between bg-ivory/70 shrink-0">
+        <h2 id="formModalTitle" class="text-base font-black text-navy">새 컬렉션 카드 등록</h2>
+        <button id="btnCloseForm" type="button" class="w-9 h-9 rounded-xl hover:bg-line/50 text-navy font-black">✕</button>
+      </div>
+
+      <form id="cardForm" class="overflow-y-auto p-4 space-y-3.5 flex-1">
+        <!-- 사진 미리보기 (클릭 시 붙여넣기 대기 상태, 파일 창 열리지 않음) -->
+        <div id="photoDropZone" tabindex="0" class="relative w-full h-56 sm:h-64 rounded-2xl border-2 border-dashed border-line bg-ivory flex flex-col items-center justify-center overflow-hidden cursor-pointer transition-all outline-none">
+          <div id="photoPreviewWrap" class="w-full h-full hidden relative"></div>
+          <div id="photoPlaceholder" class="text-center px-4 pointer-events-none">
+            <p class="text-sm font-extrabold text-navy mb-1">여기를 클릭 후 Ctrl+V(Cmd+V)로 사진 붙여넣기</p>
+            <p class="text-xs text-inkMuted">또는 이미지를 끌어다 놓거나 아래 버튼을 사용하세요</p>
+          </div>
+          <span id="pasteFocusBadge" class="hidden absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-gulf text-white text-[10px] font-black shadow">Ctrl+V 붙여넣기 대기 중</span>
+        </div>
+
+        <!-- 상단 버튼 줄: 카메라·업로드·붙여넣기(최소 동일 너비) + AI 분석 + AI/제조사 이미지 + 멀티 컷 -->
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5">
+          <div class="grid grid-cols-3 gap-1.5 shrink-0">
+            <button id="btnCamera" type="button" class="u-btn bg-white hover:bg-ivory text-navy border border-line w-[72px] px-1">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+              <span class="text-[11px]">카메라</span>
+            </button>
+            <button id="btnUpload" type="button" class="u-btn bg-white hover:bg-ivory text-navy border border-line w-[72px] px-1">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><path d="m21 15-5-5L5 21"></path></svg>
+              <span class="text-[11px]">업로드</span>
+            </button>
+            <button id="btnPaste" type="button" class="u-btn bg-white hover:bg-ivory text-navy border border-line w-[72px] px-1">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1"></rect></svg>
+              <span class="text-[11px]">붙여넣기</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5 flex-1 min-w-[200px]">
+            <button id="btnAiAnalyze" type="button" class="u-btn flex-1 bg-gulf hover:bg-[#d95619] text-white px-2">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
+              <span>AI 분석</span>
+            </button>
+            <button id="btnAiOfficialImage" type="button" class="u-btn flex-1 bg-navy hover:bg-navy/90 text-white px-2" title="AI 이미지 보정 및 제조사 공식 이미지 동시 조회 후 멀티 컷 열기">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"></path></svg>
+              <span class="truncate">AI/제조사 이미지</span>
+            </button>
+            <!-- 멀티 컷 버튼: 사각형 2개가 겹쳐진 아이콘 -->
+            <button id="btnOpenMultiCut" type="button" class="u-btn w-10 shrink-0 bg-white hover:bg-ivory text-navy border border-line" title="멀티 컷 (1번 메인 + 2번 우측 하단 작은 창)">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+                <rect x="4" y="4" width="12" height="12" rx="2"></rect>
+                <rect x="9" y="9" width="11" height="11" rx="2" fill="#FFFFFF"></rect>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
+        <input id="galleryInput" type="file" accept="image/*" class="hidden" />
+        <input id="extraPhotoInput" type="file" accept="image/*" class="hidden" />
+
+        <!-- 제조사 공식 페이지 링크 안내 -->
+        <div id="officialSourceNotice" class="hidden px-3 py-2 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between gap-2 text-xs">
+          <span class="font-bold text-navy truncate">제조사 공식 이미지를 확인했습니다.</span>
+          <a id="officialSourceLink" href="#" target="_blank" rel="noopener noreferrer" class="font-extrabold text-blue-700 hover:underline whitespace-nowrap">공식 페이지 열기 ↗</a>
+        </div>
+
+        <!-- 기본 정보 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-extrabold text-navy mb-1">대분류 *</label>
+            <select id="fCategory" class="u-input">
+              <option value="미니카">미니카</option>
+              <option value="피규어">피규어</option>
+              <option value="기타">기타</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold text-navy mb-1">브랜드 (공식 영어 기준) *</label>
+            <input id="fBrand" type="text" required placeholder="예: Mini GT, Hot Wheels, Bandai" class="u-input" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-extrabold text-navy mb-1">제품명 (제조사 공식 영어 기준) *</label>
+          <input id="fName" type="text" required placeholder="예: McLaren MP4/6 #1 1991 Japanese Grand Prix" class="u-input" />
+        </div>
+
+        <!-- 구성 유형 · 민트 상태 · 출시 연도 · 보유 수량 (4등분) -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-extrabold text-navy mb-1">구성 유형</label>
+            <select id="fSetType" class="u-input">
+              <option value="단품">단품</option>
+              <option value="풀세트">풀세트</option>
+              <option value="파셜">세트 중 일부</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold text-navy mb-1">민트 상태</label>
+            <select id="fMint" class="u-input">
+              <option value="MISB">MISB (미개봉)</option>
+              <option value="MIB">MIB (개봉/민트)</option>
+              <option value="VNM">VNM (거의 새것)</option>
+              <option value="Opened">Opened (개봉)</option>
+              <option value="Loose">Loose (노박스)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold text-navy mb-1">출시 연도</label>
+            <input id="fYear" type="number" min="1950" max="2030" placeholder="예: 2024" class="u-input" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold text-navy mb-1">보유 수량</label>
+            <div class="flex items-center gap-1">
+              <button id="btnFormQtyMinus" type="button" class="w-9 h-10 rounded-xl bg-white hover:bg-ivory border border-line text-navy font-black shrink-0">−</button>
+              <input id="fQuantity" type="number" min="1" max="999" value="1" class="u-input text-center font-bold px-1" />
+              <button id="btnFormQtyPlus" type="button" class="w-9 h-10 rounded-xl bg-white hover:bg-ivory border border-line text-navy font-black shrink-0">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 가격 정보 (천단위 쉼표 · 달러 소수점 둘째 자리) -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-extrabold text-navy mb-1">출시가 (₩)</label>
+            <input id="fReleaseKrw" type="text" inputmode="numeric" placeholder="예: 22,000" class="u-input price-krw" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold text-navy mb-1">출시가 ($)</label>
+            <input id="fReleaseUsd" type="text" inputmode="decimal" placeholder="예: 15.00" class="u-input price-usd" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold text-navy mb-1">현재 시세 (₩)</label>
+            <input id="fMarketKrw" type="text" inputmode="numeric" placeholder="예: 35,000" class="u-input price-krw" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold text-navy mb-1">현재 시세 ($)</label>
+            <input id="fMarketUsd" type="text" inputmode="decimal" placeholder="예: 25.00" class="u-input price-usd" />
+          </div>
+        </div>
+
+        <!-- Mini GT 전용 패키지 유형 (박스 / 블리스터) -->
+        <div id="miniGtPriceSection" class="hidden p-3 rounded-xl bg-gulf-soft/70 border border-gulf/30 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-[11px] font-black text-navy">Mini GT 패키지 유형</p>
+            <p class="text-[10px] text-inkMuted">사진에서 판독한 유형 기준 단일 시세가 표시됩니다.</p>
+          </div>
+          <select id="fPackageType" class="u-input w-36 shrink-0 font-bold">
+            <option value="박스">박스</option>
+            <option value="블리스터">블리스터</option>
+          </select>
+        </div>
+
+        <!-- 세트 구성품 (풀세트 또는 파셜 선택 시 표시) -->
+        <div id="setItemsSection" class="hidden p-3 rounded-xl bg-ivory border border-line space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-xs font-extrabold text-navy">세트 내 개별 모델 목록 (차량명 교차 검색 지원)</label>
+            <button id="btnAddSetRow" type="button" class="px-2.5 h-8 rounded-lg bg-navy text-white text-[11px] font-bold">+ 항목 추가</button>
+          </div>
+          <div id="setItemsList" class="space-y-1.5"></div>
+        </div>
+
+        <!-- 개봉품 구성품 누락 검수 -->
+        <div id="componentCheckSection" class="p-3 rounded-xl bg-ivory border border-line space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-navy">개봉품 구성품 검수 상태</span>
+            <select id="fCompStatus" class="h-8 px-2 rounded-lg border border-line bg-white text-[11px] font-bold text-navy">
+              <option value="미확인">미확인</option>
+              <option value="완전 구성">완전 구성</option>
+              <option value="누락 있음">누락 있음</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="fCompMissing" type="text" placeholder="누락·미확인 구성품 (쉼표로 구분)" class="u-input" />
+            <input id="fCompNote" type="text" placeholder="검수 메모 (예: 박스/스탠드/파츠 포함 여부)" class="u-input" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-extrabold text-navy mb-1">상품 특징 및 수집 의미</label>
+          <textarea id="fSignificance" rows="2" placeholder="한정판 여부, 기념 에디션, 컬렉션 내 의미 등" class="w-full rounded-xl border border-line bg-white p-2.5 text-xs focus:outline-none focus:border-gulfBlue"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-extrabold text-navy mb-1">실차 설명 (미니카 전용)</label>
+          <textarea id="fRealCar" rows="2" placeholder="실제 차량의 제원, 역사, 레이싱 헤리티지 등" class="w-full rounded-xl border border-line bg-white p-2.5 text-xs focus:outline-none focus:border-gulfBlue"></textarea>
+        </div>
+
+        <!-- 하단 버튼 (2등분 균등 너비, 40px 높이) -->
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-line">
+          <button id="btnCancelForm" type="button" class="u-btn bg-white hover:bg-ivory text-navy border border-line">취소</button>
+          <button type="submit" class="u-btn bg-gulf hover:bg-[#d95619] text-white">카드 저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 2. 카드 상세 모달 ==================== -->
+  <div id="detailModal" class="hidden fixed inset-0 z-40 bg-navy/65 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+    <div id="detailModalBox" class="relative bg-card border-2 border-navy rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-line flex items-center justify-between bg-ivory/80 shrink-0 relative z-10">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="detailBrandBadge" class="px-2.5 py-0.5 rounded-full bg-navy text-white text-[11px] font-black whitespace-nowrap">Brand</span>
+          <span id="detailYearBadge" class="text-xs font-extrabold text-inkMuted whitespace-nowrap">2024</span>
+          <span id="detailMintBadge" class="px-2 py-0.5 rounded-full bg-white border border-line text-[10px] font-black text-navy whitespace-nowrap">MISB</span>
+          <span id="detailPackageBadge" class="hidden px-2 py-0.5 rounded-full bg-gulf-soft border border-gulf/40 text-[10px] font-black text-gulf whitespace-nowrap">블리스터</span>
+        </div>
+        <button id="btnCloseDetail" type="button" class="w-9 h-9 rounded-xl hover:bg-line/50 text-navy font-black">✕</button>
+      </div>
+
+      <div id="detailScrollBody" class="overflow-y-auto p-4 space-y-4 flex-1 relative z-10">
+        <!-- 대표 이미지 (클릭 시 크게·따로 보기 라이트박스) -->
+        <div id="detailPhotoWrap" class="relative w-full h-64 sm:h-72 rounded-2xl overflow-hidden border border-line bg-white cursor-pointer"></div>
+
+        <!-- 제목 & 보유 수량 퀵 조절 -->
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+          <div class="min-w-0">
+            <h3 id="detailTitle" class="text-lg font-black text-navy leading-snug break-words"></h3>
+            <p id="detailMetaLine" class="text-xs text-inkMuted mt-0.5"></p>
+          </div>
+          <div class="inline-flex items-center gap-1.5 bg-ivory border border-line rounded-xl p-1 shrink-0 self-start">
+            <button id="btnQtyMinus" type="button" class="w-8 h-8 rounded-lg bg-white border border-line text-navy font-black">−</button>
+            <span id="detailQtyText" class="px-2 text-xs font-black text-navy min-w-[44px] text-center">1개</span>
+            <button id="btnQtyPlus" type="button" class="w-8 h-8 rounded-lg bg-white border border-line text-navy font-black">+</button>
+          </div>
+        </div>
+
+        <!-- 가격 & 시세 요약 -->
+        <div class="p-3.5 rounded-2xl bg-gulf-soft/75 border border-gulf/30 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-navy">출시가 / 현재 시세 비교</span>
+            <span id="detailPriceTypeBadge" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-navy text-white">조회 기준</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2.5 rounded-xl bg-white/90 border border-line">
+              <p class="text-[10px] font-bold text-inkMuted">출시 가격</p>
+              <p id="detailReleasePrice" class="text-sm font-black text-navy">-</p>
+            </div>
+            <div class="p-2.5 rounded-xl bg-white/90 border border-gulf/40">
+              <p class="text-[10px] font-bold text-inkMuted">현재 시세 (단품 / 합산)</p>
+              <p id="detailMarketPrice" class="text-sm font-black text-gulf">-</p>
+            </div>
+          </div>
+          <p id="detailPriceNote" class="hidden text-[11px] text-inkMuted leading-relaxed"></p>
+          <div id="detailLowestLinkWrap" class="hidden pt-0.5">
+            <a id="detailLowestLink" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 h-8 rounded-lg bg-gulf hover:bg-[#d95619] text-white text-[11px] font-extrabold transition-colors">
+              <span id="detailLowestLinkText">신품 최저가 구매처 열기 ↗</span>
+            </a>
+          </div>
+          <div id="detailPriceSources" class="hidden flex flex-wrap gap-1.5 pt-0.5"></div>
+        </div>
+
+        <!-- 개봉품 구성품 검수 리포트 -->
+        <div id="detailCompSection" class="p-3 rounded-2xl bg-amber-50/80 border border-amber-200 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-amber-900">개봉품 구성품 검수 리포트</span>
+            <button id="btnRecheckComp" type="button" class="px-2.5 h-7 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold">AI 구성품 재검토</button>
+          </div>
+          <p id="detailCompText" class="text-[11px] text-amber-900/90 leading-relaxed">상태: 미확인</p>
+        </div>
+
+        <!-- 세트 내 개별 모델 목록 -->
+        <div id="detailSetSection" class="hidden p-3 rounded-2xl bg-ivory border border-line space-y-1.5">
+          <p class="text-xs font-extrabold text-navy">세트 내 개별 모델 목록</p>
+          <ul id="detailSetList" class="space-y-1 text-xs"></ul>
+        </div>
+
+        <!-- 상품 특징 및 수집 의미 -->
+        <div class="p-3 rounded-2xl bg-ivory/70 border border-line space-y-1">
+          <p class="text-xs font-extrabold text-navy">상품 특징 및 수집 의미</p>
+          <p id="detailSignificance" class="text-xs text-ink leading-relaxed whitespace-pre-line">-</p>
+        </div>
+
+        <!-- 실차 설명 (미니카 전용) -->
+        <div id="detailRealCarWrap" class="hidden p-3 rounded-2xl bg-ivory/70 border border-line space-y-1">
+          <p class="text-xs font-extrabold text-navy">실차 설명</p>
+          <p id="detailRealCar" class="text-xs text-ink leading-relaxed whitespace-pre-line">-</p>
+        </div>
+
+        <!-- 하단 액션 버튼 3등분 -->
+        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-line">
+          <button id="btnDetailRecheckPrice" type="button" class="u-btn bg-gulfBlue hover:bg-[#5594c7] text-white">시세 재확인</button>
+          <button id="btnDetailEdit" type="button" class="u-btn bg-navy hover:bg-navy/90 text-white">수정</button>
+          <button id="btnDetailDelete" type="button" class="u-btn bg-rose-600 hover:bg-rose-700 text-white">삭제</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 3. AI 제품 식별 확인 모달 ==================== -->
+  <div id="aiConfirmModal" class="hidden fixed inset-0 z-50 bg-navy/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-card border-2 border-navy rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-line bg-ivory flex items-center justify-between shrink-0">
+        <h3 class="text-base font-black text-navy">이 제품이 맞나요? (AI 분석 결과 확인)</h3>
+        <button id="btnAiConfirmCloseX" type="button" class="w-9 h-9 rounded-xl hover:bg-line/50 text-navy font-black">✕</button>
+      </div>
+      <div id="aiConfirmScroll" class="overflow-y-auto p-4 space-y-3 flex-1">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-extrabold text-navy mb-1">대분류</label>
+            <select id="aiConfirmCategory" class="u-input">
+              <option value="미니카">미니카</option>
+              <option value="피규어">피규어</option>
+              <option value="기타">기타</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold text-navy mb-1">브랜드 (공식 영어)</label>
+            <input id="aiConfirmBrand" type="text" class="u-input" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-extrabold text-navy mb-1">제품명 (제조사 공식 영어 — 잘림 없이 전체 확인)</label>
+          <textarea id="aiConfirmName" rows="2" class="w-full rounded-xl border border-line bg-white p-2.5 text-sm font-bold text-navy focus:outline-none focus:border-gulfBlue"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-extrabold text-navy mb-1">출시 연도 (DB 기준)</label>
+            <input id="aiConfirmYear" type="text" class="u-input" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold text-navy mb-1">구성 유형</label>
+            <select id="aiConfirmSetType" class="u-input">
+              <option value="단품">단품</option>
+              <option value="풀세트">풀세트</option>
+              <option value="파셜">세트 중 일부</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold text-navy mb-1">민트 상태</label>
+            <select id="aiConfirmMint" class="u-input">
+              <option value="MISB">MISB (미개봉)</option>
+              <option value="MIB">MIB (개봉/민트)</option>
+              <option value="VNM">VNM (거의 새것)</option>
+              <option value="Opened">Opened (개봉)</option>
+              <option value="Loose">Loose (노박스)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold text-navy mb-1">보유 수량</label>
+            <div class="flex items-center gap-1">
+              <button id="btnAiQtyMinus" type="button" class="w-9 h-10 rounded-xl bg-white hover:bg-ivory border border-line text-navy font-black shrink-0">−</button>
+              <input id="aiConfirmQty" type="number" min="1" max="999" value="1" class="u-input text-center font-bold px-1" />
+              <button id="btnAiQtyPlus" type="button" class="w-9 h-10 rounded-xl bg-white hover:bg-ivory border border-line text-navy font-black shrink-0">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 조회된 시세 요약 -->
+        <div class="p-3.5 rounded-xl bg-gulf-soft/70 border border-gulf/30 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-navy">조회된 시세 요약</span>
+            <span id="aiConfirmPriceTypeBadge" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-navy text-white">신품 기준</span>
+          </div>
+          <div id="aiConfirmPackageWrap" class="hidden flex items-center justify-between gap-2 py-1 px-2.5 rounded-lg bg-white/80 border border-gulf/30">
+            <span class="text-[11px] font-extrabold text-navy">Mini GT 판독 패키지</span>
+            <select id="aiConfirmPackageType" class="h-7 px-2 rounded-md border border-line bg-white text-[11px] font-black text-gulf">
+              <option value="박스">박스</option>
+              <option value="블리스터">블리스터</option>
+            </select>
+          </div>
+          <p id="aiConfirmPriceSummary" class="text-sm font-black text-gulf">-</p>
+          <p id="aiConfirmPriceNote" class="text-[11px] text-inkMuted leading-relaxed">-</p>
+          <div id="aiConfirmLowestLinkWrap" class="hidden pt-1">
+            <a id="aiConfirmLowestLink" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-navy hover:bg-navy/90 text-white text-[11px] font-extrabold transition-colors">
+              <span id="aiConfirmLowestLinkText">신품 최저가 구매처 확인 ↗</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- 개봉품 구성품 누락 검수 요약 -->
+        <div id="aiConfirmCompWrap" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs space-y-1">
+          <p class="font-black text-amber-900">개봉품 구성품 검수 결과</p>
+          <p id="aiConfirmCompText" class="text-amber-800 leading-relaxed"></p>
+        </div>
+
+        <!-- 세트 개별 모델 추출 요약 -->
+        <div id="aiConfirmSetItemsWrap" class="hidden p-3 rounded-xl bg-ivory border border-line text-xs space-y-1">
+          <p class="font-black text-navy">추출된 세트 내 개별 모델</p>
+          <p id="aiConfirmSetItemsText" class="text-ink leading-relaxed"></p>
+        </div>
+      </div>
+      <!-- 하단 3등분 버튼 -->
+      <div class="px-4 py-3 border-t border-line bg-ivory/70 grid grid-cols-3 gap-2 shrink-0">
+        <button id="btnAiConfirmCancel" type="button" class="u-btn bg-white text-navy border border-line">취소</button>
+        <button id="btnAiConfirmReanalyze" type="button" class="u-btn bg-navy text-white">수정 후 재분석</button>
+        <button id="btnAiConfirmApply" type="button" class="u-btn bg-gulf hover:bg-[#d95619] text-white">맞습니다, 적용</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. 멀티 컷 선택 모달 (1번 메인 + 2번 우측 하단 작은 창) ==================== -->
+  <div id="multiCutModal" class="hidden fixed inset-0 z-50 bg-navy/70 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-card border border-line rounded-2xl w-full max-w-lg p-4 space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-navy">멀티 컷 구성 (1번 메인 · 2번 서브 창)</h3>
+        <button id="btnCloseMultiCut" type="button" class="w-8 h-8 rounded-lg hover:bg-ivory text-navy font-black">✕</button>
+      </div>
+      <div class="grid grid-cols-4 gap-1.5" id="multiCutLayoutBtns">
+        <button type="button" data-layout="pip" class="mc-layout-btn u-btn bg-navy text-white">메인+서브</button>
+        <button type="button" data-layout="horizontal" class="mc-layout-btn u-btn bg-white text-navy border border-line">가로 분할</button>
+        <button type="button" data-layout="vertical" class="mc-layout-btn u-btn bg-white text-navy border border-line">세로 분할</button>
+        <button type="button" data-layout="grid" class="mc-layout-btn u-btn bg-white text-navy border border-line">그리드</button>
+      </div>
+      <div id="multiCutSlots" class="grid grid-cols-2 gap-2.5 max-h-64 overflow-y-auto"></div>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btnAddExtraPhoto" type="button" class="u-btn bg-white text-navy border border-line">+ 추가 사진 넣기</button>
+        <button id="btnApplyMultiCut" type="button" class="u-btn bg-gulf text-white">선택 적용</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5. 시세 재확인 사유 모달 ==================== -->
+  <div id="priceRecheckModal" class="hidden fixed inset-0 z-50 bg-navy/70 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-card border border-line rounded-2xl w-full max-w-md p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-navy">시세 재확인 사유</h3>
+        <button id="btnCloseRecheck" type="button" class="w-8 h-8 rounded-lg hover:bg-ivory text-navy font-black">✕</button>
+      </div>
+      <p class="text-xs text-inkMuted">어떤 부분 때문에 시세 재확인을 요청하시는지 선택하거나 입력해 주세요.</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" data-reason="가격이 너무 높음" class="recheck-reason-btn u-btn bg-white hover:bg-ivory text-navy border border-line">가격이 너무 높음</button>
+        <button type="button" data-reason="가격이 너무 낮음" class="recheck-reason-btn u-btn bg-white hover:bg-ivory text-navy border border-line">가격이 너무 낮음</button>
+        <button type="button" data-reason="단종/중고가 기준 확인" class="recheck-reason-btn u-btn bg-white hover:bg-ivory text-navy border border-line">단종/중고가 기준</button>
+        <button type="button" data-reason="버전/에디션 차이 반영" class="recheck-reason-btn u-btn bg-white hover:bg-ivory text-navy border border-line">버전/에디션 차이</button>
+      </div>
+      <input id="recheckReasonInput" type="text" placeholder="직접 사유 입력 (예: Mini GT 블리스터 버전 기준)" class="u-input" />
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btnCancelRecheck" type="button" class="u-btn bg-white text-navy border border-line">취소</button>
+        <button id="btnSubmitRecheck" type="button" class="u-btn bg-gulf text-white">재확인 요청</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 6. 삭제 확인 모달 ==================== -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-navy/70 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-card border border-line rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl text-center">
+      <h3 class="text-base font-black text-navy">카드 삭제 확인</h3>
+      <p id="confirmMessage" class="text-xs text-inkMuted leading-relaxed">정말 이 카드를 삭제하시겠습니까?</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btnCancelDelete" type="button" class="u-btn bg-white text-navy border border-line">취소</button>
+        <button id="btnConfirmDelete" type="button" class="u-btn bg-rose-600 hover:bg-rose-700 text-white">삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 7. 백업 / 구글 시트 자동 저장 모달 ==================== -->
+  <div id="backupModal" class="hidden fixed inset-0 z-50 bg-navy/70 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-card border border-line rounded-2xl w-full max-w-md p-4 space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-navy">백업 및 구글 시트 자동 저장</h3>
+        <button id="btnCloseBackup" type="button" class="w-8 h-8 rounded-lg hover:bg-ivory text-navy font-black">✕</button>
+      </div>
+
+      <!-- 구글 드라이브 (구글 시트) 자동 저장 -->
+      <div class="p-3 rounded-xl bg-ivory border border-line space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-navy">구글 시트 자동 저장</span>
+          <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-navy cursor-pointer">
+            <input id="gsAutoToggle" type="checkbox" class="accent-gulf" />
+            <span>자동 업데이트</span>
+          </label>
+        </div>
+        <input id="gsWebhookUrl" type="url" placeholder="Google Apps Script 웹 앱 URL 입력" class="u-input" />
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnCopyGasScript" type="button" class="u-btn bg-white text-navy border border-line">스크립트 복사</button>
+          <button id="btnSyncGoogleSheet" type="button" class="u-btn bg-navy text-white">지금 시트 저장</button>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <button id="btnExportCsv" type="button" class="u-btn w-full bg-emerald-600 hover:bg-emerald-700 text-white">엑셀 파일 저장 (.csv)</button>
+        <button id="btnExportPdf" type="button" class="u-btn w-full bg-gulf hover:bg-[#d95619] text-white">PDF 카탈로그 저장 / 인쇄</button>
+        <button id="btnExportJson" type="button" class="u-btn w-full bg-white hover:bg-ivory text-navy border border-line">JSON 전체 백업 (사진 포함)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 8. Gemini API 키 설정 모달 ==================== -->
+  <div id="apiKeyModal" class="hidden fixed inset-0 z-[55] bg-navy/70 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-card border border-line rounded-2xl w-full max-w-md p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-navy">Gemini API 키 설정</h3>
+        <button id="btnCloseApiKey" type="button" class="w-8 h-8 rounded-lg hover:bg-ivory text-navy font-black">✕</button>
+      </div>
+      <p class="text-xs text-inkMuted leading-relaxed">
+        입력한 키는 현재 브라우저(localStorage)에만 저장됩니다. 429 할당량 초과 시 키를 비우고 저장하시면 기본 모드로 시도합니다.
+      </p>
+      <input id="apiKeyInput" type="password" placeholder="AIza..." class="u-input" />
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btnClearApiKey" type="button" class="u-btn bg-white text-navy border border-line">비우기</button>
+        <button id="btnSaveApiKey" type="button" class="u-btn bg-gulf text-white">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 9. 라이트박스 (크게 · 따로 보기) ==================== -->
+  <div id="lightboxModal" class="hidden fixed inset-0 z-[60] bg-black/90 flex flex-col items-center justify-center p-3">
+    <button id="btnCloseLightbox" type="button" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white font-black">✕</button>
+    <div class="relative w-full max-w-4xl flex-1 flex items-center justify-center overflow-hidden">
+      <button id="btnLbPrev" type="button" class="absolute left-2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white font-black z-10">‹</button>
+      <img id="lightboxImg" src="" alt="크게 보기" class="max-h-[78vh] max-w-full object-contain rounded-xl" />
+      <button id="btnLbNext" type="button" class="absolute right-2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white font-black z-10">›</button>
+    </div>
+    <p id="lightboxCaption" class="text-xs font-bold text-white/90 mt-2"></p>
+    <div id="lightboxThumbs" class="flex items-center gap-2 mt-2 overflow-x-auto max-w-full pb-1"></div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-xl bg-navy text-white text-xs font-bold shadow-xl max-w-[90vw] text-center"></div>
+
+  <script>
+    const STORAGE_KEY = 'collectors_cardbook_v1';
+    const API_KEY_STORAGE = 'collectors_cardbook_gemini_key';
+    const GS_URL_STORAGE = 'collectors_cardbook_gs_url';
+    const GS_AUTO_STORAGE = 'collectors_cardbook_gs_auto';
+    const TEXT_MODEL = 'gemini-2.5-flash';
+    const IMG_MODEL = 'gemini-2.5-flash-image-preview';
+
+    const SAMPLE_ITEMS = [
+      {
+        id: 'sample-1',
+        category: '미니카',
+        brand: 'Mini GT',
+        name: 'Porsche 911 GT3 R Gulf Racing #24',
+        setType: '단품',
+        mint: 'MISB',
+        year: 2024,
+        quantity: 1,
+        releaseKrw: 22000,
+        releaseUsd: 15.00,
+        marketKrw: 34000,
+        marketUsd: 24.50,
+        packageType: '박스',
+        priceMeta: {
+          type: '중고 기준',
+          note: '박스 버전 기준 국내 미니카 커뮤니티 및 해외 eBay 실거래 평균',
+          sources: [],
+          lowestNewUrl: '',
+          lowestNewLabel: ''
+        },
+        setItems: [],
+        componentCheck: { isBoxOpened: false, status: '완전 구성', missing: [], note: '미개봉 상태' },
+        significance: '아이코닉한 걸프 레이싱 리버리가 적용된 1:64 스케일 다이캐스트 모델입니다.',
+        realCar: '포르쉐 911(992) 기반 GT3 레이스카로 내구 레이스 무대에서 활약했습니다.',
+        image: '',
+        images: [],
+        multiCutLayout: 'pip',
+        createdAt: Date.now() - 3000
+      },
+      {
+        id: 'sample-2',
+        category: '미니카',
+        brand: 'Hot Wheels',
+        name: 'Hot Wheels Boulevard 5-Car Set (2020 Mix 2)',
+        setType: '풀세트',
+        mint: 'MISB',
+        year: 2020,
+        quantity: 1,
+        releaseKrw: 45000,
+        releaseUsd: 32.00,
+        marketKrw: 78000,
+        marketUsd: 55.00,
+        boxKrw: 0,
+        boxUsd: 0,
+        cardKrw: 0,
+        cardUsd: 0,
+        priceMeta: {
+          type: '중고 기준',
+          note: '국내 중고거래 풀세트 시세 기준',
+          sources: [],
+          lowestNewUrl: '',
+          lowestNewLabel: ''
+        },
+        setItems: [
+          { name: "'55 Chevy Bel Air Gasser", owned: true },
+          { name: '1966 Pontiac GTO', owned: true },
+          { name: '2016 Ford GT Race', owned: true },
+          { name: 'Volkswagen Baja Bug', owned: true },
+          { name: 'Mercedes-Benz G-Class', owned: true }
+        ],
+        componentCheck: { isBoxOpened: false, status: '완전 구성', missing: [], note: '5종 풀세트 미개봉' },
+        significance: '메탈 바디와 리얼 라이더 타이어가 적용된 프리미엄 불바드 5종 세트입니다.',
+        realCar: '머슬카, 슈퍼카, 오프로더 등 다양한 클래식·모던 명차들로 구성되어 있습니다.',
+        image: '',
+        images: [],
+        multiCutLayout: 'pip',
+        createdAt: Date.now() - 2000
+      },
+      {
+        id: 'sample-3',
+        category: '피규어',
+        brand: 'Bandai',
+        name: 'S.H.Figuarts Spider-Man [Integrated Suit] Final Battle Edition',
+        setType: '단품',
+        mint: 'MIB',
+        year: 2023,
+        quantity: 1,
+        releaseKrw: 110000,
+        releaseUsd: 82.00,
+        marketKrw: 125000,
+        marketUsd: 91.50,
+        boxKrw: 0,
+        boxUsd: 0,
+        cardKrw: 0,
+        cardUsd: 0,
+        priceMeta: {
+          type: '중고 기준',
+          note: '국내 피규어 중고 시세 기준',
+          sources: [],
+          lowestNewUrl: '',
+          lowestNewLabel: ''
+        },
+        setItems: [],
+        componentCheck: { isBoxOpened: true, status: '완전 구성', missing: [], note: '교체용 헤드 및 거미줄 이펙트 포함' },
+        significance: '스파이더맨 노 웨이 홈 최종 결전 사양의 가동 액션 피규어입니다.',
+        realCar: '',
+        image: '',
+        images: [],
+        multiCutLayout: 'pip',
+        createdAt: Date.now() - 1000
+      }
+    ];
+
+    let items = [];
+    let currentCategory = '전체';
+    let currentBrand = '전체';
+    let currentView = 'grid';
+    let editingId = null;
+    let activeDetailId = null;
+    let pendingDeleteId = null;
+    let pendingAiData = null;
+    let pendingAfterApiKey = null;
+
+    let formPhotoPool = { original: '', ai: '', official: '', extras: [] };
+    let formSelectedKeys = [];
+    let formMultiCutLayout = 'pip';
+    let formPriceMeta = { type: '', note: '', sources: [], lowestNewUrl: '', lowestNewLabel: '' };
+    let formComponentCheck = { isBoxOpened: false, status: '미확인', official: [], present: [], missing: [], note: '' };
+
+    let lightboxImages = [];
+    let lightboxIndex = 0;
+    let lightboxTouchStartX = 0;
+    let toastTimer = null;
+
+    const $ = (id) => document.getElementById(id);
+    const el = {
+      statTotalCount: $('statTotalCount'),
+      statBrandCount: $('statBrandCount'),
+      statTotalValue: $('statTotalValue'),
+      gsAutoStatusBadge: $('gsAutoStatusBadge'),
+      brandFilter: $('brandFilter'),
+      brandChips: $('brandChips'),
+      searchInput: $('searchInput'),
+      sortSelect: $('sortSelect'),
+      resultCountText: $('resultCountText'),
+      emptyState: $('emptyState'),
+      cardContainer: $('cardContainer'),
+      btnViewGrid: $('btnViewGrid'),
+      btnViewList: $('btnViewList'),
+      btnOpenAdd: $('btnOpenAdd'),
+      btnOpenBackup: $('btnOpenBackup'),
+      btnImportJson: $('btnImportJson'),
+      importFileInput: $('importFileInput'),
+      btnOpenApiKey: $('btnOpenApiKey'),
+      formModal: $('formModal'),
+      formModalTitle: $('formModalTitle'),
+      btnCloseForm: $('btnCloseForm'),
+      btnCancelForm: $('btnCancelForm'),
+      cardForm: $('cardForm'),
+      photoDropZone: $('photoDropZone'),
+      photoPreviewWrap: $('photoPreviewWrap'),
+      photoPlaceholder: $('photoPlaceholder'),
+      pasteFocusBadge: $('pasteFocusBadge'),
+      btnCamera: $('btnCamera'),
+      btnUpload: $('btnUpload'),
+      btnPaste: $('btnPaste'),
+      btnAiAnalyze: $('btnAiAnalyze'),
+      btnAiOfficialImage: $('btnAiOfficialImage'),
+      btnOpenMultiCut: $('btnOpenMultiCut'),
+      cameraInput: $('cameraInput'),
+      galleryInput: $('galleryInput'),
+      extraPhotoInput: $('extraPhotoInput'),
+      officialSourceNotice: $('officialSourceNotice'),
+      officialSourceLink: $('officialSourceLink'),
+      fCategory: $('fCategory'),
+      fBrand: $('fBrand'),
+      fName: $('fName'),
+      fSetType: $('fSetType'),
+      fMint: $('fMint'),
+      fYear: $('fYear'),
+      btnFormQtyMinus: $('btnFormQtyMinus'),
+      fQuantity: $('fQuantity'),
+      btnFormQtyPlus: $('btnFormQtyPlus'),
+      fReleaseKrw: $('fReleaseKrw'),
+      fReleaseUsd: $('fReleaseUsd'),
+      fMarketKrw: $('fMarketKrw'),
+      fMarketUsd: $('fMarketUsd'),
+      miniGtPriceSection: $('miniGtPriceSection'),
+      fPackageType: $('fPackageType'),
+      setItemsSection: $('setItemsSection'),
+      btnAddSetRow: $('btnAddSetRow'),
+      setItemsList: $('setItemsList'),
+      fCompStatus: $('fCompStatus'),
+      fCompMissing: $('fCompMissing'),
+      fCompNote: $('fCompNote'),
+      fSignificance: $('fSignificance'),
+      fRealCar: $('fRealCar'),
+      detailModal: $('detailModal'),
+      detailModalBox: $('detailModalBox'),
+      detailBrandBadge: $('detailBrandBadge'),
+      detailYearBadge: $('detailYearBadge'),
+      detailMintBadge: $('detailMintBadge'),
+      detailPackageBadge: $('detailPackageBadge'),
+      btnCloseDetail: $('btnCloseDetail'),
+      detailScrollBody: $('detailScrollBody'),
+      detailPhotoWrap: $('detailPhotoWrap'),
+      detailTitle: $('detailTitle'),
+      detailMetaLine: $('detailMetaLine'),
+      btnQtyMinus: $('btnQtyMinus'),
+      detailQtyText: $('detailQtyText'),
+      btnQtyPlus: $('btnQtyPlus'),
+      detailPriceTypeBadge: $('detailPriceTypeBadge'),
+      detailReleasePrice: $('detailReleasePrice'),
+      detailMarketPrice: $('detailMarketPrice'),
+      detailPriceNote: $('detailPriceNote'),
+      detailLowestLinkWrap: $('detailLowestLinkWrap'),
+      detailLowestLink: $('detailLowestLink'),
+      detailLowestLinkText: $('detailLowestLinkText'),
+      detailPriceSources: $('detailPriceSources'),
+      detailCompSection: $('detailCompSection'),
+      btnRecheckComp: $('btnRecheckComp'),
+      detailCompText: $('detailCompText'),
+      detailSetSection: $('detailSetSection'),
+      detailSetList: $('detailSetList'),
+      detailSignificance: $('detailSignificance'),
+      detailRealCarWrap: $('detailRealCarWrap'),
+      detailRealCar: $('detailRealCar'),
+      btnDetailRecheckPrice: $('btnDetailRecheckPrice'),
+      btnDetailEdit: $('btnDetailEdit'),
+      btnDetailDelete: $('btnDetailDelete'),
+      aiConfirmModal: $('aiConfirmModal'),
+      btnAiConfirmCloseX: $('btnAiConfirmCloseX'),
+      aiConfirmScroll: $('aiConfirmScroll'),
+      aiConfirmCategory: $('aiConfirmCategory'),
+      aiConfirmBrand: $('aiConfirmBrand'),
+      aiConfirmName: $('aiConfirmName'),
+      aiConfirmYear: $('aiConfirmYear'),
+      aiConfirmSetType: $('aiConfirmSetType'),
+      aiConfirmMint: $('aiConfirmMint'),
+      btnAiQtyMinus: $('btnAiQtyMinus'),
+      aiConfirmQty: $('aiConfirmQty'),
+      btnAiQtyPlus: $('btnAiQtyPlus'),
+      aiConfirmPriceTypeBadge: $('aiConfirmPriceTypeBadge'),
+      aiConfirmPackageWrap: $('aiConfirmPackageWrap'),
+      aiConfirmPackageType: $('aiConfirmPackageType'),
+      aiConfirmPriceSummary: $('aiConfirmPriceSummary'),
+      aiConfirmPriceNote: $('aiConfirmPriceNote'),
+      aiConfirmLowestLinkWrap: $('aiConfirmLowestLinkWrap'),
+      aiConfirmLowestLink: $('aiConfirmLowestLink'),
+      aiConfirmLowestLinkText: $('aiConfirmLowestLinkText'),
+      aiConfirmCompWrap: $('aiConfirmCompWrap'),
+      aiConfirmCompText: $('aiConfirmCompText'),
+      aiConfirmSetItemsWrap: $('aiConfirmSetItemsWrap'),
+      aiConfirmSetItemsText: $('aiConfirmSetItemsText'),
+      btnAiConfirmCancel: $('btnAiConfirmCancel'),
+      btnAiConfirmReanalyze: $('btnAiConfirmReanalyze'),
+      btnAiConfirmApply: $('btnAiConfirmApply'),
+      multiCutModal: $('multiCutModal'),
+      btnCloseMultiCut: $('btnCloseMultiCut'),
+      multiCutSlots: $('multiCutSlots'),
+      btnAddExtraPhoto: $('btnAddExtraPhoto'),
+      btnApplyMultiCut: $('btnApplyMultiCut'),
+      priceRecheckModal: $('priceRecheckModal'),
+      btnCloseRecheck: $('btnCloseRecheck'),
+      recheckReasonInput: $('recheckReasonInput'),
+      btnCancelRecheck: $('btnCancelRecheck'),
+      btnSubmitRecheck: $('btnSubmitRecheck'),
+      confirmModal: $('confirmModal'),
+      confirmMessage: $('confirmMessage'),
+      btnCancelDelete: $('btnCancelDelete'),
+      btnConfirmDelete: $('btnConfirmDelete'),
+      backupModal: $('backupModal'),
+      btnCloseBackup: $('btnCloseBackup'),
+      gsAutoToggle: $('gsAutoToggle'),
+      gsWebhookUrl: $('gsWebhookUrl'),
+      btnCopyGasScript: $('btnCopyGasScript'),
+      btnSyncGoogleSheet: $('btnSyncGoogleSheet'),
+      btnExportCsv: $('btnExportCsv'),
+      btnExportPdf: $('btnExportPdf'),
+      btnExportJson: $('btnExportJson'),
+      apiKeyModal: $('apiKeyModal'),
+      btnCloseApiKey: $('btnCloseApiKey'),
+      apiKeyInput: $('apiKeyInput'),
+      btnClearApiKey: $('btnClearApiKey'),
+      btnSaveApiKey: $('btnSaveApiKey'),
+      lightboxModal: $('lightboxModal'),
+      btnCloseLightbox: $('btnCloseLightbox'),
+      btnLbPrev: $('btnLbPrev'),
+      lightboxImg: $('lightboxImg'),
+      btnLbNext: $('btnLbNext'),
+      lightboxCaption: $('lightboxCaption'),
+      lightboxThumbs: $('lightboxThumbs'),
+      toast: $('toast')
+    };
+
+    function showToast(msg, isError = false) {
+      if (!el.toast) return;
+      el.toast.textContent = msg;
+      el.toast.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-xl text-white text-xs font-bold shadow-xl max-w-[90vw] text-center ${isError ? 'bg-rose-600' : 'bg-navy'}`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.toast.classList.add('hidden'), isError ? 4500 : 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function parseNumeric(val) {
+      const n = parseFloat(String(val ?? '').replace(/[^0-9.-]/g, ''));
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function formatKRW(val) {
+      const n = Math.round(parseNumeric(val));
+      return n > 0 ? `₩${n.toLocaleString('ko-KR')}` : '-';
+    }
+
+    function formatUSD(val) {
+      const n = parseNumeric(val);
+      return n > 0 ? `$${n.toFixed(2)}` : '-';
+    }
+
+    function isMiniGtBrand(brand) {
+      return /mini\s*gt/i.test(String(brand || ''));
+    }
+
+    function normalizeForSearch(str) {
+      return String(str || '').toLowerCase().replace(/['"`\-_\s/]+/g, '');
+    }
+
+    // 테마 · 브랜드 대표 색상 및 아웃라인 SVG 로고 생성
+    function getCardThemeStyle(item) {
+      const txt = `${item.name || ''} ${item.brand || ''}`.toLowerCase();
+
+      // 1) 아이코닉 레이싱 리버리 우선
+      if (txt.includes('gulf')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #DFF0FA 100%)',
+          accent: 'linear-gradient(90deg, #68A8DC 0%, #68A8DC 65%, #F26522 65%, #F26522 100%)',
+          border: '#68A8DC',
+          color: '#14213D',
+          svg: `<svg viewBox="0 0 100 72" fill="none">
+            <circle cx="54" cy="36" r="28" stroke="#F26522" stroke-width="2.6" fill="#68A8DC" fill-opacity="0.16"/>
+            <path d="M27 36 H81" stroke="#14213D" stroke-width="2.2"/>
+            <text x="54" y="42" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="16" stroke="#14213D" stroke-width="1.2" fill="#F26522" fill-opacity="0.5">GULF</text>
+          </svg>`
+        };
+      }
+      if (txt.includes('martini')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 60%, #E7EFFB 100%)',
+          accent: 'linear-gradient(90deg, #002F6C 0%, #68A8DC 45%, #D91E2A 75%, #002F6C 100%)',
+          border: '#002F6C',
+          color: '#002F6C',
+          svg: `<svg viewBox="0 0 100 72" fill="none">
+            <circle cx="52" cy="36" r="25" stroke="#D91E2A" stroke-width="2.4" fill="#002F6C" fill-opacity="0.1"/>
+            <rect x="18" y="27" width="68" height="18" rx="3" stroke="#002F6C" stroke-width="2.2" fill="#FFFEFA" fill-opacity="0.85"/>
+            <text x="52" y="40" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="12" fill="#002F6C">MARTINI</text>
+          </svg>`
+        };
+      }
+      if (txt.includes('marlboro') || txt.includes('senna') || txt.includes('mp4/')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 60%, #FCE8E6 100%)',
+          accent: 'linear-gradient(90deg, #E10600 0%, #E10600 72%, #111827 100%)',
+          border: '#E10600',
+          color: '#B91C1C',
+          svg: `<svg viewBox="0 0 100 72" fill="none">
+            <path d="M16 56 L52 14 L88 56 Z" stroke="#E10600" stroke-width="2.8" fill="#E10600" fill-opacity="0.14"/>
+            <path d="M32 56 L52 32 L72 56" stroke="#111827" stroke-width="2.2"/>
+          </svg>`
+        };
+      }
+
+      // 2) 실차 브랜드 (완구 제조사보다 우선 적용)
+      if (txt.includes('amg') || txt.includes('mercedes') || txt.includes('benz')) {
+        const isAmg = txt.includes('amg');
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 55%, #E6EBF1 100%)',
+          accent: isAmg
+            ? 'linear-gradient(90deg, #111827 0%, #64748B 58%, #C8102E 58%, #C8102E 100%)'
+            : 'linear-gradient(90deg, #1E293B 0%, #94A3B8 100%)',
+          border: isAmg ? '#334155' : '#64748B',
+          color: '#1E293B',
+          svg: `<svg viewBox="0 0 112 72" fill="none">
+            ${isAmg ? `
+              <path d="M8 54 L20 22 M16 54 L28 22 M24 54 L36 22" stroke="#C8102E" stroke-width="2.8" stroke-linecap="round"/>
+              <text x="20" y="66" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="11" fill="#111827" letter-spacing="0.5">AMG</text>
+            ` : ''}
+            <circle cx="${isAmg ? 74 : 62}" cy="36" r="26" stroke="#1E293B" stroke-width="2.6" fill="#94A3B8" fill-opacity="0.18"/>
+            <circle cx="${isAmg ? 74 : 62}" cy="36" r="22.5" stroke="#475569" stroke-width="1"/>
+            <path d="M${isAmg ? 74 : 62} 12 L${isAmg ? 78 : 66} 32.5 L${isAmg ? 95 : 83} 48 L${isAmg ? 74 : 62} 40.5 L${isAmg ? 53 : 41} 48 L${isAmg ? 70 : 58} 32.5 Z" stroke="#1E293B" stroke-width="2" stroke-linejoin="round" fill="#1E293B" fill-opacity="0.16"/>
+          </svg>`
+        };
+      }
+      if (txt.includes('porsche')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #F8F0DF 100%)',
+          accent: 'linear-gradient(90deg, #111827 0%, #D5001C 50%, #C99700 100%)',
+          border: '#B8860B',
+          color: '#B8860B',
+          svg: `<svg viewBox="0 0 100 72" fill="none">
+            <path d="M32 10 H76 V38 C76 52 54 64 54 64 C54 64 32 52 32 38 Z" stroke="#B8860B" stroke-width="2.6" fill="#D5001C" fill-opacity="0.1"/>
+            <path d="M32 28 H76 M54 10 V64" stroke="#111827" stroke-width="1.6"/>
+            <rect x="44" y="25" width="20" height="18" rx="2" stroke="#B8860B" stroke-width="1.8" fill="#FFFEFA" fill-opacity="0.8"/>
+          </svg>`
+        };
+      }
+      if (txt.includes('ferrari')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FDE8E8 100%)',
+          accent: 'linear-gradient(90deg, #DC0000 0%, #DC0000 72%, #FFD100 72%, #FFD100 100%)',
+          border: '#DC0000',
+          color: '#DC0000',
+          svg: `<svg viewBox="0 0 100 72" fill="none">
+            <path d="M34 10 H74 V38 C74 52 54 64 54 64 C54 64 34 52 34 38 Z" stroke="#DC0000" stroke-width="2.8" fill="#FFD100" fill-opacity="0.22"/>
+            <path d="M36 16 H72" stroke="#008C45" stroke-width="2.2"/>
+            <path d="M36 20 H72" stroke="#DC0000" stroke-width="2.2"/>
+            <text x="54" y="45" text-anchor="middle" font-family="serif" font-weight="900" font-size="18" fill="#111827">SF</text>
+          </svg>`
+        };
+      }
+      if (txt.includes('lamborghini')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FEF6D8 100%)',
+          accent: 'linear-gradient(90deg, #18181B 0%, #D99B00 100%)',
+          border: '#D99B00',
+          color: '#92400E',
+          svg: `<svg viewBox="0 0 100 72" fill="none">
+            <path d="M32 10 L76 10 L72 42 L54 64 L36 42 Z" stroke="#D99B00" stroke-width="2.8" fill="#18181B" fill-opacity="0.14"/>
+            <path d="M41 32 C45 24 63 24 67 32 M46 42 L54 32 L62 42" stroke="#D99B00" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>`
+        };
+      }
+      if (txt.includes('mclaren')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FFF0E0 100%)',
+          accent: 'linear-gradient(90deg, #FF8000 0%, #FF8000 75%, #111827 100%)',
+          border: '#FF8000',
+          color: '#EA580C',
+          svg: `<svg viewBox="0 0 108 72" fill="none">
+            <path d="M16 48 C34 20 68 14 96 22 C74 28 60 40 48 54 C54 40 60 32 70 26 C50 28 34 38 16 48 Z" stroke="#FF8000" stroke-width="2.8" stroke-linejoin="round" fill="#FF8000" fill-opacity="0.22"/>
+          </svg>`
+        };
+      }
+      if (txt.includes('bmw')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #E4F0FB 100%)',
+          accent: 'linear-gradient(90deg, #009ADA 0%, #1C3D8F 50%, #E2231A 100%)',
+          border: '#0066B1',
+          color: '#0066B1',
+          svg: `<svg viewBox="0 0 100 72" fill="none">
+            <circle cx="56" cy="36" r="26" stroke="#111827" stroke-width="2.8" fill="#0066B1" fill-opacity="0.12"/>
+            <circle cx="56" cy="36" r="18" stroke="#0066B1" stroke-width="2"/>
+            <path d="M56 18 V54 M38 36 H74" stroke="#0066B1" stroke-width="2"/>
+            <path d="M56 36 L56 18 A18 18 0 0 0 38 36 Z M56 36 L74 36 A18 18 0 0 1 56 54 Z" fill="#0066B1" fill-opacity="0.35"/>
+          </svg>`
+        };
+      }
+      if (txt.includes('audi')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #F4E8EC 100%)',
+          accent: 'linear-gradient(90deg, #1E293B 0%, #64748B 60%, #BB0A30 60%, #BB0A30 100%)',
+          border: '#BB0A30',
+          color: '#1E293B',
+          svg: `<svg viewBox="0 0 116 72" fill="none">
+            <circle cx="24" cy="36" r="15" stroke="#1E293B" stroke-width="2.8"/>
+            <circle cx="46" cy="36" r="15" stroke="#1E293B" stroke-width="2.8"/>
+            <circle cx="68" cy="36" r="15" stroke="#1E293B" stroke-width="2.8"/>
+            <circle cx="90" cy="36" r="15" stroke="#BB0A30" stroke-width="2.8"/>
+          </svg>`
+        };
+      }
+      if (txt.includes('volkswagen') || txt.includes(' vw') || txt.includes('beetle') || txt.includes('baja bug')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #E6EEF8 100%)',
+          accent: 'linear-gradient(90deg, #001E50 0%, #2563EB 100%)',
+          border: '#001E50',
+          color: '#001E50',
+          svg: `<svg viewBox="0 0 100 72" fill="none">
+            <circle cx="56" cy="36" r="26" stroke="#001E50" stroke-width="2.8" fill="#001E50" fill-opacity="0.1"/>
+            <path d="M42 16 L56 42 L70 16 M38 28 L49 54 L56 40 L63 54 L74 28" stroke="#001E50" stroke-width="2.6" stroke-linejoin="round"/>
+          </svg>`
+        };
+      }
+      if (txt.includes('ford') || txt.includes('mustang') || txt.includes('shelby')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #E4EEF9 100%)',
+          accent: 'linear-gradient(90deg, #003478 0%, #1D4ED8 100%)',
+          border: '#003478',
+          color: '#003478',
+          svg: `<svg viewBox="0 0 112 72" fill="none">
+            <ellipse cx="56" cy="36" rx="44" ry="20" stroke="#003478" stroke-width="2.8" fill="#003478" fill-opacity="0.12"/>
+            <ellipse cx="56" cy="36" rx="39" ry="15" stroke="#003478" stroke-width="1.2"/>
+            <text x="56" y="42" text-anchor="middle" font-family="serif" font-style="italic" font-weight="900" font-size="20" fill="#003478">Ford</text>
+          </svg>`
+        };
+      }
+      if (txt.includes('chevrolet') || txt.includes('chevy') || txt.includes('corvette') || txt.includes('camaro') || txt.includes('bel air')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FAF2DE 100%)',
+          accent: 'linear-gradient(90deg, #1E3A8A 0%, #D49B27 100%)',
+          border: '#D49B27',
+          color: '#B47B12',
+          svg: `<svg viewBox="0 0 112 72" fill="none">
+            <path d="M12 28 H40 V18 H72 V28 H100 L92 44 H72 V54 H40 V44 H20 Z" stroke="#B47B12" stroke-width="2.8" stroke-linejoin="round" fill="#D49B27" fill-opacity="0.22"/>
+          </svg>`
+        };
+      }
+      if (txt.includes('nissan') || txt.includes('gt-r') || txt.includes('skyline') || txt.includes('nismo')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #F8E8EC 100%)',
+          accent: 'linear-gradient(90deg, #1F2937 0%, #C3002F 100%)',
+          border: '#C3002F',
+          color: '#C3002F',
+          svg: `<svg viewBox="0 0 104 72" fill="none">
+            <circle cx="54" cy="36" r="24" stroke="#C3002F" stroke-width="2.6" fill="#C3002F" fill-opacity="0.1"/>
+            <rect x="20" y="27" width="68" height="18" rx="3" stroke="#1F2937" stroke-width="2.4" fill="#FFFEFA" fill-opacity="0.9"/>
+            <text x="54" y="40" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="12" fill="#1F2937">NISSAN</text>
+          </svg>`
+        };
+      }
+      if (txt.includes('toyota') || txt.includes('supra') || txt.includes('ae86') || txt.includes('gazoo')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FDEAEA 100%)',
+          accent: 'linear-gradient(90deg, #EB0A1E 0%, #111827 100%)',
+          border: '#EB0A1E',
+          color: '#EB0A1E',
+          svg: `<svg viewBox="0 0 108 72" fill="none">
+            <ellipse cx="56" cy="36" rx="34" ry="22" stroke="#EB0A1E" stroke-width="2.8" fill="#EB0A1E" fill-opacity="0.1"/>
+            <ellipse cx="56" cy="36" rx="10" ry="21" stroke="#EB0A1E" stroke-width="2.4"/>
+            <ellipse cx="56" cy="24" rx="22" ry="8" stroke="#EB0A1E" stroke-width="2.4"/>
+          </svg>`
+        };
+      }
+      if (txt.includes('honda') || txt.includes('nsx') || txt.includes('civic') || txt.includes('type r')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FCE9E9 100%)',
+          accent: 'linear-gradient(90deg, #CC0000 0%, #CC0000 100%)',
+          border: '#CC0000',
+          color: '#CC0000',
+          svg: `<svg viewBox="0 0 100 72" fill="none">
+            <path d="M26 14 H82 L76 58 H32 Z" stroke="#CC0000" stroke-width="2.8" stroke-linejoin="round" fill="#CC0000" fill-opacity="0.12"/>
+            <path d="M38 22 L42 50 M70 22 L66 50 M40 38 H68" stroke="#CC0000" stroke-width="3.2" stroke-linecap="round"/>
+          </svg>`
+        };
+      }
+      if (txt.includes('subaru') || txt.includes('wrx') || txt.includes('impreza')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #E4ECFB 100%)',
+          accent: 'linear-gradient(90deg, #013399 0%, #013399 75%, #EAB308 75%, #EAB308 100%)',
+          border: '#013399',
+          color: '#013399',
+          svg: `<svg viewBox="0 0 108 72" fill="none">
+            <ellipse cx="56" cy="36" rx="38" ry="22" stroke="#013399" stroke-width="2.8" fill="#013399" fill-opacity="0.12"/>
+            <path d="M38 24 L41 33 L50 36 L41 39 L38 48 L35 39 L26 36 L35 33 Z" stroke="#EAB308" stroke-width="1.8" fill="#EAB308" fill-opacity="0.45"/>
+            <circle cx="62" cy="27" r="3" stroke="#EAB308" stroke-width="1.8"/>
+            <circle cx="74" cy="31" r="2.6" stroke="#EAB308" stroke-width="1.8"/>
+            <circle cx="66" cy="40" r="2.8" stroke="#EAB308" stroke-width="1.8"/>
+            <circle cx="77" cy="43" r="2.4" stroke="#EAB308" stroke-width="1.8"/>
+          </svg>`
+        };
+      }
+      if (txt.includes('aston martin')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #E3F1EE 100%)',
+          accent: 'linear-gradient(90deg, #00594F 0%, #C4D600 100%)',
+          border: '#00594F',
+          color: '#00594F',
+          svg: `<svg viewBox="0 0 116 72" fill="none">
+            <path d="M10 26 H106 L94 46 H22 Z" stroke="#00594F" stroke-width="2.6" fill="#00594F" fill-opacity="0.14"/>
+            <path d="M16 33 H100 M22 40 H94" stroke="#00594F" stroke-width="1.6"/>
+          </svg>`
+        };
+      }
+      if (txt.includes('bugatti')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #E4EEFA 100%)',
+          accent: 'linear-gradient(90deg, #0055A4 0%, #BE0030 100%)',
+          border: '#0055A4',
+          color: '#0055A4',
+          svg: `<svg viewBox="0 0 110 72" fill="none">
+            <ellipse cx="56" cy="36" rx="40" ry="22" stroke="#BE0030" stroke-width="2.8" fill="#0055A4" fill-opacity="0.12"/>
+            <text x="56" y="43" text-anchor="middle" font-family="serif" font-weight="900" font-size="22" fill="#0055A4">EB</text>
+          </svg>`
+        };
+      }
+      if (txt.includes('pontiac') || txt.includes('gto')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FAE9E9 100%)',
+          accent: 'linear-gradient(90deg, #B91C1C 0%, #1F2937 100%)',
+          border: '#B91C1C',
+          color: '#B91C1C',
+          svg: `<svg viewBox="0 0 100 72" fill="none">
+            <path d="M36 12 H72 L54 62 Z" stroke="#B91C1C" stroke-width="2.8" stroke-linejoin="round" fill="#B91C1C" fill-opacity="0.15"/>
+            <path d="M54 24 V44 M46 32 H62" stroke="#B91C1C" stroke-width="2"/>
+          </svg>`
+        };
+      }
+
+      // 3) 캐릭터 / 피규어 IP
+      if (txt.includes('spider')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FCE9EB 100%)',
+          accent: 'linear-gradient(90deg, #C8102E 0%, #C8102E 60%, #1D4ED8 60%, #1D4ED8 100%)',
+          border: '#C8102E',
+          color: '#C8102E',
+          svg: `<svg viewBox="0 0 100 72" fill="none">
+            <circle cx="56" cy="36" r="25" stroke="#C8102E" stroke-width="2.4" fill="#1D4ED8" fill-opacity="0.08"/>
+            <path d="M56 11 V61 M31 36 H81 M38 18 L74 54 M74 18 L38 54" stroke="#C8102E" stroke-width="1.6"/>
+            <ellipse cx="56" cy="38" rx="6" ry="9" stroke="#111827" stroke-width="2.2" fill="#C8102E" fill-opacity="0.35"/>
+          </svg>`
+        };
+      }
+      if (txt.includes('playmobil')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #E4F0FB 100%)',
+          accent: 'linear-gradient(90deg, #0066B3 0%, #E30613 100%)',
+          border: '#0066B3',
+          color: '#0066B3',
+          svg: `<svg viewBox="0 0 100 72" fill="none">
+            <circle cx="56" cy="36" r="24" stroke="#0066B3" stroke-width="2.8" fill="#0066B3" fill-opacity="0.12"/>
+            <circle cx="48" cy="31" r="2.6" fill="#0066B3"/>
+            <circle cx="64" cy="31" r="2.6" fill="#0066B3"/>
+            <path d="M46 42 Q56 50 66 42" stroke="#0066B3" stroke-width="2.6" stroke-linecap="round"/>
+          </svg>`
+        };
+      }
+
+      // 4) 완구 / 다이캐스트 제조사 폴백
+      if (txt.includes('hot wheels')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FFF0E5 100%)',
+          accent: 'linear-gradient(90deg, #E63900 0%, #F59E0B 100%)',
+          border: '#E63900',
+          color: '#E63900',
+          svg: `<svg viewBox="0 0 112 72" fill="none">
+            <path d="M14 48 C28 18 62 14 98 20 C84 28 80 34 90 42 C66 40 44 48 14 48 Z" stroke="#E63900" stroke-width="2.6" stroke-linejoin="round" fill="#F59E0B" fill-opacity="0.22"/>
+            <text x="54" y="38" text-anchor="middle" font-family="sans-serif" font-style="italic" font-weight="900" font-size="14" fill="#E63900">HW</text>
+          </svg>`
+        };
+      }
+      if (txt.includes('mini gt')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #EAEFF7 100%)',
+          accent: 'linear-gradient(90deg, #14213D 0%, #DC2626 100%)',
+          border: '#14213D',
+          color: '#14213D',
+          svg: `<svg viewBox="0 0 112 72" fill="none">
+            <rect x="16" y="18" width="84" height="36" rx="8" stroke="#14213D" stroke-width="2.6" fill="#14213D" fill-opacity="0.1"/>
+            <text x="58" y="42" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="16" fill="#14213D">MINI GT</text>
+          </svg>`
+        };
+      }
+      if (txt.includes('tomica')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FDEAEA 100%)',
+          accent: 'linear-gradient(90deg, #E60012 0%, #E60012 100%)',
+          border: '#E60012',
+          color: '#E60012',
+          svg: `<svg viewBox="0 0 112 72" fill="none">
+            <rect x="16" y="18" width="84" height="36" rx="6" stroke="#E60012" stroke-width="2.8" fill="#E60012" fill-opacity="0.12"/>
+            <text x="58" y="42" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="15" fill="#E60012">TOMICA</text>
+          </svg>`
+        };
+      }
+      if (txt.includes('bandai')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FDEAEA 100%)',
+          accent: 'linear-gradient(90deg, #E60012 0%, #1D4ED8 100%)',
+          border: '#E60012',
+          color: '#E60012',
+          svg: `<svg viewBox="0 0 108 72" fill="none">
+            <rect x="18" y="16" width="76" height="40" rx="6" stroke="#E60012" stroke-width="2.8" fill="#E60012" fill-opacity="0.12"/>
+            <text x="56" y="42" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="14" fill="#E60012">BANDAI</text>
+          </svg>`
+        };
+      }
+
+      const fallbackLabel = escapeHtml((item.brand || 'CARD').toUpperCase().slice(0, 7));
+      return {
+        bg: 'linear-gradient(135deg, #FFFEFA 68%, #F1EDE3 100%)',
+        accent: '#14213D',
+        border: '#14213D',
+        color: '#14213D',
+        svg: `<svg viewBox="0 0 108 72" fill="none">
+          <rect x="16" y="18" width="80" height="36" rx="8" stroke="#14213D" stroke-width="2.4" fill="#14213D" fill-opacity="0.08"/>
+          <text x="56" y="41" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="13" fill="#14213D">${fallbackLabel}</text>
+        </svg>`
+      };
+    }
+
+    // 로컬 저장소
+    function loadItems() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          items = Array.isArray(parsed) ? parsed : [];
+        } else {
+          items = SAMPLE_ITEMS.map(x => ({ ...x }));
+          saveItems(false);
+        }
+      } catch (e) {
+        items = SAMPLE_ITEMS.map(x => ({ ...x }));
+      }
+    }
+    function saveItems(triggerSync = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      } catch (e) {
+        showToast('저장 공간이 부족할 수 있습니다. 사진 개수를 줄여 주세요.', true);
+      }
+      if (triggerSync && localStorage.getItem(GS_AUTO_STORAGE) === '1' && localStorage.getItem(GS_URL_STORAGE)) {
+        syncToGoogleSheet(true);
+      }
+    }
+
+    // 이미지 압축
+    function compressImageFile(file, maxW = 1080, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('파일을 읽지 못했습니다.'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('이미지를 불러오지 못했습니다.'));
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxW) {
+              h = Math.round((h * maxW) / w);
+              w = maxW;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // 멀티 컷 항목 추출
+    function getDisplayEntriesForItem(item) {
+      if (Array.isArray(item.images) && item.images.length > 0) {
+        return item.images.filter(x => x && x.src);
+      }
+      if (item.image) return [{ label: '대표 사진', src: item.image }];
+      return [];
+    }
+
+    function renderMultiImageHtml(entries, layout = 'pip', clickable = false) {
+      if (!entries.length) {
+        return `<div class="w-full h-full flex items-center justify-center bg-ivory text-xs font-bold text-inkMuted">사진 없음</div>`;
+      }
+      const clickAttr = (idx) => clickable ? `data-lb-idx="${idx}"` : '';
+      if (entries.length === 1) {
+        return `<img src="${escapeHtml(entries[0].src)}" alt="${escapeHtml(entries[0].label)}" ${clickAttr(0)} class="w-full h-full object-cover" />`;
+      }
+      if (layout === 'horizontal') {
+        return `<div class="w-full h-full grid grid-cols-2 gap-0.5 bg-white">${entries.slice(0, 4).map((e, i) => `<img src="${escapeHtml(e.src)}" ${clickAttr(i)} class="w-full h-full object-cover" />`).join('')}</div>`;
+      }
+      if (layout === 'vertical') {
+        return `<div class="w-full h-full grid grid-rows-2 gap-0.5 bg-white">${entries.slice(0, 4).map((e, i) => `<img src="${escapeHtml(e.src)}" ${clickAttr(i)} class="w-full h-full object-cover" />`).join('')}</div>`;
+      }
+      if (layout === 'grid') {
+        return `<div class="w-full h-full grid grid-cols-2 grid-rows-2 gap-0.5 bg-white">${entries.slice(0, 4).map((e, i) => `<img src="${escapeHtml(e.src)}" ${clickAttr(i)} class="w-full h-full object-cover" />`).join('')}</div>`;
+      }
+      // 기본 PIP: 1번 메인 + 2번 우측 하단 작은 창
+      return `
+        <div class="relative w-full h-full">
+          <img src="${escapeHtml(entries[0].src)}" alt="${escapeHtml(entries[0].label)}" ${clickAttr(0)} class="w-full h-full object-cover" />
+          <div class="absolute bottom-2 right-2 w-20 h-16 sm:w-24 sm:h-[72px] rounded-xl overflow-hidden border-2 border-white shadow-lg bg-white">
+            <img src="${escapeHtml(entries[1].src)}" alt="${escapeHtml(entries[1].label)}" ${clickAttr(1)} class="w-full h-full object-cover" />
+          </div>
+        </div>
+      `;
+    }
+
+    // 대시보드 및 필터 렌더링
+    function renderDashboard() {
+      const totalQty = items.reduce((sum, x) => sum + Math.max(1, Number(x.quantity || 1)), 0);
+      const brands = new Set(items.map(x => (x.brand || '').trim()).filter(Boolean));
+      const totalVal = items.reduce((sum, x) => sum + parseNumeric(x.marketKrw) * Math.max(1, Number(x.quantity || 1)), 0);
+      el.statTotalCount.textContent = `${totalQty.toLocaleString('ko-KR')}개`;
+      el.statBrandCount.textContent = `${brands.size}개`;
+      el.statTotalValue.textContent = `₩${Math.round(totalVal).toLocaleString('ko-KR')}`;
+
+      const autoOn = localStorage.getItem(GS_AUTO_STORAGE) === '1' && !!localStorage.getItem(GS_URL_STORAGE);
+      el.gsAutoStatusBadge.classList.toggle('hidden', !autoOn);
+    }
+
+    function renderBrandFilters() {
+      const pool = currentCategory === '전체' ? items : items.filter(x => x.category === currentCategory);
+      const counts = {};
+      pool.forEach(x => {
+        const b = (x.brand || '기타').trim();
+        counts[b] = (counts[b] || 0) + 1;
+      });
+      const brandList = Object.keys(counts).sort((a, b) => a.localeCompare(b));
+
+      el.brandFilter.innerHTML = `<option value="전체">브랜드: 전체 (${pool.length})</option>` +
+        brandList.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)} (${counts[b]})</option>`).join('');
+      if (currentBrand !== '전체' && !counts[currentBrand]) currentBrand = '전체';
+      el.brandFilter.value = currentBrand;
+
+      const chipCls = (active) => active
+        ? 'px-2.5 h-8 rounded-full bg-navy text-white text-[11px] font-bold whitespace-nowrap'
+        : 'px-2.5 h-8 rounded-full bg-ivory hover:bg-line/60 text-navy border border-line text-[11px] font-bold whitespace-nowrap';
+      el.brandChips.innerHTML =
+        `<button type="button" data-brand="전체" class="${chipCls(currentBrand === '전체')}">전체 (${pool.length})</button>` +
+        brandList.map(b => `<button type="button" data-brand="${escapeHtml(b)}" class="${chipCls(currentBrand === b)}">${escapeHtml(b)} ${counts[b]}</button>`).join('');
+    }
+
+    function getFilteredItems() {
+      const qRaw = el.searchInput.value.trim();
+      const qNorm = normalizeForSearch(qRaw);
+      let list = items.filter(item => {
+        if (currentCategory !== '전체' && item.category !== currentCategory) return false;
+        if (currentBrand !== '전체' && (item.brand || '기타').trim() !== currentBrand) return false;
+        if (!qNorm) return true;
+        const fields = [item.brand, item.name, item.category, ...(Array.isArray(item.setItems) ? item.setItems.map(s => s.name) : [])];
+        return fields.some(f => normalizeForSearch(f).includes(qNorm));
+      });
+
+      const sort = el.sortSelect.value;
+      if (sort === 'brand') list.sort((a, b) => (a.brand || '').localeCompare(b.brand || ''));
+      else if (sort === 'year_desc') list.sort((a, b) => Number(b.year || 0) - Number(a.year || 0));
+      else if (sort === 'price_desc') list.sort((a, b) => parseNumeric(b.marketKrw) - parseNumeric(a.marketKrw));
+      else list.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+      return list;
+    }
+
+    function renderCards() {
+      renderDashboard();
+      renderBrandFilters();
+      const list = getFilteredItems();
+      el.resultCountText.textContent = `총 ${list.length}개의 카드`;
+      el.emptyState.classList.toggle('hidden', list.length > 0);
+      if (!list.length) {
+        el.cardContainer.innerHTML = '';
+        return;
+      }
+
+      const qNorm = normalizeForSearch(el.searchInput.value.trim());
+
+      if (currentView === 'list') {
+        el.cardContainer.className = 'grid grid-cols-1 gap-2.5';
+        el.cardContainer.innerHTML = list.map(item => {
+          const entries = getDisplayEntriesForItem(item);
+          const theme = getCardThemeStyle(item);
+          const qty = Math.max(1, Number(item.quantity || 1));
+          const hasMissing = item.componentCheck?.status === '누락 있음';
+          return `
+            <article data-id="${escapeHtml(item.id)}" style="background:${theme.bg}; border-color:${theme.border}" class="card-item tc-frame rounded-2xl p-2.5 flex items-center gap-3 cursor-pointer hover:shadow-md transition">
+              <div class="absolute left-0 inset-y-0 w-1.5 z-10" style="background:${theme.accent}"></div>
+              <div class="card-wm-list">${theme.svg}</div>
+              <div class="w-24 h-20 rounded-xl overflow-hidden border border-line shrink-0 bg-white relative z-10 ml-1">
+                ${renderMultiImageHtml(entries, item.multiCutLayout || 'pip', false)}
+              </div>
+              <div class="min-w-0 flex-1 relative z-10">
+                <div class="flex items-center gap-1.5 mb-0.5 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-full bg-navy text-white text-[10px] font-black">${escapeHtml(item.brand)}</span>
+                  <span class="text-[11px] font-bold text-inkMuted">${escapeHtml(item.year || '-')}</span>
+                  ${isMiniGtBrand(item.brand) && item.packageType ? `<span class="px-1.5 py-0.5 rounded-full bg-gulf-soft text-gulf border border-gulf/30 text-[10px] font-black">${escapeHtml(item.packageType)}</span>` : ''}
+                  ${qty > 1 ? `<span class="px-1.5 py-0.5 rounded-full bg-gulf text-white text-[10px] font-black">×${qty}개</span>` : ''}
+                  ${hasMissing ? `<span class="px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black">구성품 누락</span>` : ''}
+                </div>
+                <h3 class="text-sm font-black text-navy truncate">${escapeHtml(item.name)}</h3>
+                <p class="text-xs font-extrabold text-gulf mt-0.5">${formatKRW(item.marketKrw)} <span class="text-[11px] text-inkMuted font-bold">${formatUSD(item.marketUsd)}</span></p>
+              </div>
+              <button type="button" data-delete-id="${escapeHtml(item.id)}" class="btn-card-delete relative z-10 w-9 h-9 rounded-xl bg-white/90 hover:bg-rose-50 text-inkMuted hover:text-rose-600 border border-line shrink-0 flex items-center justify-center" title="삭제">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"></path></svg>
+              </button>
+            </article>
+          `;
+        }).join('');
+      } else {
+        el.cardContainer.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4';
+        el.cardContainer.innerHTML = list.map(item => {
+          const entries = getDisplayEntriesForItem(item);
+          const theme = getCardThemeStyle(item);
+          const qty = Math.max(1, Number(item.quantity || 1));
+          const hasMissing = item.componentCheck?.status === '누락 있음';
+          const matchedChild = qNorm && Array.isArray(item.setItems)
+            ? item.setItems.find(s => normalizeForSearch(s.name).includes(qNorm))
+            : null;
+          return `
+            <article data-id="${escapeHtml(item.id)}" style="background:${theme.bg}; border-color:${theme.border}" class="card-item tc-frame rounded-2xl p-3 pt-3.5 flex flex-col gap-2.5 cursor-pointer hover:-translate-y-0.5 hover:shadow-lg transition">
+              <div class="absolute top-0 inset-x-0 h-1.5 z-10" style="background:${theme.accent}"></div>
+              <div class="card-wm">${theme.svg}</div>
+              <!-- 상단: 브랜드 · 연도 · 우측 상단 삭제 버튼 -->
+              <div class="flex items-center justify-between gap-2 relative z-10">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="px-2.5 py-0.5 rounded-full bg-navy text-white text-[10px] font-black truncate">${escapeHtml(item.brand)}</span>
+                  <span class="text-[11px] font-extrabold text-inkMuted">${escapeHtml(item.year || '-')}</span>
+                </div>
+                <button type="button" data-delete-id="${escapeHtml(item.id)}" class="btn-card-delete w-7 h-7 rounded-lg bg-white/90 hover:bg-rose-50 text-inkMuted hover:text-rose-600 border border-line flex items-center justify-center shrink-0" title="카드 삭제">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"></path></svg>
+                </button>
+              </div>
+              <!-- 사진 -->
+              <div class="relative w-full h-44 rounded-xl overflow-hidden border border-line bg-white z-10">
+                ${renderMultiImageHtml(entries, item.multiCutLayout || 'pip', false)}
+                ${entries.length > 1 ? `<span class="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-navy/85 text-white text-[10px] font-black inline-flex items-center gap-1"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="4" width="12" height="12" rx="2"/><rect x="9" y="9" width="11" height="11" rx="2"/></svg>${entries.length}</span>` : ''}
+                ${qty > 1 ? `<span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-gulf text-white text-[10px] font-black">×${qty}개</span>` : ''}
+              </div>
+              <!-- 하단 정보 -->
+              <div class="space-y-1.5 flex-1 flex flex-col justify-between relative z-10">
+                <div>
+                  <h3 class="text-sm font-black text-navy leading-snug line-clamp-2">${escapeHtml(item.name)}</h3>
+                  <div class="flex flex-wrap gap-1 mt-1.5">
+                    <span class="px-2 py-0.5 rounded-md bg-white/90 border border-line text-[10px] font-bold text-navy">${escapeHtml(item.setType || '단품')}</span>
+                    <span class="px-2 py-0.5 rounded-md bg-white/90 border border-line text-[10px] font-bold text-navy">${escapeHtml(item.mint || 'MISB')}</span>
+                    ${isMiniGtBrand(item.brand) && item.packageType ? `<span class="px-2 py-0.5 rounded-md bg-gulf-soft border border-gulf/30 text-[10px] font-black text-gulf">${escapeHtml(item.packageType)}</span>` : ''}
+                    ${hasMissing ? `<span class="px-2 py-0.5 rounded-md bg-rose-100 border border-rose-200 text-[10px] font-black text-rose-700">구성품 누락</span>` : ''}
+                  </div>
+                  ${matchedChild ? `<p class="text-[11px] font-bold text-gulf mt-1">포함 모델 일치: ${escapeHtml(matchedChild.name)}</p>` : ''}
+                </div>
+                <div class="pt-2 border-t border-line/70 space-y-0.5">
+                  <div class="flex items-baseline justify-between gap-2">
+                    <span class="text-[10px] font-bold text-inkMuted">${isMiniGtBrand(item.brand) && item.packageType ? `현재 시세 (${escapeHtml(item.packageType)})` : '현재 시세'}</span>
+                    <span class="text-sm font-black text-gulf">${formatKRW(item.marketKrw)} <span class="text-[11px] font-bold text-inkMuted">${formatUSD(item.marketUsd)}</span></span>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+    }
+
+    // 폼 사진 미리보기
+    function getFormPhotoCandidates() {
+      const list = [];
+      if (formPhotoPool.original) list.push({ key: 'original', label: '원본 사진', src: formPhotoPool.original });
+      if (formPhotoPool.ai) list.push({ key: 'ai', label: 'AI 보정본', src: formPhotoPool.ai });
+      if (formPhotoPool.official) list.push({ key: 'official', label: '제조사 이미지', src: formPhotoPool.official });
+      (formPhotoPool.extras || []).forEach((src, i) => {
+        if (src) list.push({ key: `extra-${i}`, label: `추가 사진 ${i + 1}`, src });
+      });
+      return list;
+    }
+
+    function updateFormPhotoPreview() {
+      const candidates = getFormPhotoCandidates();
+      const map = Object.fromEntries(candidates.map(c => [c.key, c]));
+      const active = formSelectedKeys.map(k => map[k]).filter(Boolean);
+      const display = active.length ? active : candidates.slice(0, 1);
+      if (!display.length) {
+        el.photoPreviewWrap.classList.add('hidden');
+        el.photoPreviewWrap.innerHTML = '';
+        el.photoPlaceholder.classList.remove('hidden');
+      } else {
+        el.photoPlaceholder.classList.add('hidden');
+        el.photoPreviewWrap.classList.remove('hidden');
+        el.photoPreviewWrap.innerHTML = renderMultiImageHtml(display, formMultiCutLayout, false);
+      }
+    }
+
+    async function handlePhotoFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('이미지 파일만 첨부할 수 있습니다.', true);
+        return;
+      }
+      try {
+        const dataUrl = await compressImageFile(file);
+        formPhotoPool.original = dataUrl;
+        if (!formSelectedKeys.includes('original')) formSelectedKeys = ['original', ...formSelectedKeys.filter(k => k !== 'original')];
+        updateFormPhotoPreview();
+        showToast('사진이 첨부되었습니다.');
+      } catch (e) {
+        showToast(e.message || '사진 처리 중 오류가 발생했습니다.', true);
+      }
+    }
+
+    // 세트 행 관리
+    function addSetItemRow(name = '', owned = true) {
+      const row = document.createElement('div');
+      row.className = 'flex items-center gap-1.5 set-item-row';
+      row.innerHTML = `
+        <input type="checkbox" ${owned ? 'checked' : ''} class="set-owned w-4 h-4 accent-gulf shrink-0" title="보유 여부" />
+        <input type="text" value="${escapeHtml(name)}" placeholder="제조사 공식 영문 모델명" class="set-name u-input flex-1" />
+        <button type="button" class="btn-remove-set-row w-10 h-10 rounded-xl bg-white border border-line text-inkMuted hover:text-rose-600 font-bold shrink-0">✕</button>
+      `;
+      row.querySelector('.btn-remove-set-row').addEventListener('click', () => row.remove());
+      el.setItemsList.appendChild(row);
+    }
+
+    function openFormModal(item = null) {
+      editingId = item ? item.id : null;
+      el.formModalTitle.textContent = item ? '컬렉션 카드 수정' : '새 컬렉션 카드 등록';
+      el.cardForm.reset();
+      el.setItemsList.innerHTML = '';
+      el.officialSourceNotice.classList.add('hidden');
+
+      formPhotoPool = { original: '', ai: '', official: '', extras: [] };
+      formSelectedKeys = [];
+      formMultiCutLayout = item?.multiCutLayout || 'pip';
+      formPriceMeta = item?.priceMeta ? { ...item.priceMeta } : { type: '', note: '', sources: [], lowestNewUrl: '', lowestNewLabel: '' };
+      formComponentCheck = item?.componentCheck ? { ...item.componentCheck } : { isBoxOpened: false, status: '미확인', official: [], present: [], missing: [], note: '' };
+
+      if (item) {
+        el.fCategory.value = item.category || '미니카';
+        el.fBrand.value = item.brand || '';
+        el.fName.value = item.name || '';
+        el.fSetType.value = item.setType || '단품';
+        el.fMint.value = item.mint || 'MISB';
+        el.fYear.value = item.year || '';
+        el.fQuantity.value = Math.max(1, Number(item.quantity || 1));
+        el.fReleaseKrw.value = item.releaseKrw ? Number(item.releaseKrw).toLocaleString('ko-KR') : '';
+        el.fReleaseUsd.value = item.releaseUsd ? Number(item.releaseUsd).toFixed(2) : '';
+        el.fMarketKrw.value = item.marketKrw ? Number(item.marketKrw).toLocaleString('ko-KR') : '';
+        el.fMarketUsd.value = item.marketUsd ? Number(item.marketUsd).toFixed(2) : '';
+        el.fPackageType.value = item.packageType === '블리스터' ? '블리스터' : '박스';
+        el.fCompStatus.value = formComponentCheck.status || '미확인';
+        el.fCompMissing.value = (formComponentCheck.missing || []).join(', ');
+        el.fCompNote.value = formComponentCheck.note || '';
+        el.fSignificance.value = item.significance || '';
+        el.fRealCar.value = item.realCar || '';
+
+        if (Array.isArray(item.images) && item.images.length) {
+          formPhotoPool.original = item.images[0].src;
+          formSelectedKeys.push('original');
+          item.images.slice(1).forEach((im, idx) => {
+            formPhotoPool.extras.push(im.src);
+            formSelectedKeys.push(`extra-${idx}`);
+          });
+        } else if (item.image) {
+          formPhotoPool.original = item.image;
+          formSelectedKeys = ['original'];
+        }
+        (item.setItems || []).forEach(s => addSetItemRow(s.name, s.owned !== false));
+      } else {
+        el.fQuantity.value = 1;
+      }
+
+      el.miniGtPriceSection.classList.toggle('hidden', !isMiniGtBrand(el.fBrand.value));
+      el.setItemsSection.classList.toggle('hidden', el.fSetType.value === '단품');
+      updateFormPhotoPreview();
+      el.formModal.classList.remove('hidden');
+      el.cardForm.scrollTop = 0;
+    }
+
+    function closeFormModal() {
+      el.formModal.classList.add('hidden');
+      el.photoDropZone.classList.remove('photo-drop-focused');
+      el.pasteFocusBadge.classList.add('hidden');
+    }
+
+    // 상세 모달
+    function openDetailModal(id) {
+      const item = items.find(x => x.id === id);
+      if (!item) return;
+      activeDetailId = id;
+      const theme = getCardThemeStyle(item);
+      el.detailModalBox.style.background = theme.bg;
+      el.detailModalBox.style.borderColor = theme.border;
+
+      el.detailBrandBadge.textContent = item.brand || '-';
+      el.detailYearBadge.textContent = item.year ? `${item.year}년` : '연도 미상';
+      el.detailMintBadge.textContent = item.mint || 'MISB';
+      if (isMiniGtBrand(item.brand) && item.packageType) {
+        el.detailPackageBadge.textContent = item.packageType;
+        el.detailPackageBadge.classList.remove('hidden');
+      } else {
+        el.detailPackageBadge.classList.add('hidden');
+      }
+      el.detailTitle.textContent = item.name || '-';
+      el.detailMetaLine.textContent = `${item.category || '기타'} · ${item.setType || '단품'}${isMiniGtBrand(item.brand) && item.packageType ? ` · ${item.packageType} 버전` : ''}`;
+
+      const qty = Math.max(1, Number(item.quantity || 1));
+      el.detailQtyText.textContent = `${qty}개`;
+
+      const entries = getDisplayEntriesForItem(item);
+      el.detailPhotoWrap.innerHTML = renderMultiImageHtml(entries, item.multiCutLayout || 'pip', true) +
+        (entries.length > 0 ? `<span class="absolute bottom-2 left-2 px-2 py-1 rounded-lg bg-navy/80 text-white text-[10px] font-bold">크게 · 따로 보기 (${entries.length})</span>` : '');
+
+      el.detailPriceTypeBadge.textContent = isMiniGtBrand(item.brand) && item.packageType
+        ? `${item.packageType} · ${item.priceMeta?.type || '조회 기준'}`
+        : (item.priceMeta?.type || '조회 기준');
+      el.detailReleasePrice.textContent = `${formatKRW(item.releaseKrw)} / ${formatUSD(item.releaseUsd)}`;
+      const totalKrw = parseNumeric(item.marketKrw) * qty;
+      el.detailMarketPrice.textContent = qty > 1
+        ? `${formatKRW(item.marketKrw)} (합산 ${formatKRW(totalKrw)})`
+        : `${formatKRW(item.marketKrw)} / ${formatUSD(item.marketUsd)}`;
+
+      if (item.priceMeta?.note) {
+        el.detailPriceNote.textContent = item.priceMeta.note;
+        el.detailPriceNote.classList.remove('hidden');
+      } else {
+        el.detailPriceNote.classList.add('hidden');
+      }
+
+      const dLowestUrl = /^https?:\/\//i.test(item.priceMeta?.lowestNewUrl || '')
+        ? item.priceMeta.lowestNewUrl.trim()
+        : (String(item.priceMeta?.type || '').includes('신품') && item.priceMeta?.sources?.[0]?.uri) || '';
+      if (dLowestUrl && String(item.priceMeta?.type || '').includes('신품')) {
+        const dLabel = item.priceMeta?.lowestNewLabel || item.priceMeta?.sources?.[0]?.title || '신품 최저가 구매처 열기';
+        el.detailLowestLink.href = dLowestUrl;
+        el.detailLowestLinkText.textContent = `🛒 ${dLabel} ↗`;
+        el.detailLowestLinkWrap.classList.remove('hidden');
+      } else {
+        el.detailLowestLinkWrap.classList.add('hidden');
+      }
+
+      const sources = Array.isArray(item.priceMeta?.sources) ? item.priceMeta.sources : [];
+      if (sources.length) {
+        el.detailPriceSources.innerHTML = sources.slice(0, 3).map(s =>
+          `<a href="${escapeHtml(s.uri)}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded-md bg-white border border-line text-[10px] font-bold text-navy hover:underline">${escapeHtml(s.title || '출처')} ↗</a>`
+        ).join('');
+        el.detailPriceSources.classList.remove('hidden');
+      } else {
+        el.detailPriceSources.classList.add('hidden');
+      }
+
+      // 구성품 검수 리포트
+      const cc = item.componentCheck || {};
+      const missingStr = Array.isArray(cc.missing) && cc.missing.length ? `누락/미확인: ${cc.missing.join(', ')}` : '누락된 구성품이 보고되지 않았습니다.';
+      el.detailCompText.textContent = `상태: ${cc.status || '미확인'} · ${missingStr}${cc.note ? ` (${cc.note})` : ''}`;
+
+      // 세트 목록
+      if (Array.isArray(item.setItems) && item.setItems.length) {
+        el.detailSetSection.classList.remove('hidden');
+        el.detailSetList.innerHTML = item.setItems.map(s =>
+          `<li class="flex items-center gap-2 font-bold text-navy"><span>${s.owned !== false ? '✅' : '⬜'}</span><span>${escapeHtml(s.name)}</span></li>`
+        ).join('');
+      } else {
+        el.detailSetSection.classList.add('hidden');
+      }
+
+      el.detailSignificance.textContent = item.significance || '등록된 설명이 없습니다.';
+      if (item.category === '미니카' || item.realCar) {
+        el.detailRealCarWrap.classList.remove('hidden');
+        el.detailRealCar.textContent = item.realCar || '등록된 실차 설명이 없습니다.';
+      } else {
+        el.detailRealCarWrap.classList.add('hidden');
+      }
+
+      el.detailModal.classList.remove('hidden');
+      el.detailScrollBody.scrollTop = 0;
+    }
+
+    // 삭제 확인 모달
+    function openDeleteConfirm(id) {
+      const item = items.find(x => x.id === id);
+      if (!item) return;
+      pendingDeleteId = id;
+      el.confirmMessage.textContent = `"${item.name}" 카드를 삭제하시겠습니까? 삭제 후에는 되돌릴 수 없습니다.`;
+      el.confirmModal.classList.remove('hidden');
+    }
+    function closeDeleteConfirm() {
+      pendingDeleteId = null;
+      el.confirmModal.classList.add('hidden');
+    }
+
+    // 라이트박스
+    function openLightbox(entries, startIdx = 0) {
+      if (!entries || !entries.length) return;
+      lightboxImages = entries;
+      lightboxIndex = Math.max(0, Math.min(startIdx, entries.length - 1));
+      renderLightbox();
+      el.lightboxModal.classList.remove('hidden');
+    }
+    function renderLightbox() {
+      const cur = lightboxImages[lightboxIndex];
+      if (!cur) return;
+      el.lightboxImg.src = cur.src;
+      el.lightboxCaption.textContent = `${cur.label || '사진'} (${lightboxIndex + 1} / ${lightboxImages.length})`;
+      el.btnLbPrev.classList.toggle('hidden', lightboxImages.length <= 1);
+      el.btnLbNext.classList.toggle('hidden', lightboxImages.length <= 1);
+      el.lightboxThumbs.innerHTML = lightboxImages.map((im, i) =>
+        `<img src="${escapeHtml(im.src)}" data-idx="${i}" class="lb-thumb w-14 h-12 object-cover rounded-lg cursor-pointer border-2 ${i === lightboxIndex ? 'border-gulf' : 'border-transparent opacity-60'}" />`
+      ).join('');
+    }
+
+    // Gemini API 호출 (429 자동 재시도 포함)
+    function getEffectiveApiKey() {
+      return (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+    }
+
+    function openApiKeyModal(afterFn = null) {
+      pendingAfterApiKey = afterFn;
+      el.apiKeyInput.value = getEffectiveApiKey();
+      el.apiKeyModal.classList.remove('hidden');
+    }
+
+    async function callGeminiText(prompt, imageDataUrl = '', useSearch = false, retryCallback = null) {
+      const apiKey = getEffectiveApiKey();
+
+      const parts = [{ text: prompt }];
+      if (imageDataUrl && imageDataUrl.startsWith('data:image/')) {
+        const [meta, b64] = imageDataUrl.split(',');
+        const mime = (meta.match(/data:(.*?);/) || [])[1] || 'image/jpeg';
+        parts.push({ inline_data: { mime_type: mime, data: b64 } });
+      }
+
+      const body = {
+        contents: [{ parts }],
+        generationConfig: { temperature: 0.0 }
+      };
+      if (useSearch) body.tools = [{ google_search: {} }];
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const delays = [1000, 2000, 4000];
+
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (res.status === 429 && attempt < delays.length) {
+          await new Promise(r => setTimeout(r, delays[attempt]));
+          continue;
+        }
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const msg = json?.error?.message || `AI 요청 실패 (${res.status})`;
+          if (res.status === 429 || /quota|rate-limit|exceeded/i.test(msg)) {
+            openApiKeyModal(retryCallback);
+            throw new Error('Gemini API 무료 할당량이 초과되었습니다. 잠시 후 다시 시도하거나 상단 [API 키]에서 다른 키로 교체해 주세요.');
+          }
+          if (res.status === 400 || res.status === 403 || !apiKey) {
+            openApiKeyModal(retryCallback);
+            throw new Error('현재 환경에서 AI 호출을 위해 Gemini API 키가 필요합니다. 상단 [API 키]에서 입력해 주세요.');
+          }
+          throw new Error(msg);
+        }
+        const text = json?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('\n') || '';
+        const chunks = json?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+        const sources = chunks.filter(c => c.web?.uri).map(c => ({ uri: c.web.uri, title: c.web.title || '출처' }));
+        return { text, sources };
+      }
+    }
+
+    function extractJson(text) {
+      const cleaned = String(text || '').replace(/```json/gi, '').replace(/```/g, '').trim();
+      const s = cleaned.indexOf('{');
+      const e = cleaned.lastIndexOf('}');
+      if (s === -1 || e === -1) throw new Error('AI 응답을 JSON으로 파싱하지 못했습니다.');
+      return JSON.parse(cleaned.slice(s, e + 1));
+    }
+
+    // 원본 보존형 AI 이미지 보정 + 제조사 공식 이미지 동시 조회
+    async function runAiAndOfficialImageLookup() {
+      const orig = formPhotoPool.original || formPhotoPool.extras[0] || '';
+      const brand = el.fBrand.value.trim();
+      const name = el.fName.value.trim();
+
+      if (!orig && !name) {
+        showToast('사진을 첨부하거나 브랜드·제품명을 먼저 입력해 주세요.', true);
+        return;
+      }
+
+      const btn = el.btnAiOfficialImage;
+      const prevHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<span class="truncate">조회 중...</span>`;
+      showToast('AI 이미지 보정 및 제조사 공식 이미지를 조회 중입니다...');
+
+      try {
+        const tasks = [];
+
+        // 1) 원본 사진이 있을 경우: 불필요한 여백 정리 및 빛·색감 보정 (새 요소 생성 금지)
+        if (orig && orig.startsWith('data:image/')) {
+          tasks.push((async () => {
+            try {
+              const apiKey = getEffectiveApiKey();
+              const [meta, b64] = orig.split(',');
+              const mime = (meta.match(/data:(.*?);/) || [])[1] || 'image/jpeg';
+              const prompt = `Keep the exact product, shape, decals, logos, and camera angle 100% identical to the attached photo. Do NOT invent, redesign, or replace any part of the product. Only crop unnecessary messy margins slightly and gently balance exposure, focus clarity, and natural color.`;
+              const url = `https://generativelanguage.googleapis.com/v1beta/models/${IMG_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+              const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mime, data: b64 } }] }],
+                  generationConfig: { responseModalities: ['IMAGE'] }
+                })
+              });
+              const json = await res.json().catch(() => ({}));
+              const imgPart = json?.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data || p.inline_data?.data);
+              const rawB64 = imgPart?.inlineData?.data || imgPart?.inline_data?.data;
+              const outMime = imgPart?.inlineData?.mimeType || imgPart?.inline_data?.mime_type || 'image/jpeg';
+              if (rawB64) {
+                formPhotoPool.ai = `data:${outMime};base64,${rawB64}`;
+                if (!formSelectedKeys.includes('ai')) formSelectedKeys.push('ai');
+                return true;
+              }
+            } catch (e) {
+              console.warn('AI 이미지 보정 실패:', e);
+            }
+            return false;
+          })());
+        }
+
+        // 2) 브랜드/제품명이 있을 경우: 제조사 공식 홈페이지 및 제품 이미지 URL 검색
+        if (brand || name) {
+          tasks.push((async () => {
+            try {
+              const prompt = `제품: "${brand} ${name}".
+Google 검색을 통해 이 제품의 제조사 공식 홈페이지 제품 페이지 URL과 직접 접근 가능한 공식 제품 이미지 URL(있을 경우)을 JSON으로만 반환하세요.
+{
+  "officialPageUrl": "공식 제품 페이지 URL (없으면 빈 문자열)",
+  "officialImageUrl": "직접 이미지 URL (.jpg/.png/.webp 등, 없으면 빈 문자열)"
+}`;
+              const response = await callGeminiText(prompt, '', true, () => runAiAndOfficialImageLookup());
+              const parsed = extractJson(response.text);
+              const pageUrl = /^https?:\/\//i.test(parsed.officialPageUrl || '')
+                ? parsed.officialPageUrl.trim()
+                : (response.sources?.[0]?.uri || '');
+              if (pageUrl) {
+                el.officialSourceLink.href = pageUrl;
+                el.officialSourceNotice.classList.remove('hidden');
+              }
+              if (/^https?:\/\//i.test(parsed.officialImageUrl || '')) {
+                formPhotoPool.official = parsed.officialImageUrl.trim();
+                if (!formSelectedKeys.includes('official')) formSelectedKeys.push('official');
+                return true;
+              }
+              return !!pageUrl;
+            } catch (e) {
+              console.warn('제조사 이미지 검색 실패:', e);
+            }
+            return false;
+          })());
+        }
+
+        const results = await Promise.all(tasks);
+        updateFormPhotoPreview();
+        if (results.some(Boolean)) {
+          if (getFormPhotoCandidates().length > 0) {
+            openMultiCutModal();
+          }
+          showToast('AI/제조사 이미지 조회가 완료되었습니다. 멀티 컷 창에서 정리해 주세요.');
+        } else {
+          showToast('자동으로 불러올 이미지가 없거나 API 한도가 초과되었습니다.', true);
+        }
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = prevHtml;
+      }
+    }
+
+    // AI 분석 (사진 식별 + 시세 국내 우선 + 신품 최저가 링크 + 개봉품 구성품 검수)
+    async function runAiIdentification(overrideHint = '') {
+      const img = formPhotoPool.original || formPhotoPool.extras[0] || '';
+      if (!img && !el.fName.value.trim()) {
+        showToast('사진을 먼저 첨부하거나 제품명을 입력해 주세요.', true);
+        return;
+      }
+
+      const prevText = el.btnAiAnalyze.textContent;
+      el.btnAiAnalyze.disabled = true;
+      el.btnAiAnalyze.textContent = '분석 중...';
+
+      const hint = overrideHint || `${el.fBrand.value.trim()} ${el.fName.value.trim()}`.trim();
+      const prompt = `당신은 미니카 및 피규어 수집 전문가입니다.
+첨부된 사진과 힌트("${hint}")를 분석하고 Google 검색을 통해 정확한 정보를 JSON으로만 반환하세요.
+
+[핵심 규칙]
+1. brand, name, setItems의 모델명은 반드시 제조사 공식 영어 기준으로 작성하세요.
+2. year는 실차 연도가 아닌 완구/모형 제조사의 공식 출시 연도(DB 기준)로 작성하세요.
+3. 가격/시세:
+   - 신품 구입 가능하고 그것이 최저가라면 marketPriceType을 "신품 기준"으로 하고 lowestNewPriceUrl과 lowestNewPriceLabel에 실제 확인한 판매처 링크와 이름을 적으세요.
+   - 단종/품절로 중고 시세가 필요하면 1순위로 한국 중고나라·번개장터·당근마켓·네이버 관련 카페 및 국내 사이트 가격을 확인하고, 국내 매물이 없을 때만 2순위로 eBay 등 해외 시세를 조회해 marketPriceType을 "중고 기준"으로 표기하세요.
+   - Mini GT 제품인 경우, 사진에서 패키지가 종이 박스("박스")인지 플라스틱 카드팩("블리스터")인지 정확히 판독해 packageType에 "박스" 또는 "블리스터"를 적고, 반드시 판독된 그 패키지 유형에 해당하는 단일 시세만 marketKrw와 marketUsd에 반환하세요. (Mini GT가 아니면 packageType은 빈 문자열)
+4. 사진이 세트 상품이면 setItems 배열에 포함된 개별 차량/피규어 공식 영문명을 모두 추출하세요.
+5. 사진상 박스가 개봉되어 있다면 isBoxOpened=true, mint="MIB"(또는 상태에 맞게)로 설정하고 제조사 공식 구성품과 대조해 누락 의심 파츠를 missing에 적으세요.
+
+반환 JSON 형식:
+{
+  "category": "미니카|피규어|기타",
+  "brand": "공식 영어 브랜드명",
+  "name": "공식 영어 제품명",
+  "setType": "단품|풀세트|파셜",
+  "mint": "MISB|MIB|VNM|Opened|Loose",
+  "packageType": "Mini GT일 때만 '박스' 또는 '블리스터', 그 외 빈 문자열",
+  "year": 2024,
+  "releaseKrw": 24000,
+  "releaseUsd": 16.99,
+  "marketKrw": 35000,
+  "marketUsd": 25.00,
+  "marketPriceType": "신품 기준",
+  "marketPriceNote": "조회된 판매처/거래가 기준 요약",
+  "lowestNewPriceUrl": "신품 구입 가능하고 해당 가격이 최저가일 때 확인한 실제 판매처 URL (없거나 중고 기준이면 빈 문자열)",
+  "lowestNewPriceLabel": "신품 최저가 판매처 이름 (없으면 빈 문자열)",
+  "significance": "제품 소개, 특징, 한정판 여부 및 수집 의미 (2~3문장)",
+  "realCar": "실차 설명 (미니카가 아니면 빈 문자열)",
+  "setItems": ["개별 모델 영문명1", "개별 모델 영문명2"],
+  "componentCheck": {
+    "isBoxOpened": false,
+    "status": "완전 구성|누락 있음|미확인",
+    "missing": [],
+    "note": "검수 메모"
+  }
+}`;
+
+      try {
+        const response = await callGeminiText(prompt, img, true, () => runAiIdentification(overrideHint));
+        const data = extractJson(response.text);
+        data._sources = response.sources || [];
+        openAiConfirmModal(data);
+      } catch (e) {
+        if (e.message !== 'NO_API_KEY') showToast(e.message || 'AI 분석 중 오류가 발생했습니다.', true);
+      } finally {
+        el.btnAiAnalyze.disabled = false;
+        el.btnAiAnalyze.innerHTML = `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path></svg><span>AI 분석</span>`;
+      }
+    }
+
+    function openAiConfirmModal(data) {
+      pendingAiData = data;
+      el.aiConfirmCategory.value = ['미니카', '피규어', '기타'].includes(data.category) ? data.category : '미니카';
+      el.aiConfirmBrand.value = data.brand || '';
+      el.aiConfirmName.value = data.name || '';
+      el.aiConfirmYear.value = data.year || '';
+      el.aiConfirmSetType.value = ['단품', '풀세트', '파셜'].includes(data.setType) ? data.setType : '단품';
+      el.aiConfirmMint.value = ['MISB', 'MIB', 'VNM', 'Opened', 'Loose'].includes(data.mint) ? data.mint : 'MISB';
+      el.aiConfirmQty.value = Math.max(1, Number(el.fQuantity.value || 1));
+
+      el.aiConfirmPriceTypeBadge.textContent = data.marketPriceType || '조회 기준';
+      if (isMiniGtBrand(data.brand)) {
+        const pkg = /블리스터|blister|card/i.test(String(data.packageType || '')) ? '블리스터' : '박스';
+        el.aiConfirmPackageType.value = pkg;
+        el.aiConfirmPackageWrap.classList.remove('hidden');
+        el.aiConfirmPriceSummary.textContent = `${pkg} 기준 · ${formatKRW(data.marketKrw)} / ${formatUSD(data.marketUsd)}`;
+      } else {
+        el.aiConfirmPackageWrap.classList.add('hidden');
+        el.aiConfirmPriceSummary.textContent = `${formatKRW(data.marketKrw)} / ${formatUSD(data.marketUsd)}`;
+      }
+      el.aiConfirmPriceNote.textContent = data.marketPriceNote || '';
+
+      const lowestUrl = /^https?:\/\//i.test(data.lowestNewPriceUrl || '')
+        ? data.lowestNewPriceUrl.trim()
+        : (String(data.marketPriceType || '').includes('신품') && data._sources?.[0]?.uri) || '';
+      if (lowestUrl && String(data.marketPriceType || '').includes('신품')) {
+        const label = data.lowestNewPriceLabel || data._sources?.[0]?.title || '신품 최저가 구매처';
+        el.aiConfirmLowestLink.href = lowestUrl;
+        el.aiConfirmLowestLinkText.textContent = `🛒 ${label} ↗`;
+        el.aiConfirmLowestLinkWrap.classList.remove('hidden');
+      } else {
+        el.aiConfirmLowestLinkWrap.classList.add('hidden');
+      }
+
+      const cc = data.componentCheck || {};
+      if (cc.isBoxOpened || (cc.missing && cc.missing.length)) {
+        el.aiConfirmCompText.textContent = `상태: ${cc.status || '미확인'} · ${cc.missing?.length ? '누락/미확인: ' + cc.missing.join(', ') : '누락 없음'} ${cc.note ? `(${cc.note})` : ''}`;
+        el.aiConfirmCompWrap.classList.remove('hidden');
+      } else {
+        el.aiConfirmCompWrap.classList.add('hidden');
+      }
+
+      if (Array.isArray(data.setItems) && data.setItems.length) {
+        el.aiConfirmSetItemsText.textContent = data.setItems.join(' · ');
+        el.aiConfirmSetItemsWrap.classList.remove('hidden');
+      } else {
+        el.aiConfirmSetItemsWrap.classList.add('hidden');
+      }
+
+      el.aiConfirmModal.classList.remove('hidden');
+      el.aiConfirmScroll.scrollTop = 0;
+    }
+
+    // 상세 시세 재확인
+    async function runPriceRecheckForDetail(reason) {
+      const item = items.find(x => x.id === activeDetailId);
+      if (!item) return;
+      showToast('사유를 반영해 시세를 다시 조회하는 중...');
+      const pkgText = isMiniGtBrand(item.brand) && item.packageType ? `, 패키지: ${item.packageType} 버전` : '';
+      const prompt = `제품: ${item.brand} ${item.name} (${item.year || ''}년, 상태: ${item.mint || 'MISB'}${pkgText}).
+재확인 사유: "${reason}".
+Google 검색을 통해 신품 구입 가능하고 최저가라면 "신품 기준"과 실제 판매처 URL을 제공하고,
+단종/품절로 중고 시세가 필요하면 1순위 한국 중고나라·번개장터·카페·국내 사이트, 없을 때만 2순위 eBay 등 해외 시세를 조회해 해당 버전 기준 단일 시세만 JSON으로 반환하세요.
+{
+  "marketKrw": 0,
+  "marketUsd": 0,
+  "marketPriceType": "신품 기준",
+  "marketPriceNote": "조회 근거 및 반영된 사유 설명 (한국어)",
+  "lowestNewPriceUrl": "신품 구입 가능하고 해당 가격이 최저가일 때 확인한 실제 판매처 URL (없거나 중고 기준이면 빈 문자열)",
+  "lowestNewPriceLabel": "신품 최저가 판매처 이름 (없으면 빈 문자열)"
+}`;
+      try {
+        const response = await callGeminiText(prompt, '', true, () => runPriceRecheckForDetail(reason));
+        const res = extractJson(response.text);
+        if (res.marketKrw > 0) item.marketKrw = parseNumeric(res.marketKrw);
+        if (res.marketUsd > 0) item.marketUsd = parseNumeric(res.marketUsd);
+        item.priceMeta = {
+          type: res.marketPriceType || item.priceMeta?.type || '조회 기준',
+          note: res.marketPriceNote || '',
+          sources: response.sources || [],
+          lowestNewUrl: /^https?:\/\//i.test(res.lowestNewPriceUrl || '')
+            ? res.lowestNewPriceUrl.trim()
+            : (String(res.marketPriceType || '').includes('신품') && response.sources?.[0]?.uri) || '',
+          lowestNewLabel: res.lowestNewPriceLabel || (response.sources?.[0]?.title ? `${response.sources[0].title} (신품 최저가)` : '')
+        };
+        saveItems();
+        renderCards();
+        openDetailModal(item.id);
+        showToast('시세가 업데이트되었습니다.');
+      } catch (e) {
+        if (e.message !== 'NO_API_KEY') showToast(e.message || '시세 재확인 실패', true);
+      }
+    }
+
+    // 백업: CSV / JSON / PDF / Google Sheets
+    function buildCsvString() {
+      const headers = ['대분류', '브랜드', '제품명(영문)', '구성유형', '민트상태', '출시연도', '보유수량', '출시가(KRW)', '출시가(USD)', '현재시세(KRW)', '현재시세(USD)', '합산시세(KRW)', '시세기준', '세트구성품', '구성품검수', '누락구성품', '설명'];
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const rows = items.map(x => {
+        const qty = Math.max(1, Number(x.quantity || 1));
+        return [
+          x.category, x.brand, x.name, x.setType, x.mint, x.year, qty,
+          x.releaseKrw || '', x.releaseUsd || '', x.marketKrw || '', x.marketUsd || '',
+          Math.round(parseNumeric(x.marketKrw) * qty),
+          x.priceMeta?.type || '',
+          (x.setItems || []).map(s => s.name).join(' / '),
+          x.componentCheck?.status || '미확인',
+          (x.componentCheck?.missing || []).join(', '),
+          x.significance || ''
+        ].map(esc).join(',');
+      });
+      return '\uFEFF' + [headers.map(esc).join(','), ...rows].join('\n');
+    }
+
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function syncToGoogleSheet(silent = false) {
+      const url = (localStorage.getItem(GS_URL_STORAGE) || '').trim();
+      if (!url) {
+        if (!silent) showToast('Google Apps Script 웹 앱 URL을 먼저 입력해 주세요.', true);
+        return;
+      }
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items })
+        });
+        if (!silent) showToast('구글 시트로 데이터를 전송했습니다.');
+      } catch (e) {
+        if (!silent) showToast('구글 시트 동기화에 실패했습니다.', true);
+      }
+    }
+
+    // API 없이 무료 원클릭 외부 검색 열기
+    function openExternalSearch(target, brand = '', name = '') {
+      if (target === 'lens') {
+        window.open('https://lens.google.com/', '_blank', 'noopener,noreferrer');
+        showToast('Google 렌즈가 열렸습니다. 사진을 업로드해 모델을 확인해 보세요.');
+        return;
+      }
+      const query = `${brand} ${name}`.trim();
+      if (!query) {
+        showToast('브랜드 또는 제품명을 먼저 입력해 주세요.', true);
+        return;
+      }
+      const qEnc = encodeURIComponent(query);
+      const urls = {
+        naver: `https://search.shopping.naver.com/search/all?query=${qEnc}&sort=price_asc`,
+        joongna: `https://web.joongna.com/search/${qEnc}`,
+        bunjang: `https://m.bunjang.co.kr/search/products?q=${qEnc}`,
+        ebay: `https://www.ebay.com/sch/i.html?_nkw=${qEnc}&LH_Sold=1&LH_Complete=1`
+      };
+      if (urls[target]) {
+        window.open(urls[target], '_blank', 'noopener,noreferrer');
+      }
+    }
+
+    // 멀티 컷 모달
+    function openMultiCutModal() {
+      const candidates = getFormPhotoCandidates();
+      if (!candidates.length) {
+        showToast('먼저 사진을 1장 이상 첨부해 주세요.', true);
+        return;
+      }
+      el.multiCutSlots.innerHTML = candidates.map(c => {
+        const idx = formSelectedKeys.indexOf(c.key);
+        return `
+          <div data-mc-key="${escapeHtml(c.key)}" class="mc-slot relative rounded-xl overflow-hidden border-2 cursor-pointer ${idx !== -1 ? 'border-gulf' : 'border-line'}">
+            <img src="${escapeHtml(c.src)}" class="w-full h-24 object-cover" />
+            <div class="px-2 py-1 bg-white text-[10px] font-bold text-navy truncate">${escapeHtml(c.label)}</div>
+            ${idx !== -1 ? `<span class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-gulf text-white text-xs font-black flex items-center justify-center shadow">${idx + 1}</span>` : ''}
+          </div>
+        `;
+      }).join('');
+      el.multiCutSlots.querySelectorAll('.mc-slot').forEach(slot => {
+        slot.addEventListener('click', () => {
+          const key = slot.dataset.mcKey;
+          const pos = formSelectedKeys.indexOf(key);
+          if (pos !== -1) formSelectedKeys.splice(pos, 1);
+          else if (formSelectedKeys.length < 4) formSelectedKeys.push(key);
+          else showToast('최대 4장까지 선택할 수 있습니다.', true);
+          openMultiCutModal();
+        });
+      });
+      document.querySelectorAll('.mc-layout-btn').forEach(b => {
+        const act = b.dataset.layout === formMultiCutLayout;
+        b.className = `mc-layout-btn u-btn ${act ? 'bg-navy text-white' : 'bg-white text-navy border border-line'}`;
+      });
+      el.multiCutModal.classList.remove('hidden');
+    }
+
+    // 이벤트 연결
+    function bindEvents() {
+      // 카테고리 탭
+      document.querySelectorAll('.cat-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentCategory = btn.dataset.cat;
+          currentBrand = '전체';
+          document.querySelectorAll('.cat-tab').forEach(b => {
+            const act = b.dataset.cat === currentCategory;
+            b.className = `cat-tab u-btn ${act ? 'bg-navy text-white border border-navy' : 'bg-white text-navy border border-line hover:bg-ivory'}`;
+          });
+          renderCards();
+        });
+      });
+
+      el.searchInput.addEventListener('input', renderCards);
+      el.brandFilter.addEventListener('change', () => { currentBrand = el.brandFilter.value; renderCards(); });
+      el.sortSelect.addEventListener('change', renderCards);
+      el.brandChips.addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-brand]');
+        if (!b) return;
+        currentBrand = b.dataset.brand;
+        renderCards();
+      });
+
+      el.btnViewGrid.addEventListener('click', () => {
+        currentView = 'grid';
+        el.btnViewGrid.className = 'u-btn bg-navy text-white border border-navy';
+        el.btnViewList.className = 'u-btn bg-white text-navy border border-line hover:bg-ivory';
+        renderCards();
+      });
+      el.btnViewList.addEventListener('click', () => {
+        currentView = 'list';
+        el.btnViewList.className = 'u-btn bg-navy text-white border border-navy';
+        el.btnViewGrid.className = 'u-btn bg-white text-navy border border-line hover:bg-ivory';
+        renderCards();
+      });
+
+      // 카드 클릭 / 우측 상단 삭제
+      el.cardContainer.addEventListener('click', (e) => {
+        const delBtn = e.target.closest('.btn-card-delete');
+        if (delBtn) {
+          e.stopPropagation();
+          openDeleteConfirm(delBtn.dataset.deleteId);
+          return;
+        }
+        const card = e.target.closest('.card-item');
+        if (card) openDetailModal(card.dataset.id);
+      });
+
+      // 상단 헤더 버튼
+      el.btnOpenAdd.addEventListener('click', () => openFormModal(null));
+      el.btnCloseForm.addEventListener('click', closeFormModal);
+      el.btnCancelForm.addEventListener('click', closeFormModal);
+
+      // 사진 첨부 & 붙여넣기 대기 (클릭 시 파일 창 열리지 않음)
+      el.photoDropZone.addEventListener('click', () => {
+        el.photoDropZone.focus();
+        el.photoDropZone.classList.add('photo-drop-focused');
+        el.pasteFocusBadge.classList.remove('hidden');
+      });
+      el.photoDropZone.addEventListener('blur', () => {
+        el.photoDropZone.classList.remove('photo-drop-focused');
+        el.pasteFocusBadge.classList.add('hidden');
+      });
+      el.photoDropZone.addEventListener('dragover', (e) => { e.preventDefault(); el.photoDropZone.classList.add('photo-drop-focused'); });
+      el.photoDropZone.addEventListener('dragleave', () => el.photoDropZone.classList.remove('photo-drop-focused'));
+      el.photoDropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        el.photoDropZone.classList.remove('photo-drop-focused');
+        const file = e.dataTransfer?.files?.[0];
+        if (file) handlePhotoFile(file);
+      });
+      document.addEventListener('paste', (e) => {
+        if (el.formModal.classList.contains('hidden')) return;
+        const itemsClip = e.clipboardData?.items || [];
+        for (const it of itemsClip) {
+          if (it.type.startsWith('image/')) {
+            e.preventDefault();
+            handlePhotoFile(it.getAsFile());
+            return;
+          }
+        }
+      });
+
+      el.btnCamera.addEventListener('click', () => el.cameraInput.click());
+      el.btnUpload.addEventListener('click', () => el.galleryInput.click());
+      el.cameraInput.addEventListener('change', (e) => { if (e.target.files?.[0]) handlePhotoFile(e.target.files[0]); e.target.value = ''; });
+      el.galleryInput.addEventListener('change', (e) => { if (e.target.files?.[0]) handlePhotoFile(e.target.files[0]); e.target.value = ''; });
+      el.btnPaste.addEventListener('click', async () => {
+        try {
+          if (navigator.clipboard?.read) {
+            const clipItems = await navigator.clipboard.read();
+            for (const ci of clipItems) {
+              const imgType = ci.types.find(t => t.startsWith('image/'));
+              if (imgType) {
+                const blob = await ci.getType(imgType);
+                await handlePhotoFile(new File([blob], 'paste.png', { type: imgType }));
+                return;
+              }
+            }
+          }
+          el.photoDropZone.click();
+          showToast('사진 영역에서 Ctrl+V(Cmd+V)를 눌러 주세요.');
+        } catch {
+          el.photoDropZone.click();
+          showToast('사진 영역에서 Ctrl+V(Cmd+V)를 눌러 주세요.');
+        }
+      });
+
+      el.btnAiAnalyze.addEventListener('click', () => runAiIdentification());
+      el.btnAiOfficialImage.addEventListener('click', () => runAiAndOfficialImageLookup());
+
+      // 무료 원클릭 외부 검색 (등록/수정 폼)
+      document.querySelectorAll('.btn-ext-search').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openExternalSearch(btn.dataset.ext, el.fBrand.value.trim(), el.fName.value.trim());
+        });
+      });
+
+      // 무료 원클릭 외부 검색 (상세 화면)
+      document.querySelectorAll('.btn-ext-detail').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = items.find(x => x.id === activeDetailId);
+          if (!item) return;
+          openExternalSearch(btn.dataset.extDetail, item.brand || '', item.name || '');
+        });
+      });
+
+      el.btnOpenMultiCut.addEventListener('click', openMultiCutModal);
+      el.btnCloseMultiCut.addEventListener('click', () => el.multiCutModal.classList.add('hidden'));
+      el.btnApplyMultiCut.addEventListener('click', () => { updateFormPhotoPreview(); el.multiCutModal.classList.add('hidden'); });
+      el.btnAddExtraPhoto.addEventListener('click', () => el.extraPhotoInput.click());
+      el.extraPhotoInput.addEventListener('change', async (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const url = await compressImageFile(f);
+        const idx = formPhotoPool.extras.length;
+        formPhotoPool.extras.push(url);
+        if (formSelectedKeys.length < 4) formSelectedKeys.push(`extra-${idx}`);
+        openMultiCutModal();
+        e.target.value = '';
+      });
+      document.querySelectorAll('.mc-layout-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          formMultiCutLayout = btn.dataset.layout;
+          openMultiCutModal();
+        });
+      });
+
+      // 브랜드/세트 유형 변경 시 섹션 표시
+      el.fBrand.addEventListener('input', () => el.miniGtPriceSection.classList.toggle('hidden', !isMiniGtBrand(el.fBrand.value)));
+      el.fSetType.addEventListener('change', () => el.setItemsSection.classList.toggle('hidden', el.fSetType.value === '단품'));
+      el.btnAddSetRow.addEventListener('click', () => addSetItemRow('', true));
+
+      // 등록/수정 폼 보유 수량 증감 버튼
+      el.btnFormQtyMinus.addEventListener('click', () => {
+        el.fQuantity.value = Math.max(1, Number(el.fQuantity.value || 1) - 1);
+      });
+      el.btnFormQtyPlus.addEventListener('click', () => {
+        el.fQuantity.value = Math.min(999, Number(el.fQuantity.value || 1) + 1);
+      });
+
+      // 가격 자동 포맷
+      document.querySelectorAll('.price-krw').forEach(inp => inp.addEventListener('blur', () => {
+        const n = Math.round(parseNumeric(inp.value));
+        inp.value = n > 0 ? n.toLocaleString('ko-KR') : '';
+      }));
+      document.querySelectorAll('.price-usd').forEach(inp => inp.addEventListener('blur', () => {
+        const n = parseNumeric(inp.value);
+        inp.value = n > 0 ? n.toFixed(2) : '';
+      }));
+
+      // 카드 저장
+      el.cardForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const candidates = getFormPhotoCandidates();
+        const map = Object.fromEntries(candidates.map(c => [c.key, c]));
+        const selectedEntries = (formSelectedKeys.length ? formSelectedKeys.map(k => map[k]).filter(Boolean) : candidates.slice(0, 1))
+          .map(c => ({ label: c.label, src: c.src }));
+
+        const setItems = Array.from(el.setItemsList.querySelectorAll('.set-item-row'))
+          .map(r => ({ name: r.querySelector('.set-name').value.trim(), owned: r.querySelector('.set-owned').checked }))
+          .filter(s => s.name);
+
+        const newItem = {
+          id: editingId || `card-${Date.now()}`,
+          category: el.fCategory.value,
+          brand: el.fBrand.value.trim(),
+          name: el.fName.value.trim(),
+          setType: el.fSetType.value,
+          mint: el.fMint.value,
+          year: el.fYear.value ? Number(el.fYear.value) : '',
+          quantity: Math.max(1, Number(el.fQuantity.value || 1)),
+          releaseKrw: parseNumeric(el.fReleaseKrw.value),
+          releaseUsd: parseNumeric(el.fReleaseUsd.value),
+          marketKrw: parseNumeric(el.fMarketKrw.value),
+          marketUsd: parseNumeric(el.fMarketUsd.value),
+          packageType: isMiniGtBrand(el.fBrand.value) ? el.fPackageType.value : '',
+          priceMeta: formPriceMeta,
+          setItems,
+          componentCheck: {
+            isBoxOpened: el.fMint.value !== 'MISB',
+            status: el.fCompStatus.value,
+            missing: el.fCompMissing.value.split(',').map(s => s.trim()).filter(Boolean),
+            note: el.fCompNote.value.trim()
+          },
+          significance: el.fSignificance.value.trim(),
+          realCar: el.fRealCar.value.trim(),
+          image: selectedEntries[0]?.src || '',
+          images: selectedEntries,
+          multiCutLayout: formMultiCutLayout,
+          createdAt: editingId ? (items.find(x => x.id === editingId)?.createdAt || Date.now()) : Date.now()
+        };
+
+        if (editingId) {
+          const idx = items.findIndex(x => x.id === editingId);
+          if (idx !== -1) items[idx] = newItem;
+        } else {
+          items.unshift(newItem);
+        }
+        saveItems();
+        renderCards();
+        closeFormModal();
+        showToast(editingId ? '카드가 수정되었습니다.' : '새 카드가 등록되었습니다.');
+      });
+
+      // AI 확인 모달
+      el.btnAiConfirmCloseX.addEventListener('click', () => el.aiConfirmModal.classList.add('hidden'));
+      el.btnAiConfirmCancel.addEventListener('click', () => el.aiConfirmModal.classList.add('hidden'));
+      el.btnAiQtyMinus.addEventListener('click', () => {
+        el.aiConfirmQty.value = Math.max(1, Number(el.aiConfirmQty.value || 1) - 1);
+      });
+      el.btnAiQtyPlus.addEventListener('click', () => {
+        el.aiConfirmQty.value = Math.min(999, Number(el.aiConfirmQty.value || 1) + 1);
+      });
+      el.btnAiConfirmReanalyze.addEventListener('click', () => {
+        const pkgHint = isMiniGtBrand(el.aiConfirmBrand.value) ? `, ${el.aiConfirmPackageType.value} 버전` : '';
+        const hint = `${el.aiConfirmBrand.value.trim()} ${el.aiConfirmName.value.trim()} (${el.aiConfirmSetType.value}, ${el.aiConfirmMint.value}${pkgHint})`.trim();
+        el.aiConfirmModal.classList.add('hidden');
+        runAiIdentification(hint);
+      });
+      el.btnAiConfirmApply.addEventListener('click', () => {
+        const d = pendingAiData || {};
+        el.fCategory.value = el.aiConfirmCategory.value;
+        el.fBrand.value = el.aiConfirmBrand.value.trim();
+        el.fName.value = el.aiConfirmName.value.trim();
+        el.fYear.value = el.aiConfirmYear.value.trim();
+        el.fSetType.value = el.aiConfirmSetType.value;
+        el.fMint.value = el.aiConfirmMint.value;
+        el.fQuantity.value = Math.max(1, Number(el.aiConfirmQty.value || 1));
+        if (isMiniGtBrand(el.fBrand.value)) {
+          el.fPackageType.value = el.aiConfirmPackageType.value;
+        }
+        if (d.releaseKrw) el.fReleaseKrw.value = Math.round(parseNumeric(d.releaseKrw)).toLocaleString('ko-KR');
+        if (d.releaseUsd) el.fReleaseUsd.value = parseNumeric(d.releaseUsd).toFixed(2);
+        if (d.marketKrw) el.fMarketKrw.value = Math.round(parseNumeric(d.marketKrw)).toLocaleString('ko-KR');
+        if (d.marketUsd) el.fMarketUsd.value = parseNumeric(d.marketUsd).toFixed(2);
+        if (d.significance) el.fSignificance.value = d.significance;
+        if (d.realCar) el.fRealCar.value = d.realCar;
+
+        formPriceMeta = {
+          type: d.marketPriceType || '',
+          note: d.marketPriceNote || '',
+          sources: d._sources || [],
+          lowestNewUrl: /^https?:\/\//i.test(d.lowestNewPriceUrl || '')
+            ? d.lowestNewPriceUrl.trim()
+            : (String(d.marketPriceType || '').includes('신품') && d._sources?.[0]?.uri) || '',
+          lowestNewLabel: d.lowestNewPriceLabel || (d._sources?.[0]?.title ? `${d._sources[0].title} (신품 최저가)` : '')
+        };
+        if (d.componentCheck) {
+          formComponentCheck = { ...d.componentCheck };
+          el.fCompStatus.value = formComponentCheck.status || '미확인';
+          el.fCompMissing.value = (formComponentCheck.missing || []).join(', ');
+          el.fCompNote.value = formComponentCheck.note || '';
+        }
+        if (Array.isArray(d.setItems) && d.setItems.length && el.fSetType.value !== '단품') {
+          el.setItemsList.innerHTML = '';
+          d.setItems.forEach(n => addSetItemRow(n, true));
+        }
+        el.miniGtPriceSection.classList.toggle('hidden', !isMiniGtBrand(el.fBrand.value));
+        el.setItemsSection.classList.toggle('hidden', el.fSetType.value === '단품');
+        el.aiConfirmModal.classList.add('hidden');
+        showToast('AI 분석 결과가 입력 폼에 적용되었습니다.');
+      });
+
+      // 상세 모달 액션
+      el.btnCloseDetail.addEventListener('click', () => el.detailModal.classList.add('hidden'));
+      el.detailPhotoWrap.addEventListener('click', (e) => {
+        const item = items.find(x => x.id === activeDetailId);
+        if (!item) return;
+        const imgEl = e.target.closest('[data-lb-idx]');
+        openLightbox(getDisplayEntriesForItem(item), imgEl ? Number(imgEl.dataset.lbIdx) : 0);
+      });
+      el.btnQtyMinus.addEventListener('click', () => {
+        const item = items.find(x => x.id === activeDetailId);
+        if (!item) return;
+        item.quantity = Math.max(1, Number(item.quantity || 1) - 1);
+        saveItems(); renderCards(); openDetailModal(item.id);
+      });
+      el.btnQtyPlus.addEventListener('click', () => {
+        const item = items.find(x => x.id === activeDetailId);
+        if (!item) return;
+        item.quantity = Math.min(999, Number(item.quantity || 1) + 1);
+        saveItems(); renderCards(); openDetailModal(item.id);
+      });
+      el.btnDetailEdit.addEventListener('click', () => {
+        const item = items.find(x => x.id === activeDetailId);
+        el.detailModal.classList.add('hidden');
+        if (item) openFormModal(item);
+      });
+      el.btnDetailDelete.addEventListener('click', () => openDeleteConfirm(activeDetailId));
+      el.btnDetailRecheckPrice.addEventListener('click', () => {
+        el.recheckReasonInput.value = '';
+        el.priceRecheckModal.classList.remove('hidden');
+      });
+      el.btnRecheckComp.addEventListener('click', () => {
+        const item = items.find(x => x.id === activeDetailId);
+        if (!item) return;
+        el.detailModal.classList.add('hidden');
+        openFormModal(item);
+        runAiIdentification(`${item.brand} ${item.name} 개봉품 구성품 누락 검수`);
+      });
+
+      // 시세 재확인 모달
+      el.btnCloseRecheck.addEventListener('click', () => el.priceRecheckModal.classList.add('hidden'));
+      el.btnCancelRecheck.addEventListener('click', () => el.priceRecheckModal.classList.add('hidden'));
+      document.querySelectorAll('.recheck-reason-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          el.priceRecheckModal.classList.add('hidden');
+          runPriceRecheckForDetail(btn.dataset.reason);
+        });
+      });
+      el.btnSubmitRecheck.addEventListener('click', () => {
+        const r = el.recheckReasonInput.value.trim() || '최신 실거래가 재확인';
+        el.priceRecheckModal.classList.add('hidden');
+        runPriceRecheckForDetail(r);
+      });
+
+      // 삭제 확인
+      el.btnCancelDelete.addEventListener('click', closeDeleteConfirm);
+      el.btnConfirmDelete.addEventListener('click', () => {
+        if (!pendingDeleteId) return;
+        items = items.filter(x => x.id !== pendingDeleteId);
+        saveItems();
+        renderCards();
+        el.detailModal.classList.add('hidden');
+        closeDeleteConfirm();
+        showToast('카드가 삭제되었습니다.');
+      });
+
+      // 백업 모달
+      el.btnOpenBackup.addEventListener('click', () => {
+        el.gsWebhookUrl.value = localStorage.getItem(GS_URL_STORAGE) || '';
+        el.gsAutoToggle.checked = localStorage.getItem(GS_AUTO_STORAGE) === '1';
+        el.backupModal.classList.remove('hidden');
+      });
+      el.btnCloseBackup.addEventListener('click', () => el.backupModal.classList.add('hidden'));
+      el.gsWebhookUrl.addEventListener('change', () => localStorage.setItem(GS_URL_STORAGE, el.gsWebhookUrl.value.trim()));
+      el.gsAutoToggle.addEventListener('change', () => {
+        localStorage.setItem(GS_AUTO_STORAGE, el.gsAutoToggle.checked ? '1' : '0');
+        renderDashboard();
+      });
+      el.btnCopyGasScript.addEventListener('click', () => {
+        const gas = `function doPost(e){var d=JSON.parse(e.postData.contents);var s=SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();s.clearContents();s.appendRow(['대분류','브랜드','제품명','구성','민트','연도','수량','현재시세(KRW)','현재시세(USD)','시세기준']);(d.items||[]).forEach(function(x){s.appendRow([x.category,x.brand,x.name,x.setType,x.mint,x.year,x.quantity||1,x.marketKrw||0,x.marketUsd||0,(x.priceMeta&&x.priceMeta.type)||'']);});return ContentService.createTextOutput('OK');}`;
+        const ta = document.createElement('textarea');
+        ta.value = gas; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); ta.remove();
+        showToast('Apps Script 코드가 복사되었습니다.');
+      });
+      el.btnSyncGoogleSheet.addEventListener('click', () => {
+        localStorage.setItem(GS_URL_STORAGE, el.gsWebhookUrl.value.trim());
+        syncToGoogleSheet(false);
+      });
+      el.btnExportCsv.addEventListener('click', () => {
+        downloadFile(buildCsvString(), `collectors_cardbook_${new Date().toISOString().slice(0,10)}.csv`, 'text/csv;charset=utf-8;');
+        showToast('엑셀(.csv) 파일이 저장되었습니다.');
+      });
+      el.btnExportJson.addEventListener('click', () => {
+        downloadFile(JSON.stringify(items, null, 2), `collectors_cardbook_${new Date().toISOString().slice(0,10)}.json`, 'application/json');
+        showToast('JSON 백업 파일이 저장되었습니다.');
+      });
+      el.btnExportPdf.addEventListener('click', () => {
+        el.backupModal.classList.add('hidden');
+        window.print();
+      });
+
+      // 불러오기
+      el.btnImportJson.addEventListener('click', () => el.importFileInput.click());
+      el.importFileInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const parsed = JSON.parse(r.result);
+            if (!Array.isArray(parsed)) throw new Error('올바른 백업 파일이 아닙니다.');
+            items = parsed;
+            saveItems();
+            renderCards();
+            showToast(`${items.length}개의 카드를 불러왔습니다.`);
+          } catch (err) {
+            showToast(err.message || '불러오기 실패', true);
+          }
+        };
+        r.readAsText(file);
+        e.target.value = '';
+      });
+
+      // API 키 모달
+      el.btnOpenApiKey.addEventListener('click', () => openApiKeyModal(null));
+      el.btnCloseApiKey.addEventListener('click', () => el.apiKeyModal.classList.add('hidden'));
+      el.btnClearApiKey.addEventListener('click', () => {
+        localStorage.removeItem(API_KEY_STORAGE);
+        el.apiKeyInput.value = '';
+        showToast('저장된 API 키가 비워졌습니다.');
+      });
+      el.btnSaveApiKey.addEventListener('click', () => {
+        const k = el.apiKeyInput.value.trim();
+        if (k) localStorage.setItem(API_KEY_STORAGE, k);
+        else localStorage.removeItem(API_KEY_STORAGE);
+        el.apiKeyModal.classList.add('hidden');
+        showToast('API 키가 저장되었습니다.');
+        if (typeof pendingAfterApiKey === 'function') {
+          const fn = pendingAfterApiKey;
+          pendingAfterApiKey = null;
+          fn();
+        }
+      });
+
+      // 라이트박스
+      el.btnCloseLightbox.addEventListener('click', () => el.lightboxModal.classList.add('hidden'));
+      el.btnLbPrev.addEventListener('click', () => {
+        lightboxIndex = (lightboxIndex - 1 + lightboxImages.length) % lightboxImages.length;
+        renderLightbox();
+      });
+      el.btnLbNext.addEventListener('click', () => {
+        lightboxIndex = (lightboxIndex + 1) % lightboxImages.length;
+        renderLightbox();
+      });
+      el.lightboxThumbs.addEventListener('click', (e) => {
+        const t = e.target.closest('.lb-thumb');
+        if (!t) return;
+        lightboxIndex = Number(t.dataset.idx);
+        renderLightbox();
+      });
+      el.lightboxModal.addEventListener('touchstart', (e) => { lightboxTouchStartX = e.touches[0].clientX; });
+      el.lightboxModal.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - lightboxTouchStartX;
+        if (Math.abs(dx) > 40 && lightboxImages.length > 1) {
+          lightboxIndex = dx < 0 ? (lightboxIndex + 1) % lightboxImages.length : (lightboxIndex - 1 + lightboxImages.length) % lightboxImages.length;
+          renderLightbox();
+        }
+      });
+
+      // ESC 닫기
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          [el.lightboxModal, el.apiKeyModal, el.backupModal, el.confirmModal, el.priceRecheckModal, el.multiCutModal, el.aiConfirmModal, el.detailModal, el.formModal].forEach(m => m.classList.add('hidden'));
+        }
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadItems();
+      bindEvents();
+      renderCards();
+    });
+  </script>
+</body>
+</html>
