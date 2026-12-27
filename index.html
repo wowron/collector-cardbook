@@ -1549,7 +1549,7 @@
               }
               if (responseModalities) genConfig.responseModalities = responseModalities;
               if (!preferImage && /gemini-2\.5/.test(model)) {
-                genConfig.thinkingConfig = { thinkingBudget: window._forceGooglePrecisionSearch ? 1024 : 0 };
+                genConfig.thinkingConfig = { thinkingBudget: 0 };
               }
               if (fastMode && !preferImage) {
                 genConfig.temperature = 0.2;
@@ -4135,53 +4135,114 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       const modal = document.getElementById('aiConfirmModal');
       if (!modal || document.getElementById('btnGooglePrecisionSearch')) return;
 
+      const wrap = document.createElement('div');
+      wrap.className = 'pt-1 space-y-1.5';
+
+      const hintInput = document.createElement('input');
+      hintInput.id = 'googlePrecisionHintInput';
+      hintInput.type = 'text';
+      hintInput.placeholder = '정밀 검색 힌트 (선택: 예) 마그누스 워커, RLC, 품번 HNL96';
+      hintInput.className = 'w-full h-9 px-3 rounded-xl border border-[#68A8DC]/60 bg-white text-xs font-bold text-[#0B1F3F] placeholder:text-slate-400 focus:outline-none focus:border-[#0B1F3F]';
+
       const btn = document.createElement('button');
       btn.id = 'btnGooglePrecisionSearch';
       btn.type = 'button';
       btn.className = 'w-full h-10 rounded-xl bg-[#0B1F3F] hover:bg-[#163463] text-white border border-[#68A8DC]/70 text-xs sm:text-[13px] font-black flex items-center justify-center gap-1.5 shadow-sm transition-colors';
-      btn.innerHTML = '<span>🔍 구글 정밀 검색</span>';
+      btn.innerHTML = '<span>🔍 구글 정밀 검색 (디테일 판독 + 웹검색)</span>';
 
-      // 모달 하단 액션 버튼 영역 바로 위에 깔끔하게 배치
+      wrap.appendChild(hintInput);
+      wrap.appendChild(btn);
+
       const card = modal.firstElementChild;
       const footerBtns = card ? Array.from(card.querySelectorAll('div')).reverse().find(d => d.querySelectorAll('button').length >= 2) : null;
       if (footerBtns && footerBtns.parentNode) {
-        const wrap = document.createElement('div');
-        wrap.className = 'pt-1';
-        wrap.appendChild(btn);
         footerBtns.parentNode.insertBefore(wrap, footerBtns);
       } else if (card) {
-        card.appendChild(btn);
+        card.appendChild(wrap);
       }
+
+      const dataUrlToInlinePart = (dataUrl) => {
+        const m = String(dataUrl || '').match(/^data:([^;]+);base64,(.+)$/);
+        return m ? { inline_data: { mime_type: m[1], data: m[2] } } : null;
+      };
 
       btn.addEventListener('click', async () => {
         if (btn.disabled) return;
+        const apiKey = typeof getApiKeyOrPrompt === 'function' ? getApiKeyOrPrompt(() => btn.click()) : '';
+        if (!apiKey) return;
+
         let sec = 0;
+        let stageLabel = '1/2 사진 디테일·글씨 판독 중';
         btn.disabled = true;
         btn.classList.add('opacity-80', 'cursor-wait');
-        btn.innerHTML = '<span>🔍 구글 정밀 검색 중...</span>';
+        btn.innerHTML = `<span>🔍 ${stageLabel}...</span>`;
         const timer = setInterval(() => {
           sec += 1;
-          btn.innerHTML = `<span>🔍 구글 정밀 검색 중 ${sec}s...</span>`;
+          btn.innerHTML = `<span>🔍 ${stageLabel} ${sec}s...</span>`;
         }, 1000);
 
-        window._forceGooglePrecisionSearch = true;
         try {
+          // [1단계] 고해상도(1600px) · 최대 3장(앞/뒷면 포함)에서 시각 팩트·글씨만 순수 추출 (약 2초)
+          let visualFacts = '';
+          const imgs = typeof getActiveFormImages === 'function' ? getActiveFormImages().slice(0, 3) : [];
+          if (imgs.length > 0 && typeof callGeminiWithFallback === 'function') {
+            const imgParts = [];
+            for (const src of imgs) {
+              const hi = typeof compressImageDataUrl === 'function' ? await compressImageDataUrl(src, 1600, 0.90) : src;
+              const part = dataUrlToInlinePart(hi);
+              if (part) imgParts.push(part);
+            }
+            if (imgParts.length > 0) {
+              window._forceGooglePrecisionSearch = false;
+              const ocrPrompt = [
+                '당신은 다이캐스트/컬렉션 감정사입니다. 추측하거나 일반 모델로 뭉뚱그리지 말고, 사진에서 실제로 보이는 시각적 팩트만 빠짐없이 8줄 이내로 나열하세요.',
+                '1) 카드·박스·받침대에 인쇄된 모든 영어/숫자 텍스트 (시리즈명, 콜라보/디자이너명, 0/5 등 번호, 품번 SKU/Toy#)',
+                '2) 한정판 마크/스티커 여부 (RLC 홀로그램, Mattel Creations, STH/TH 불꽃, Convention, Elite 64, Exclusive, 시리얼 넘버)',
+                '3) 차체 데칼·레이싱 넘버·로고 (예: 277, Urban Outlaw, Magnus Walker, RWB, LBWK, Gulf 등)',
+                '4) 도장 질감(Spectraflame 광택 vs 일반), 휠(Real Riders 고무타이어 여부), 패키지 형태(아크릴 케이스 / 프로텍터 / 프리미엄 카드 / 메인라인 카드 / 블리스터 / 박스)'
+              ].join('\n');
+              try {
+                const { data: ocrData } = await callGeminiWithFallback({
+                  apiKey,
+                  parts: [{ text: ocrPrompt }, ...imgParts],
+                  models: ['gemini-2.5-flash', ...TEXT_MODEL_FALLBACKS],
+                  useSearch: false,
+                  fastMode: true,
+                  timeoutMs: 12000
+                });
+                visualFacts = (extractTextFromGemini(ocrData) || '').trim();
+              } catch (e) {
+                console.warn('1단계 디테일 판독 생략:', e);
+              }
+            }
+          }
+
+          // [2단계] 추출된 팩트 + 사용자 힌트 기반으로 구글 웹 검색 대조 (약 3~4초)
+          stageLabel = '2/2 구글 웹 검색 대조 중';
+          btn.innerHTML = `<span>🔍 ${stageLabel} ${sec}s...</span>`;
+
+          const userHint = (hintInput.value || '').trim();
           const curBrand = (el.aiConfirmBrand?.value || '').trim();
           const curName = (el.aiConfirmName?.value || '').trim();
           const userEditedBrand = typeof pendingAiData !== 'undefined' && pendingAiData && curBrand && curBrand !== (pendingAiData.brand || '').trim();
           const userEditedName = typeof pendingAiData !== 'undefined' && pendingAiData && curName && curName !== (pendingAiData.name || '').trim();
-          const hint = [
+
+          const precisionHint = [
+            userHint ? `[사용자 핵심 힌트 - 최우선 반영] ${userHint}` : '',
             userEditedBrand ? `사용자 지정 브랜드: ${curBrand}` : '',
             userEditedName ? `사용자 지정 제품명: ${curName}` : '',
-            '[구글 정밀 검색 모드] 이전 추측은 모두 무시하세요. 1) 사진 속 카드 문구·시리즈명·콜라보/디자이너명(Magnus Walker, Urban Outlaw, RWB, LBWK 등)·레이싱 번호(#277 등)·로고(RLC/STH/0/5/Convention/Elite 64)·도장(Spectraflame)·휠(Real Riders 고무타이어)·케이스·품번(SKU)을 먼저 정밀 판독하세요. 2) 판독한 단서로 Hot Wheels Wiki(fandom.com), HobbyDB, Mattel Creations, eBay Sold를 우선 검색해 일반 메인라인과 절대 혼동하지 말고 정확한 공식 한정판 버전명·출시연도·실거래 시세를 찾아주세요.'
-          ].filter(Boolean).join('\n');
-          await runAiAnalyze(hint);
+            visualFacts ? `[1단계 사진 정밀 판독 팩트 - 이 단서와 100% 일치하는 버전만 찾을 것]\n${visualFacts}` : '',
+            '[2단계 구글 웹 검색 지시] 위 사진 판독 팩트와 사용자 힌트를 근거로 Hot Wheels Wiki(fandom.com), HobbyDB, Mattel Creations, eBay Sold를 검색하세요. 일반 메인라인/하위 보급형과 절대 혼동하지 말고, 정확한 공식 한정판/에디션 명칭·출시연도·실거래 시세를 반환하세요.'
+          ].filter(Boolean).join('\n\n');
+
+          window._forceGooglePrecisionSearch = true;
+          await runAiAnalyze(precisionHint);
         } finally {
           window._forceGooglePrecisionSearch = false;
           clearInterval(timer);
           btn.disabled = false;
           btn.classList.remove('opacity-80', 'cursor-wait');
-          btn.innerHTML = '<span>🔍 구글 정밀 검색</span>';
+          btn.innerHTML = '<span>🔍 구글 정밀 검색 (디테일 판독 + 웹검색)</span>';
         }
       });
     })();
