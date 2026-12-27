@@ -884,11 +884,38 @@
 
   <!-- ==================== 9. 라이트박스 (크게 · 따로 보기) ==================== -->
   <div id="lightboxModal" class="hidden fixed inset-0 z-[90] bg-black/90 flex flex-col items-center justify-center p-3">
-    <button id="btnCloseLightbox" type="button" aria-label="사진 닫기" class="absolute top-4 right-4 z-30 w-11 h-11 rounded-full bg-black/60 hover:bg-black/80 border border-white/30 text-white text-lg font-black flex items-center justify-center shadow-lg">✕</button>
+    <div class="absolute top-4 right-4 z-30 flex items-center gap-2">
+      <button id="btnToggleTiltMode" type="button" class="h-11 px-3.5 rounded-full bg-navy/90 hover:bg-navy border border-gulfBlue/60 text-white text-xs font-black shadow-lg">기울기 수정</button>
+      <button id="btnCloseLightbox" type="button" aria-label="사진 닫기" class="w-11 h-11 rounded-full bg-black/60 hover:bg-black/80 border border-white/30 text-white text-lg font-black flex items-center justify-center shadow-lg">✕</button>
+    </div>
     <div class="relative w-full max-w-4xl flex-1 flex items-center justify-center overflow-hidden">
-      <button id="btnLbPrev" type="button" class="absolute left-2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white font-black z-10">‹</button>
-      <img id="lightboxImg" src="" alt="크게 보기" class="max-h-[78vh] max-w-full object-contain rounded-xl" />
-      <button id="btnLbNext" type="button" class="absolute right-2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white font-black z-10">›</button>
+      <button id="btnLbPrev" type="button" class="absolute left-2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white font-black z-20">‹</button>
+      <div id="lightboxImgWrap" class="relative inline-flex items-center justify-center overflow-hidden rounded-xl max-h-[74vh] max-w-full">
+        <img id="lightboxImg" src="" alt="크게 보기" class="max-h-[74vh] max-w-full object-contain rounded-xl transition-transform duration-75" />
+        <!-- 가로·세로 3분할 가이드선 (각 1줄 걸프 오렌지, 1줄 걸프 블루) -->
+        <div id="tiltGridOverlay" class="hidden absolute inset-0 pointer-events-none z-10">
+          <!-- 가로선 2줄 -->
+          <div style="position:absolute; left:0; right:0; top:33.333%; height:1px; background:#F26522; opacity:0.9;"></div>
+          <div style="position:absolute; left:0; right:0; top:66.666%; height:1px; background:#68A8DC; opacity:0.9;"></div>
+          <!-- 세로선 2줄 -->
+          <div style="position:absolute; top:0; bottom:0; left:33.333%; width:1px; background:#68A8DC; opacity:0.9;"></div>
+          <div style="position:absolute; top:0; bottom:0; left:66.666%; width:1px; background:#F26522; opacity:0.9;"></div>
+        </div>
+      </div>
+      <button id="btnLbNext" type="button" class="absolute right-2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white font-black z-20">›</button>
+    </div>
+    <!-- 기울기 조절 컨트롤 바 -->
+    <div id="tiltControls" class="hidden w-full max-w-md mt-2 p-2.5 rounded-2xl bg-navy/90 border border-white/20 space-y-2 z-20">
+      <div class="flex items-center gap-2 text-white text-xs font-bold">
+        <span class="shrink-0">각도</span>
+        <input id="tiltSlider" type="range" min="-15" max="15" step="0.1" value="0" class="flex-1 accent-[#F26522]" />
+        <span id="tiltAngleLabel" class="w-12 text-right font-black text-[#68A8DC]">0.0°</span>
+      </div>
+      <div class="grid grid-cols-3 gap-1.5">
+        <button id="btnTiltReset" type="button" class="h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold">0° 초기화</button>
+        <button id="btnTiltCancel" type="button" class="h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold">취소</button>
+        <button id="btnTiltApply" type="button" class="h-8 rounded-lg bg-[#F26522] hover:bg-[#d95619] text-white text-[11px] font-black">회전 적용</button>
+      </div>
     </div>
     <p id="lightboxCaption" class="text-xs font-bold text-white/90 mt-2"></p>
     <div id="lightboxThumbs" class="flex items-center gap-2 mt-2 overflow-x-auto max-w-full pb-1"></div>
@@ -1023,6 +1050,54 @@
     let formSelectedKeys = [];
     let lightboxImages = [];
     let lightboxIndex = 0;
+    let tiltMode = false;
+    let tiltAngle = 0;
+
+    function setTiltMode(on) {
+      tiltMode = Boolean(on);
+      if (!tiltMode) tiltAngle = 0;
+      el.tiltGridOverlay?.classList.toggle('hidden', !tiltMode);
+      el.tiltControls?.classList.toggle('hidden', !tiltMode);
+      if (el.btnToggleTiltMode) {
+        el.btnToggleTiltMode.textContent = tiltMode ? '가이드 숨김' : '기울기 수정';
+      }
+      if (el.tiltSlider) el.tiltSlider.value = String(tiltAngle);
+      if (el.tiltAngleLabel) el.tiltAngleLabel.textContent = `${tiltAngle.toFixed(1)}°`;
+      if (el.lightboxImg) el.lightboxImg.style.transform = `rotate(${tiltAngle}deg)`;
+    }
+
+    function rotateDataUrlByAngle(dataUrl, deg) {
+      return new Promise((resolve) => {
+        if (!dataUrl || Math.abs(deg) < 0.05) { resolve(dataUrl); return; }
+        const img = new Image();
+        img.onload = () => {
+          const rad = (deg * Math.PI) / 180;
+          const w = img.naturalWidth || img.width;
+          const h = img.naturalHeight || img.height;
+          const cos = Math.abs(Math.cos(rad));
+          const sin = Math.abs(Math.sin(rad));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, w, h);
+          // 회전 시 모서리 빈 공간이 생기지 않도록 미세 확대 보정
+          const scale = Math.max(cos + (h / w) * sin, (w / h) * sin + cos);
+          ctx.translate(w / 2, h / 2);
+          ctx.rotate(rad);
+          ctx.scale(scale, scale);
+          ctx.drawImage(img, -w / 2, -h / 2, w, h);
+          try {
+            resolve(canvas.toDataURL('image/jpeg', 0.9));
+          } catch {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
     let toastTimer = null;
 
     function showToast(msg, isError = false) {
@@ -3458,7 +3533,49 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       // 라이트박스
       el.btnCloseLightbox?.addEventListener('click', (e) => {
         e.stopPropagation();
+        setTiltMode(false);
         el.lightboxModal.classList.add('hidden');
+      });
+      el.btnToggleTiltMode?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setTiltMode(!tiltMode);
+      });
+      el.tiltSlider?.addEventListener('input', (e) => {
+        tiltAngle = parseFloat(e.target.value) || 0;
+        if (el.tiltAngleLabel) el.tiltAngleLabel.textContent = `${tiltAngle.toFixed(1)}°`;
+        if (el.lightboxImg) el.lightboxImg.style.transform = `rotate(${tiltAngle}deg)`;
+      });
+      el.btnTiltReset?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        tiltAngle = 0;
+        if (el.tiltSlider) el.tiltSlider.value = '0';
+        if (el.tiltAngleLabel) el.tiltAngleLabel.textContent = '0.0°';
+        if (el.lightboxImg) el.lightboxImg.style.transform = 'rotate(0deg)';
+      });
+      el.btnTiltCancel?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setTiltMode(false);
+      });
+      el.btnTiltApply?.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const curSrc = lightboxImages[lightboxIndex];
+        if (!curSrc) return;
+        const rotated = await rotateDataUrlByAngle(curSrc, tiltAngle);
+        lightboxImages[lightboxIndex] = rotated;
+        // 현재 보고 있는 상세 카드 데이터에도 즉시 저장
+        const detailItem = items.find(i => i.id === activeDetailId);
+        if (detailItem) {
+          if (Array.isArray(detailItem.images) && detailItem.images.length > lightboxIndex) {
+            detailItem.images[lightboxIndex] = rotated;
+          }
+          if (lightboxIndex === 0) detailItem.image = rotated;
+          saveItems();
+          renderAll();
+          openDetailModal(detailItem.id);
+        }
+        setTiltMode(false);
+        renderLightbox();
+        showToast('사진 기울기 보정이 저장되었습니다.');
       });
       el.lightboxModal?.addEventListener('click', (e) => {
         if (e.target === el.lightboxModal) {
