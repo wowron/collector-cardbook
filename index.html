@@ -2081,6 +2081,7 @@
       }
       const apiKey = getApiKeyOrPrompt(() => runAiAnalyze(customHint));
       if (!apiKey) return;
+      setButtonAnalyzingState(lastImageActionBtnId, true);
 
       const origText = el.btnAiAnalyze.innerHTML;
       el.btnAiAnalyze.disabled = true;
@@ -2158,8 +2159,7 @@ JSON 스키마:
         showToast(err?.message || 'AI 분석 중 오류가 발생했습니다.', true);
       } finally {
         clearInterval(_aiTimer);
-        setButtonAnalyzingState(lastImageActionBtnId, true);
-      setButtonAnalyzingState(lastImageActionBtnId, false);
+        setButtonAnalyzingState(lastImageActionBtnId, false);
         if (el.btnAiAnalyze) {
           el.btnAiAnalyze.disabled = false;
           el.btnAiAnalyze.innerHTML = origText;
