@@ -903,6 +903,7 @@
 
   <script>
     const STORAGE_KEY = 'collectors_cardbook_v1';
+    let formAiCropBox = null;
     const API_KEY_STORAGE = 'collectors_cardbook_gemini_key';
     const WORKING_MODEL_STORAGE = 'collectors_cardbook_working_text_model';
     const WORKING_IMG_MODEL_STORAGE = 'collectors_cardbook_working_img_model';
@@ -1007,8 +1008,6 @@
     let formSubPhotoPos = 'br';
     let formPhotoPool = { original: '', ai: '', official: '', extras: [] };
           formAiCropBox = null;
-    let formAiCropBox = null;
-
     function normalizeCropBox(raw) {
       if (!Array.isArray(raw) || raw.length !== 4) return null;
       const nums = raw.map(v => Number(v));
