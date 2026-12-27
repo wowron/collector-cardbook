@@ -254,16 +254,22 @@
     }
   
     /* === AI_CONFIRM_TOP_GAP_START === */
-    #aiConfirmModal {
+    html, body {
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+    #aiConfirmModal,
+    #priceRecheckModal {
       align-items: flex-start !important;
-      padding-top: max(3rem, env(safe-area-inset-top, 0px) + 2rem) !important;
+      justify-content: center !important;
+      padding-top: max(3.25rem, env(safe-area-inset-top, 0px) + 2.25rem) !important;
       padding-bottom: 1.5rem !important;
       overflow-y: auto !important;
     }
-    #aiConfirmModal > div {
+    #aiConfirmModal > div,
+    #priceRecheckModal > div {
       margin-top: 0 !important;
       margin-bottom: auto !important;
-      max-height: calc(100dvh - 4.75rem) !important;
+      max-height: calc(100dvh - 5rem) !important;
       overflow-y: auto !important;
     }
     /* === AI_CONFIRM_TOP_GAP_END === */
@@ -1532,7 +1538,7 @@
       };
 
       const tryModelList = async (list) => {
-        if (window._forceGooglePrecisionSearch && Array.isArray(list)) list = Array.from(new Set(['gemini-3.5-flash', 'gemini-3.0-flash', 'gemini-2.5-flash', 'gemini-2.5-pro', ...list.filter(m => !/lite|image|tts|audio/i.test(m))]));
+        if ((useSearch || window._forceGooglePrecisionSearch) && Array.isArray(list)) list = Array.from(new Set(['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash', ...list.filter(m => !/lite|image|tts|audio|3\.5|3\.0/i.test(m))]));
         for (const model of list) {
           if (tried.has(model) || _failedModelsSession.has(model)) continue;
           if (!preferImage && /image|tts|audio/i.test(model)) continue;
@@ -1544,13 +1550,13 @@
               const body = { contents: [{ parts }] };
               const genConfig = {};
               if (withSearch) {
-                if (window._forceGooglePrecisionSearch) body.tools = [{ google_search: {} }];
+                body.tools = [{ google_search: {} }];
               } else if (responseMimeType) {
                 genConfig.responseMimeType = responseMimeType;
               }
               if (responseModalities) genConfig.responseModalities = responseModalities;
-              if (!preferImage && !window._forceGooglePrecisionSearch && /gemini-2\.5/.test(model)) {
-                genConfig.thinkingConfig = { thinkingBudget: 0 };
+              if (!preferImage && /gemini-2\.5/.test(model)) {
+                genConfig.thinkingConfig = { thinkingBudget: (useSearch || window._forceGooglePrecisionSearch) ? 512 : 0 };
               }
               if (fastMode && !preferImage && !window._forceGooglePrecisionSearch) {
                 genConfig.temperature = 0.2;
@@ -4223,6 +4229,35 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       }
     })();
     // === QUOTA_TOAST_FRIENDLY_END ===
+
+  
+    // === TOP_CUTOFF_SCROLL_FIX_START ===
+    (function initTopCutoffFix() {
+      try {
+        if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+        window.scrollTo(0, 0);
+        window.addEventListener('load', () => setTimeout(() => window.scrollTo(0, 0), 30));
+      } catch {}
+
+      ['aiConfirmModal', 'priceRecheckModal'].forEach((id) => {
+        const modal = document.getElementById(id);
+        if (!modal) return;
+        const resetTop = () => {
+          modal.scrollTop = 0;
+          const card = modal.firstElementChild;
+          if (card) card.scrollTop = 0;
+          const inner = modal.querySelector('#aiConfirmScroll');
+          if (inner) inner.scrollTop = 0;
+        };
+        new MutationObserver(() => {
+          if (!modal.classList.contains('hidden')) {
+            resetTop();
+            requestAnimationFrame(resetTop);
+          }
+        }).observe(modal, { attributes: true, attributeFilter: ['class'] });
+      });
+    })();
+    // === TOP_CUTOFF_SCROLL_FIX_END ===
 
   </script>
 </body>
