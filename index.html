@@ -396,7 +396,7 @@
         <div id="photoDropZone" tabindex="0" class="relative w-full h-56 sm:h-64 rounded-2xl border-2 border-dashed border-line bg-ivory flex flex-col items-center justify-center overflow-hidden cursor-pointer transition-all outline-none">
           <div id="photoPreviewWrap" class="w-full h-full hidden relative"></div>
           <div id="photoPlaceholder" class="text-center px-4 pointer-events-none">
-            <p class="text-[13px] sm:text-sm font-extrabold text-navy mb-1 whitespace-nowrap">클릭후 Ctrl+V로 사진 붙여넣기</p>
+            <p class="text-[13px] sm:text-sm font-extrabold text-navy mb-1 whitespace-nowrap">클릭 후 Ctrl+V로 사진 붙여넣기</p>
             <p class="text-xs text-inkMuted">또는 이미지를 끌어다 놓거나 아래 버튼을 사용하세요</p>
           </div>
           <span id="pasteFocusBadge" class="hidden absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-gulf text-white text-[10px] font-black shadow">Ctrl+V 붙여넣기 대기 중</span>
@@ -491,7 +491,7 @@
           </div>
         </div>
 
-        <!-- 가격 정보 (천단위 쉼표 · 달러 소수점 둘째 자리) -->
+        <!-- 가격 정보 (천 단위 쉼표 · 달러 소수점 둘째 자리) -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div>
             <label class="block text-[11px] font-extrabold text-navy mb-1">출시가 (₩)</label>
@@ -2631,6 +2631,11 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       }
       
       el.formModal.classList.remove('hidden');
+      const formScrollEl = el.cardForm || el.formModal?.querySelector('.overflow-y-auto');
+      if (formScrollEl) {
+        formScrollEl.scrollTop = 0;
+        requestAnimationFrame(() => { formScrollEl.scrollTop = 0; });
+      }
     }
 
     function closeFormModal() {
@@ -2766,7 +2771,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       el.fSetType?.addEventListener('change', syncSetItemsVisibility);
       el.btnAddSetRow?.addEventListener('click', () => appendSetItemRow('', true));
 
-      // 사진 등록: 카메라 · 업로드 · 붙여넣기 · 드래그앤드롭
+      // 사진 등록: 카메라 · 업로드 · 붙여넣기 · 드래그 앤 드롭
       el.btnCamera?.addEventListener('click', () => el.cameraInput?.click());
       el.btnUpload?.addEventListener('click', () => el.galleryInput?.click());
       el.cameraInput?.addEventListener('change', async (e) => {
@@ -2834,10 +2839,10 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
             }
           }
           el.photoDropZone?.focus();
-          showToast('사진 영역을 누른 상태에서 Ctrl+V로 붙여넣어 주세요.');
+          showToast('사진 영역을 누른 상태에서 Ctrl+V로 붙여 넣어 주세요.');
         } catch {
           el.photoDropZone?.focus();
-          showToast('브라우저 권한 제한으로 Ctrl+V를 직접 눌러 붙여넣어 주세요.');
+          showToast('브라우저 권한 제한으로 Ctrl+V를 직접 눌러 붙여 넣어 주세요.');
         }
       });
 
@@ -3122,9 +3127,9 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
             showToast('클립보드에 복사된 이미지가 없습니다.', true);
             return;
           }
-          showToast('이 화면에서 Ctrl+V를 눌러 추가 사진을 붙여넣어 주세요.');
+          showToast('이 화면에서 Ctrl+V를 눌러 추가 사진을 붙여 넣어 주세요.');
         } catch {
-          showToast('브라우저 권한 제한 시 이 화면에서 Ctrl+V로 바로 붙여넣어 주세요.');
+          showToast('브라우저 권한 제한 시 이 화면에서 Ctrl+V로 바로 붙여 넣어 주세요.');
         }
       });
       el.btnApplyMultiCut?.addEventListener('click', () => {
