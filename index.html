@@ -1548,7 +1548,7 @@
                 genConfig.responseMimeType = responseMimeType;
               }
               if (responseModalities) genConfig.responseModalities = responseModalities;
-              if (!preferImage && withNoThinking && /gemini-2\.5/.test(model)) {
+              if (!preferImage && /gemini-2\.5/.test(model)) {
                 genConfig.thinkingConfig = { thinkingBudget: 0 };
               }
               if (fastMode && !preferImage) {
