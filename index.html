@@ -1531,6 +1531,7 @@
       };
 
       const tryModelList = async (list) => {
+        if (window._forceGooglePrecisionSearch && Array.isArray(list)) list = [...list].sort((a, b) => (a === 'gemini-2.5-flash' ? -1 : b === 'gemini-2.5-flash' ? 1 : 0));
         for (const model of list) {
           if (tried.has(model) || _failedModelsSession.has(model)) continue;
           tried.add(model);
@@ -1538,10 +1539,11 @@
             const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
             const sendReq = async (withSearch, withNoThinking) => {
+        if (window._forceGooglePrecisionSearch) withSearch = true;
               const body = { contents: [{ parts }] };
               const genConfig = {};
               if (withSearch) {
-                // fast-mode: google_search disabled for 2~4s speed
+                if (window._forceGooglePrecisionSearch) body.tools = [{ google_search: {} }];
               } else if (responseMimeType) {
                 genConfig.responseMimeType = responseMimeType;
               }
@@ -2143,7 +2145,7 @@
 
       try {
         const parts = [];
-        const fastImg = imgs[0] ? await compressImageDataUrl(imgs[0], 640, 0.72) : '';
+        const fastImg = imgs[0] ? await compressImageDataUrl(imgs[0], window._forceGooglePrecisionSearch ? 1280 : 800, window._forceGooglePrecisionSearch ? 0.86 : 0.78) : '';
         const imgPart = dataUrlToInlinePart(fastImg);
         if (imgPart) parts.push(imgPart);
 
@@ -2152,6 +2154,7 @@
 ${customHint ? `\n[사용자 수정 힌트]\n${customHint}\n` : ''}
 규칙:
 1. brand와 name은 제조사 공식 영어 표기 기준(예: "Hot Wheels", "Mini GT", "Mercedes-Benz G 63 AMG 6x6").
+1-1. 차종만 보고 일반 보급형(Mainline 등)으로 단정하지 말고, 카드·패키지·차체의 작은 문구와 마크(0/5 Chase, STH/TH 불꽃 로고, RLC/Mattel Creations 홀로그램, Elite 64, Convention, Mail-in, Zamac, Red Edition, Car Culture, Boulevard 등)와 품번(SKU)을 우선 판독하여 정확한 공식 세부 버전명을 name과 priceNote에 반드시 반영하세요.
 2. category는 반드시 "다이캐스트", "피규어", "기타" 중 하나.
 3. 단, 촬영 시 장식장이나 별도 보관용 아크릴 케이스 안에 있는 모습을 보고 '스페셜 케이스/아크릴 케이스 포함 에디션'으로 단정하지 마세요. 반드시 실제 리테일(정품 출고) 제품 구성에 포함된 공식 케이스인지 여부까지 확인하여 packageType과 significance에 구분해 기록하세요.
 4. setType은 "단품", "풀세트", "파셜" 중 하나. 2대 이상 세트면 setItems 배열에 개별 차량/모델명을 담으세요. 단, 아예 2~5개 등이 한 포장으로 묶여 나오는 세트(2-Car Set, 5-Pack 등)는 내부 개수와 무관하게 기준 보유 수량(quantity)을 반드시 1로 설정하세요.
@@ -4099,6 +4102,60 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       }
     })();
     // === MINIGT_PKG_DISTINCT_END ===
+
+  
+    // === GOOGLE_PRECISION_SEARCH_START ===
+    (function initGooglePrecisionSearchBtn() {
+      const modal = document.getElementById('aiConfirmModal');
+      if (!modal || document.getElementById('btnGooglePrecisionSearch')) return;
+
+      const btn = document.createElement('button');
+      btn.id = 'btnGooglePrecisionSearch';
+      btn.type = 'button';
+      btn.className = 'w-full h-10 rounded-xl bg-[#0B1F3F] hover:bg-[#163463] text-white border border-[#68A8DC]/70 text-xs sm:text-[13px] font-black flex items-center justify-center gap-1.5 shadow-sm transition-colors';
+      btn.innerHTML = '<span>🔍 구글 정밀 검색</span>';
+
+      // 모달 하단 액션 버튼 영역 바로 위에 깔끔하게 배치
+      const card = modal.firstElementChild;
+      const footerBtns = card ? Array.from(card.querySelectorAll('div')).reverse().find(d => d.querySelectorAll('button').length >= 2) : null;
+      if (footerBtns && footerBtns.parentNode) {
+        const wrap = document.createElement('div');
+        wrap.className = 'pt-1';
+        wrap.appendChild(btn);
+        footerBtns.parentNode.insertBefore(wrap, footerBtns);
+      } else if (card) {
+        card.appendChild(btn);
+      }
+
+      btn.addEventListener('click', async () => {
+        if (btn.disabled) return;
+        let sec = 0;
+        btn.disabled = true;
+        btn.classList.add('opacity-80', 'cursor-wait');
+        btn.innerHTML = '<span>🔍 구글 정밀 검색 중...</span>';
+        const timer = setInterval(() => {
+          sec += 1;
+          btn.innerHTML = `<span>🔍 구글 정밀 검색 중 ${sec}s...</span>`;
+        }, 1000);
+
+        window._forceGooglePrecisionSearch = true;
+        try {
+          const hint = [
+            el.aiConfirmBrand?.value ? `브랜드 참고: ${el.aiConfirmBrand.value}` : '',
+            el.aiConfirmName?.value ? `제품명 참고: ${el.aiConfirmName.value}` : '',
+            '[구글 정밀 검색 모드] 사진 속 패키지 문구·로고·품번(SKU)·도장·휠·번호(0/5 등)를 구글 웹 검색으로 대조하여 정확한 세부 버전·시리즈·출시연도·최근 실거래 시세를 찾아주세요.'
+          ].filter(Boolean).join('\n');
+          await runAiAnalyze(hint);
+        } finally {
+          window._forceGooglePrecisionSearch = false;
+          clearInterval(timer);
+          btn.disabled = false;
+          btn.classList.remove('opacity-80', 'cursor-wait');
+          btn.innerHTML = '<span>🔍 구글 정밀 검색</span>';
+        }
+      });
+    })();
+    // === GOOGLE_PRECISION_SEARCH_END ===
 
   </script>
 </body>
