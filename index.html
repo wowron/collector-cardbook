@@ -227,6 +227,19 @@
     ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #CEC8BA; border-radius: 999px; }
+      /* 라이트박스 기울기 수정 중 이미지 공유/다운로드 팝업 차단 */
+    #lightboxModal img {
+      -webkit-touch-callout: none !important;
+      -webkit-user-select: none !important;
+      user-select: none !important;
+      -webkit-user-drag: none !important;
+    }
+    #lightboxModal.tilt-active {
+      touch-action: manipulation;
+    }
+    #tiltControls {
+      touch-action: none;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -891,7 +904,7 @@
     <div class="relative w-full max-w-4xl flex-1 flex items-center justify-center overflow-hidden">
       <button id="btnLbPrev" type="button" class="absolute left-2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white font-black z-20">‹</button>
       <div id="lightboxImgWrap" class="relative inline-flex items-center justify-center overflow-hidden rounded-xl max-h-[74vh] max-w-full">
-        <img id="lightboxImg" src="" alt="크게 보기" class="max-h-[74vh] max-w-full object-contain rounded-xl transition-transform duration-75" />
+        <img id="lightboxImg" src="" alt="크게 보기" draggable="false" oncontextmenu="return false;" class="max-h-[74vh] max-w-full object-contain rounded-xl transition-transform duration-75" />
         <!-- 가로·세로 3분할 가이드선 (각 1줄 걸프 오렌지, 1줄 걸프 블루) -->
         <div id="tiltGridOverlay" class="hidden absolute inset-0 pointer-events-none z-10">
           <!-- 가로선 2줄 -->
@@ -905,16 +918,16 @@
       <button id="btnLbNext" type="button" class="absolute right-2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white font-black z-20">›</button>
     </div>
     <!-- 기울기 조절 컨트롤 바 -->
-    <div id="tiltControls" class="hidden w-full max-w-md mt-2 p-2.5 rounded-2xl bg-navy/90 border border-white/20 space-y-2 z-20">
-      <div class="flex items-center gap-2 text-white text-xs font-bold">
+    <div id="tiltControls" class="hidden w-full max-w-md mt-auto mb-2 p-3.5 rounded-2xl bg-navy/95 border border-white/20 space-y-4 z-20 shadow-2xl">
+      <div class="flex items-center gap-2.5 text-white text-xs font-bold">
         <span class="shrink-0">각도</span>
-        <input id="tiltSlider" type="range" min="-15" max="15" step="0.1" value="0" class="flex-1 accent-[#F26522]" />
+        <input id="tiltSlider" type="range" min="-15" max="15" step="0.1" value="0" class="flex-1 h-2 accent-[#F26522]" />
         <span id="tiltAngleLabel" class="w-12 text-right font-black text-[#68A8DC]">0.0°</span>
       </div>
-      <div class="grid grid-cols-3 gap-1.5">
-        <button id="btnTiltReset" type="button" class="h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold">0° 초기화</button>
-        <button id="btnTiltCancel" type="button" class="h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold">취소</button>
-        <button id="btnTiltApply" type="button" class="h-8 rounded-lg bg-[#F26522] hover:bg-[#d95619] text-white text-[11px] font-black">회전 적용</button>
+      <div class="grid grid-cols-3 gap-2 pt-1">
+        <button id="btnTiltReset" type="button" class="h-9 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold">0° 초기화</button>
+        <button id="btnTiltCancel" type="button" class="h-9 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold">취소</button>
+        <button id="btnTiltApply" type="button" class="h-9 rounded-lg bg-[#F26522] hover:bg-[#d95619] text-white text-[11px] font-black">회전 적용</button>
       </div>
     </div>
     <p id="lightboxCaption" class="text-xs font-bold text-white/90 mt-2"></p>
@@ -1058,6 +1071,7 @@
       if (!tiltMode) tiltAngle = 0;
       el.tiltGridOverlay?.classList.toggle('hidden', !tiltMode);
       el.tiltControls?.classList.toggle('hidden', !tiltMode);
+      el.lightboxModal?.classList.toggle('tilt-active', tiltMode);
       if (el.btnToggleTiltMode) {
         el.btnToggleTiltMode.textContent = tiltMode ? '가이드 숨김' : '기울기 수정';
       }
@@ -3536,6 +3550,10 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         setTiltMode(false);
         el.lightboxModal.classList.add('hidden');
       });
+      el.lightboxModal?.addEventListener('contextmenu', (e) => {
+        if (tiltMode || e.target?.id === 'lightboxImg') e.preventDefault();
+      });
+      el.lightboxImg?.addEventListener('dragstart', (e) => e.preventDefault());
       el.btnToggleTiltMode?.addEventListener('click', (e) => {
         e.stopPropagation();
         setTiltMode(!tiltMode);
