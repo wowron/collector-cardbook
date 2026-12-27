@@ -85,79 +85,54 @@
     }
     .card-wm {
       position: absolute;
-      top: 75%;
-      left: 75%;
-      transform: translate(-50%, -50%) scale(3) rotate(30deg);
-      width: 48%;
-      height: 42%;
+      inset: 6px;
+      width: calc(100% - 12px);
+      height: calc(100% - 12px);
+      transform: none;
       display: flex;
       align-items: center;
       justify-content: center;
-      opacity: 0.14;
+      opacity: 0.16;
       pointer-events: none;
       user-select: none;
       z-index: 1;
     }
-        .card-wm img, .card-wm-list img {
+    .card-wm img, .card-wm svg {
       width: 100%;
       height: 100%;
       object-fit: contain;
-      filter: drop-shadow(0 2px 6px rgba(20, 33, 61, 0.08));
-    }
-    .card-wm svg {
-      width: 100%;
-      height: 100%;
-      overflow: visible;
     }
     .card-wm-list {
       position: absolute;
-      right: 6%;
+      right: 12px;
       top: 50%;
       transform: translateY(-50%);
-      width: 48%;
+      width: 44%;
       height: 82%;
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      opacity: 0.09;
+      opacity: 0.12;
       pointer-events: none;
       user-select: none;
       z-index: 1;
     }
-        /* 개별 카드 상세 모달용 엠블럼 워터마크 */
-    .card-wm-detail {
-      position: absolute;
-      right: -10px;
-      bottom: -10px;
-      width: 240px;
-      height: 240px;
-      transform: rotate(15deg);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      opacity: 0.10;
-      pointer-events: none;
-      user-select: none;
-      z-index: 0;
-    }
-    .card-wm-detail img, .card-wm-detail svg {
+    .card-wm-list img, .card-wm-list svg {
       width: 100%;
       height: 100%;
       object-fit: contain;
     }
-    /* 방패형(페라리·람보르기니) 엠블럼은 카드 안쪽에서 잘리지 않고 선명하게 보이도록 보정 */
-    .card-wm.wm-crest {
-      top: 68%;
-      left: 72%;
-      width: 58%;
-      height: 52%;
-      transform: translate(-50%, -50%) scale(1.65) rotate(12deg);
-      opacity: 0.24;
-    }
-    .card-wm-list svg {
+    /* 사진 아래 수평 워드마크 (파가니 등 글씨 위주 브랜드 전용) */
+    .card-wordmark-bar {
       width: 100%;
-      height: 100%;
-      overflow: visible;
+      text-align: center;
+      font-weight: 900;
+      font-size: 13px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      opacity: 0.72;
+      padding: 2px 0;
+      border-bottom: 1px dashed rgba(20, 33, 61, 0.15);
     }
     .photo-drop-focused {
       border-color: #F26522 !important;
@@ -1545,47 +1520,99 @@
       return String(str || '').toLowerCase().replace(/['"`\-_\s/]+/g, '');
     }
 
-    // 테마 · 브랜드 대표 색상 및 공식 벡터 로고(Simple Icons CDN) 워터마크 생성
+    // 테마 · 브랜드 대표 색상 및 공식 벡터 로고(Simple Icons CDN) / 수평 워드마크 생성
     function buildWmLogo(slug, colorHex, fallbackText) {
       const url = `https://cdn.simpleicons.org/${slug}/${colorHex.replace('#', '')}`;
       return `<img src="${url}" alt="${escapeHtml(fallbackText)}" loading="lazy" referrerpolicy="no-referrer"
-        onerror="this.outerHTML='<span style=&quot;font-weight:900;font-size:18px;letter-spacing:0.12em;color:${colorHex};text-transform:uppercase;&quot;>${escapeHtml(fallbackText)}</span>'" />`;
+        onerror="this.style.display='none'" />`;
     }
 
     function getCardThemeStyle(item) {
       const txt = `${item.name || ''} ${item.brand || ''}`.toLowerCase();
 
-      // 1) 아이코닉 레이싱 리버리 우선
-      if (txt.includes('gulf')) {
+      // 1) 아이코닉 레이싱 리버리
+      if (txt.includes('gulf') || txt.includes('걸프')) {
         return {
           bg: 'linear-gradient(135deg, #FFFEFA 58%, #DFF0FA 100%)',
           accent: 'linear-gradient(90deg, #68A8DC 0%, #68A8DC 65%, #F26522 65%, #F26522 100%)',
           border: '#68A8DC',
-          color: '#14213D',
-          svg: buildWmLogo('gulf', '#F26522', 'GULF')
+          color: '#F26522',
+          isTextOnly: true,
+          wordmark: 'GULF RACING',
+          svg: ''
         };
       }
-      if (txt.includes('martini')) {
+      if (txt.includes('martini') || txt.includes('마티니')) {
         return {
           bg: 'linear-gradient(135deg, #FFFEFA 60%, #E7EFFB 100%)',
           accent: 'linear-gradient(90deg, #002F6C 0%, #68A8DC 45%, #D91E2A 75%, #002F6C 100%)',
           border: '#002F6C',
           color: '#002F6C',
-          svg: `<span style="font-weight:900;font-size:18px;letter-spacing:0.14em;color:#002F6C;">MARTINI</span>`
-        };
-      }
-      if (txt.includes('marlboro') || txt.includes('senna') || txt.includes('mp4/')) {
-        return {
-          bg: 'linear-gradient(135deg, #FFFEFA 60%, #FCE8E6 100%)',
-          accent: 'linear-gradient(90deg, #E10600 0%, #E10600 72%, #111827 100%)',
-          border: '#E10600',
-          color: '#B91C1C',
-          svg: buildWmLogo('mclaren', '#E10600', 'SENNA')
+          isTextOnly: true,
+          wordmark: 'MARTINI RACING',
+          svg: ''
         };
       }
 
-      // 2) 실차 브랜드 (Simple Icons 공식 벡터 로고 CDN)
-      if (txt.includes('amg') || txt.includes('mercedes') || txt.includes('benz')) {
+      // 2) 글씨 위주 워드마크 브랜드 (사진 아래 수평 배치)
+      if (txt.includes('pagani') || txt.includes('파가니')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #ECEFF4 100%)',
+          accent: 'linear-gradient(90deg, #1E293B 0%, #94A3B8 55%, #1E293B 100%)',
+          border: '#475569',
+          color: '#1E293B',
+          isTextOnly: true,
+          wordmark: 'PAGANI',
+          svg: ''
+        };
+      }
+
+      // 3) 공식 벡터 엠블럼 브랜드 (카드 높이에 맞춰 꽉 차게 중앙 배치)
+      if (txt.includes('ferrari') || txt.includes('페라리')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FDE8E8 100%)',
+          accent: 'linear-gradient(90deg, #DC0000 0%, #DC0000 72%, #FFD100 72%, #FFD100 100%)',
+          border: '#DC0000',
+          color: '#DC0000',
+          isTextOnly: false,
+          wordmark: '',
+          svg: buildWmLogo('ferrari', '#DC0000', 'FERRARI')
+        };
+      }
+      if (txt.includes('lamborghini') || txt.includes('람보르기니')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FEF5DC 100%)',
+          accent: 'linear-gradient(90deg, #111827 0%, #D4AF37 65%, #111827 100%)',
+          border: '#B8962E',
+          color: '#111827',
+          isTextOnly: false,
+          wordmark: '',
+          svg: buildWmLogo('lamborghini', '#111827', 'LAMBORGHINI')
+        };
+      }
+      if (txt.includes('mclaren') || txt.includes('맥라렌') || txt.includes('멕라렌') || txt.includes('senna') || txt.includes('mp4/')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 56%, #FFEDE0 100%)',
+          accent: 'linear-gradient(90deg, #FF8000 0%, #FF8000 72%, #111827 72%, #111827 100%)',
+          border: '#FF8000',
+          color: '#FF8000',
+          isTextOnly: false,
+          wordmark: '',
+          svg: buildWmLogo('mclaren', '#FF8000', 'McLAREN')
+        };
+      }
+      if (txt.includes('porsche') || txt.includes('포르쉐')) {
+        return {
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #F8F0DF 100%)',
+          accent: 'linear-gradient(90deg, #111827 0%, #D5001C 50%, #C99700 100%)',
+          border: '#B8860B',
+          color: '#111827',
+          isTextOnly: false,
+          wordmark: '',
+          svg: buildWmLogo('porsche', '#111827', 'PORSCHE')
+        };
+      }
+      if (txt.includes('amg') || txt.includes('mercedes') || txt.includes('benz') || txt.includes('벤츠')) {
         const isAmg = txt.includes('amg');
         return {
           bg: 'linear-gradient(135deg, #FFFEFA 55%, #E6EBF1 100%)',
@@ -1594,43 +1621,9 @@
             : 'linear-gradient(90deg, #1E293B 0%, #94A3B8 100%)',
           border: isAmg ? '#334155' : '#64748B',
           color: '#1E293B',
+          isTextOnly: false,
+          wordmark: '',
           svg: buildWmLogo('mercedes', '#1E293B', isAmg ? 'AMG' : 'BENZ')
-        };
-      }
-      if (txt.includes('porsche')) {
-        return {
-          bg: 'linear-gradient(135deg, #FFFEFA 58%, #F8F0DF 100%)',
-          accent: 'linear-gradient(90deg, #111827 0%, #D5001C 50%, #C99700 100%)',
-          border: '#B8860B',
-          color: '#B8860B',
-          svg: buildWmLogo('porsche', '#111827', 'PORSCHE')
-        };
-      }
-      if (txt.includes('ferrari')) {
-        return {
-          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FDE8E8 100%)',
-          accent: 'linear-gradient(90deg, #DC0000 0%, #DC0000 72%, #FFD100 72%, #FFD100 100%)',
-          border: '#DC0000',
-          color: '#DC0000',
-          svg: buildWmLogo('ferrari', '#DC0000', 'FERRARI')
-        };
-      }
-      if (txt.includes('mclaren')) {
-        return {
-          bg: 'linear-gradient(135deg, #FFFEFA 56%, #FFEDE0 100%)',
-          accent: 'linear-gradient(90deg, #FF8000 0%, #FF8000 72%, #111827 72%, #111827 100%)',
-          border: '#FF8000',
-          color: '#FF8000',
-          svg: buildWmLogo('mclaren', '#FF8000', 'McLAREN')
-        };
-      }
-      if (txt.includes('lamborghini')) {
-        return {
-          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FEF5DC 100%)',
-          accent: 'linear-gradient(90deg, #111827 0%, #D4AF37 65%, #111827 100%)',
-          border: '#B8962E',
-          color: '#111827',
-          svg: buildWmLogo('lamborghini', '#111827', 'LAMBORGHINI')
         };
       }
       if (txt.includes('bmw')) {
@@ -1639,61 +1632,64 @@
           accent: 'linear-gradient(90deg, #0066B1 0%, #0066B1 55%, #1C69D4 78%, #E22718 78%, #E22718 100%)',
           border: '#0066B1',
           color: '#0066B1',
+          isTextOnly: false,
+          wordmark: '',
           svg: buildWmLogo('bmw', '#0066B1', 'BMW')
         };
       }
-      if (txt.includes('audi')) {
+      if (txt.includes('audi') || txt.includes('아우디')) {
         return {
           bg: 'linear-gradient(135deg, #FFFEFA 58%, #F1F5F9 100%)',
           accent: 'linear-gradient(90deg, #111827 0%, #BB0A30 100%)',
           border: '#111827',
           color: '#111827',
+          isTextOnly: false,
+          wordmark: '',
           svg: buildWmLogo('audi', '#111827', 'AUDI')
         };
       }
-      if (txt.includes('nissan') || txt.includes('gt-r') || txt.includes('skyline')) {
+      if (txt.includes('nissan') || txt.includes('gt-r') || txt.includes('skyline') || txt.includes('닛산')) {
         return {
           bg: 'linear-gradient(135deg, #FFFEFA 58%, #F3F4F6 100%)',
           accent: 'linear-gradient(90deg, #C3002F 0%, #111827 100%)',
           border: '#C3002F',
           color: '#111827',
+          isTextOnly: false,
+          wordmark: '',
           svg: buildWmLogo('nissan', '#111827', 'NISSAN')
         };
       }
-      if (txt.includes('toyota') || txt.includes('supra') || txt.includes('gr ')) {
+      if (txt.includes('toyota') || txt.includes('supra') || txt.includes('토요타')) {
         return {
           bg: 'linear-gradient(135deg, #FFFEFA 58%, #FEE2E2 100%)',
           accent: 'linear-gradient(90deg, #EB0A1E 0%, #111827 100%)',
           border: '#EB0A1E',
           color: '#EB0A1E',
+          isTextOnly: false,
+          wordmark: '',
           svg: buildWmLogo('toyota', '#EB0A1E', 'TOYOTA')
         };
       }
-      if (txt.includes('honda') || txt.includes('nsx') || txt.includes('civic')) {
+      if (txt.includes('honda') || txt.includes('nsx') || txt.includes('civic') || txt.includes('혼다')) {
         return {
           bg: 'linear-gradient(135deg, #FFFEFA 58%, #FEE2E2 100%)',
           accent: 'linear-gradient(90deg, #CC0000 0%, #111827 100%)',
           border: '#CC0000',
           color: '#CC0000',
+          isTextOnly: false,
+          wordmark: '',
           svg: buildWmLogo('honda', '#CC0000', 'HONDA')
         };
       }
-      if (txt.includes('ford') || txt.includes('mustang') || txt.includes('gt40')) {
+      if (txt.includes('ford') || txt.includes('mustang') || txt.includes('gt40') || txt.includes('포드')) {
         return {
           bg: 'linear-gradient(135deg, #FFFEFA 58%, #E0E7FF 100%)',
           accent: 'linear-gradient(90deg, #003478 0%, #68A8DC 100%)',
           border: '#003478',
           color: '#003478',
+          isTextOnly: false,
+          wordmark: '',
           svg: buildWmLogo('ford', '#003478', 'FORD')
-        };
-      }
-      if (txt.includes('hot wheels')) {
-        return {
-          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FFF0E6 100%)',
-          accent: 'linear-gradient(90deg, #E31837 0%, #F26522 60%, #FFD100 100%)',
-          border: '#F26522',
-          color: '#E31837',
-          svg: `<span style="font-weight:900;font-size:17px;letter-spacing:0.08em;color:#E31837;font-style:italic;">HOT WHEELS</span>`
         };
       }
 
@@ -1703,9 +1699,9 @@
         accent: 'linear-gradient(90deg, #14213D 0%, #68A8DC 75%, #F26522 100%)',
         border: '#14213D',
         color: '#14213D',
-        svg: fallbackBrand
-          ? `<span style="font-weight:900;font-size:16px;letter-spacing:0.12em;color:#14213D;">${escapeHtml(fallbackBrand)}</span>`
-          : ''
+        isTextOnly: Boolean(fallbackBrand),
+        wordmark: fallbackBrand,
+        svg: ''
       };
     }
 
@@ -2511,6 +2507,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
                 ${deleteBtnHtml}
               </div>
               ${photoBlock}
+              ${theme.isTextOnly && theme.wordmark ? `<div class="card-wordmark-bar" style="color:${theme.color};">${escapeHtml(theme.wordmark)}</div>` : ''}
               <h3 class="text-sm font-black text-navy leading-snug line-clamp-2">${escapeHtml(item.name || '')}</h3>
             </div>
             <div class="relative z-10 flex items-center justify-between pt-2 border-t border-line/70 text-xs font-extrabold">
