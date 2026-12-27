@@ -1561,7 +1561,7 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(body)
-              }, window._forceGooglePrecisionSearch ? Math.max(timeoutMs, 22000) : timeoutMs);
+              }, window._forceGooglePrecisionSearch ? Math.min(timeoutMs, 11000) : timeoutMs);
               const d = await r.json().catch(() => ({}));
               return { res: r, data: d };
             };
@@ -4182,7 +4182,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
           userHint ? `[사용자 핵심 힌트 - 최우선] ${userHint}` : '',
           userEditedBrand ? `사용자 지정 브랜드: ${curBrand}` : '',
           userEditedName ? `사용자 지정 제품명: ${curName}` : '',
-          '[구글 정밀 검색 모드] 이전 오판독은 무시하고 사진 속 모든 시각 단서를 조합해 Hot Wheels Wiki, HobbyDB, Mattel Creations, eBay Sold를 검색하세요.',
+          '[구글 정밀 검색 모드] 이전 오판독은 무시하고, 핵심 단서로 1~2회만 간결하게 웹 검색해 정확한 공식 한정판명·연도·추정 시세를 빠르게 반환하세요.',
           '필수 체크 단서: 1) 차 옆에 동봉된 인물 피규어(수염/모자/의상 → 예: Magnus Walker 피규어) 2) 펜더·도어·스커트의 미세 로고와 데칼(Urban Outlaw 방패, fifteen52, RWB, LBWK, #277 등) 3) Spectraflame 메탈릭 도장 및 Real Riders 휠(fifteen52 Outlaw 등) 4) 공식 아크릴 디스플레이 케이스(RLC Exclusive 등) 5) 카드/박스 문구 및 품번(SKU). 일반 보급형/메인라인으로 절대 뭉뚱그리지 말고 정확한 공식 한정판명·출시연도·실거래 시세를 반환하세요.'
         ].filter(Boolean).join('\n');
 
@@ -4220,6 +4220,88 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       }
     })();
     // === PRICE_RECHECK_GOOGLE_BTN_END ===
+
+  
+    // === REAL_MARKET_LINKS_START ===
+    (function initRealMarketCheckLinks() {
+      const openMarketSearch = (type, getQuery) => {
+        const q = String(getQuery() || '').trim();
+        if (!q) {
+          if (typeof showToast === 'function') showToast('검색할 브랜드/제품명이 없습니다.', true);
+          return;
+        }
+        const enc = encodeURIComponent(q);
+        let url = '';
+        if (type === 'ebay') {
+          url = `https://www.ebay.com/sch/i.html?_nkw=${enc}&LH_Sold=1&LH_Complete=1&_sop=13`;
+        } else if (type === 'bunjang') {
+          url = `https://m.bunjang.co.kr/search/products?q=${enc}`;
+        } else {
+          url = `https://www.google.com/search?q=${encodeURIComponent(q + ' site:hobbydb.com OR site:hotwheels.fandom.com')}`;
+        }
+        window.open(url, '_blank', 'noopener,noreferrer');
+      };
+
+      const createBar = (id, getQuery) => {
+        if (document.getElementById(id)) return null;
+        const bar = document.createElement('div');
+        bar.id = id;
+        bar.className = 'grid grid-cols-3 gap-1.5 pt-1.5 w-full';
+        const defs = [
+          { type: 'ebay', label: 'eBay 낙찰가 ↗', cls: 'bg-[#F26522]/10 hover:bg-[#F26522]/20 text-[#C84B11] border-[#F26522]/40' },
+          { type: 'bunjang', label: '번개장터 ↗', cls: 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200' },
+          { type: 'db', label: 'HobbyDB·위키 ↗', cls: 'bg-sky-50 hover:bg-sky-100 text-[#0B1F3F] border-sky-200' }
+        ];
+        defs.forEach(d => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `h-8 px-1.5 rounded-lg border text-[11px] font-extrabold transition-colors truncate ${d.cls}`;
+          b.textContent = d.label;
+          b.addEventListener('click', () => openMarketSearch(d.type, getQuery));
+          bar.appendChild(b);
+        });
+        return bar;
+      };
+
+      const getAiQuery = () => {
+        const hint = (document.getElementById('googlePrecisionHintInput')?.value || '').trim();
+        const brand = (el.aiConfirmBrand?.value || '').trim();
+        const name = (el.aiConfirmName?.value || '').trim();
+        return hint ? `${brand} ${hint}`.trim() : `${brand} ${name}`.trim();
+      };
+
+      const getDetailQuery = () => {
+        const it = typeof items !== 'undefined' ? items.find(i => i.id === activeDetailId) : null;
+        const reason = (el.recheckReasonInput?.value || '').trim();
+        const base = it ? `${it.brand || ''} ${it.name || ''}`.trim() : '';
+        return base || reason;
+      };
+
+      // 1) AI 확인 창 시세 설명 아래
+      const aiNote = document.getElementById('aiConfirmPriceNote');
+      if (aiNote && aiNote.parentElement) {
+        const bar = createBar('aiRealMarketLinks', getAiQuery);
+        if (bar) aiNote.parentElement.appendChild(bar);
+      }
+
+      // 2) 시세 재확인 창 구글 정밀 검색 버튼 위
+      const recheckBtn = document.getElementById('btnPriceGoogleSearch') || document.getElementById('btnSubmitRecheck');
+      if (recheckBtn && recheckBtn.parentElement) {
+        const bar = createBar('recheckRealMarketLinks', getDetailQuery);
+        if (bar) recheckBtn.parentElement.insertBefore(bar, recheckBtn);
+      }
+
+      // 3) 카드 상세 창 하단 버튼 위
+      const detailRecheckBtn = document.getElementById('btnDetailRecheckPrice');
+      if (detailRecheckBtn && detailRecheckBtn.parentElement && detailRecheckBtn.parentElement.parentElement) {
+        const bar = createBar('detailRealMarketLinks', getDetailQuery);
+        if (bar) {
+          bar.classList.add('mb-2');
+          detailRecheckBtn.parentElement.parentElement.insertBefore(bar, detailRecheckBtn.parentElement);
+        }
+      }
+    })();
+    // === REAL_MARKET_LINKS_END ===
 
   </script>
 </body>
