@@ -2627,20 +2627,31 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
 
     async function syncAllToSupabase(silent = false) {
       if (!sbClient) return;
-      try {
-        const rows = items.filter(item => item && !String(item.id).startsWith('sample-')).map(item => ({
-          id: String(item.id),
-          data: item,
-          updated_at: new Date().toISOString()
-        }));
-        if (rows.length > 0) {
-          const { error } = await sbClient.from('cardbook_items').upsert(rows);
+      const realItems = items.filter(item => item && !String(item.id).startsWith('sample-'));
+      if (realItems.length === 0) return;
+      let okCount = 0;
+      let failCount = 0;
+      for (const item of realItems) {
+        try {
+          const { error } = await sbClient.from('cardbook_items').upsert({
+            id: String(item.id),
+            data: item,
+            updated_at: new Date().toISOString()
+          });
           if (error) throw error;
+          okCount++;
+        } catch (err) {
+          failCount++;
+          console.warn('Supabase 개별 업로드 실패:', item.id, err?.message || err);
         }
-        if (el.gsAutoStatusBadge) el.gsAutoStatusBadge.classList.remove('hidden');
-        if (!silent) showToast(`☁️ ${items.length}개 카드(사진 포함)가 Supabase에 동기화되었습니다.`);
-      } catch (err) {
-        if (!silent) showToast('Supabase 동기화 실패: ' + (err?.message || ''), true);
+      }
+      if (el.gsAutoStatusBadge) el.gsAutoStatusBadge.classList.remove('hidden');
+      if (!silent) {
+        if (failCount === 0) {
+          showToast(`☁️ ${okCount}개 카드(사진 포함)가 모두 Supabase에 동기화되었습니다.`);
+        } else {
+          showToast(`☁️ ${okCount}개 성공 / ${failCount}개 실패 (사진 용량이 큰 카드가 있을 수 있음)`, true);
+        }
       }
     }
 
