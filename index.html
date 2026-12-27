@@ -2158,7 +2158,7 @@ ${customHint ? `\n[사용자 수정 힌트]\n${customHint}\n` : ''}
 1. brand와 name은 제조사 공식 영어 표기 기준(예: "Hot Wheels", "Mini GT", "Mercedes-Benz G 63 AMG 6x6").
 1-1. 차종만 보고 일반 보급형(Mainline 등)으로 단정하지 말고, 카드·패키지·차체의 작은 문구와 마크(0/5 Chase, STH/TH 불꽃 로고, RLC/Mattel Creations 홀로그램, Elite 64, Convention, Mail-in, Zamac, Red Edition, Car Culture, Boulevard, Team Transport, NFT Garage 등) 및 콜라보·시그니처 리버리(Magnus Walker / Urban Outlaw / #277, RWB, Liberty Walk / LBWK, Kaido House, Gulf, Mooneyes, Advan, Falken, Daniel Arsham 등)와 차체 데칼·레이싱 번호·품번(SKU)을 최우선 판독하여 정확한 공식 한정판/세부 버전명을 name과 priceNote에 반드시 반영하세요.
 2. category는 반드시 "다이캐스트", "피규어", "기타" 중 하나.
-3. 단, 촬영 시 장식장이나 별도 보관용 아크릴 케이스 안에 있는 모습을 보고 '스페셜 케이스/아크릴 케이스 포함 에디션'으로 단정하지 마세요. 반드시 실제 리테일(정품 출고) 제품 구성에 포함된 공식 케이스인지 여부까지 확인하여 packageType과 significance에 구분해 기록하세요.
+3. 단, 단순 장식장 보관 케이스는 스페셜 에디션으로 단정하지 말되, 전용 스크류 베이스·동봉 피규어(예: Magnus Walker 등)·특수 리버리가 함께 있는 공식 RLC/한정판 아크릴 케이스 세트는 반드시 해당 공식 한정판으로 정확히 식별하세요. 반드시 실제 리테일(정품 출고) 제품 구성에 포함된 공식 케이스인지 여부까지 확인하여 packageType과 significance에 구분해 기록하세요.
 4. setType은 "단품", "풀세트", "파셜" 중 하나. 2대 이상 세트면 setItems 배열에 개별 차량/모델명을 담으세요. 단, 아예 2~5개 등이 한 포장으로 묶여 나오는 세트(2-Car Set, 5-Pack 등)는 내부 개수와 무관하게 기준 보유 수량(quantity)을 반드시 1로 설정하세요.
 4. mint는 사진 상태를 보고 "MISB"(미개봉), "MIB"(개봉 민트), "VNM", "Opened", "Loose" 중 하나.
 5. Mini GT인 경우 사진에서 박스인지 블리스터(카드)인지 판독하여 packageType에 "박스" 또는 "블리스터"를 넣고, 해당 패키지 기준 시세 하나만 marketKrw/marketUsd에 넣으세요.
@@ -4141,14 +4141,14 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       const hintInput = document.createElement('input');
       hintInput.id = 'googlePrecisionHintInput';
       hintInput.type = 'text';
-      hintInput.placeholder = '정밀 검색 힌트 (선택: 예) 마그누스 워커, RLC, 품번 HNL96';
+      hintInput.placeholder = '힌트 입력 (선택: 예) 마그누스 워커, RLC, 품번 FPN10';
       hintInput.className = 'w-full h-9 px-3 rounded-xl border border-[#68A8DC]/60 bg-white text-xs font-bold text-[#0B1F3F] placeholder:text-slate-400 focus:outline-none focus:border-[#0B1F3F]';
 
       const btn = document.createElement('button');
       btn.id = 'btnGooglePrecisionSearch';
       btn.type = 'button';
       btn.className = 'w-full h-10 rounded-xl bg-[#0B1F3F] hover:bg-[#163463] text-white border border-[#68A8DC]/70 text-xs sm:text-[13px] font-black flex items-center justify-center gap-1.5 shadow-sm transition-colors';
-      btn.innerHTML = '<span>🔍 구글 정밀 검색 (디테일 판독 + 웹검색)</span>';
+      btn.innerHTML = '<span>🔍 구글 정밀 검색</span>';
 
       wrap.appendChild(hintInput);
       wrap.appendChild(btn);
@@ -4161,88 +4161,40 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         card.appendChild(wrap);
       }
 
-      const dataUrlToInlinePart = (dataUrl) => {
-        const m = String(dataUrl || '').match(/^data:([^;]+);base64,(.+)$/);
-        return m ? { inline_data: { mime_type: m[1], data: m[2] } } : null;
-      };
-
       btn.addEventListener('click', async () => {
         if (btn.disabled) return;
-        const apiKey = typeof getApiKeyOrPrompt === 'function' ? getApiKeyOrPrompt(() => btn.click()) : '';
-        if (!apiKey) return;
-
         let sec = 0;
-        let stageLabel = '1/2 사진 디테일·글씨 판독 중';
         btn.disabled = true;
         btn.classList.add('opacity-80', 'cursor-wait');
-        btn.innerHTML = `<span>🔍 ${stageLabel}...</span>`;
+        btn.innerHTML = '<span>🔍 구글 정밀 검색 중...</span>';
         const timer = setInterval(() => {
           sec += 1;
-          btn.innerHTML = `<span>🔍 ${stageLabel} ${sec}s...</span>`;
+          btn.innerHTML = `<span>🔍 구글 정밀 검색 중 ${sec}s...</span>`;
         }, 1000);
 
+        const userHint = (hintInput.value || '').trim();
+        const curBrand = (el.aiConfirmBrand?.value || '').trim();
+        const curName = (el.aiConfirmName?.value || '').trim();
+        const userEditedBrand = typeof pendingAiData !== 'undefined' && pendingAiData && curBrand && curBrand !== (pendingAiData.brand || '').trim();
+        const userEditedName = typeof pendingAiData !== 'undefined' && pendingAiData && curName && curName !== (pendingAiData.name || '').trim();
+
+        const precisionHint = [
+          userHint ? `[사용자 핵심 힌트 - 최우선] ${userHint}` : '',
+          userEditedBrand ? `사용자 지정 브랜드: ${curBrand}` : '',
+          userEditedName ? `사용자 지정 제품명: ${curName}` : '',
+          '[구글 정밀 검색 모드] 이전 오판독은 무시하고 사진 속 모든 시각 단서를 조합해 Hot Wheels Wiki, HobbyDB, Mattel Creations, eBay Sold를 검색하세요.',
+          '필수 체크 단서: 1) 차 옆에 동봉된 인물 피규어(수염/모자/의상 → 예: Magnus Walker 피규어) 2) 펜더·도어·스커트의 미세 로고와 데칼(Urban Outlaw 방패, fifteen52, RWB, LBWK, #277 등) 3) Spectraflame 메탈릭 도장 및 Real Riders 휠(fifteen52 Outlaw 등) 4) 공식 아크릴 디스플레이 케이스(RLC Exclusive 등) 5) 카드/박스 문구 및 품번(SKU). 일반 보급형/메인라인으로 절대 뭉뚱그리지 말고 정확한 공식 한정판명·출시연도·실거래 시세를 반환하세요.'
+        ].filter(Boolean).join('\n');
+
+        window._forceGooglePrecisionSearch = true;
         try {
-          // [1단계] 고해상도(1600px) · 최대 3장(앞/뒷면 포함)에서 시각 팩트·글씨만 순수 추출 (약 2초)
-          let visualFacts = '';
-          const imgs = typeof getActiveFormImages === 'function' ? getActiveFormImages().slice(0, 3) : [];
-          if (imgs.length > 0 && typeof callGeminiWithFallback === 'function') {
-            const imgParts = [];
-            for (const src of imgs) {
-              const hi = typeof compressImageDataUrl === 'function' ? await compressImageDataUrl(src, 1600, 0.90) : src;
-              const part = dataUrlToInlinePart(hi);
-              if (part) imgParts.push(part);
-            }
-            if (imgParts.length > 0) {
-              window._forceGooglePrecisionSearch = false;
-              const ocrPrompt = [
-                '당신은 다이캐스트/컬렉션 감정사입니다. 추측하거나 일반 모델로 뭉뚱그리지 말고, 사진에서 실제로 보이는 시각적 팩트만 빠짐없이 8줄 이내로 나열하세요.',
-                '1) 카드·박스·받침대에 인쇄된 모든 영어/숫자 텍스트 (시리즈명, 콜라보/디자이너명, 0/5 등 번호, 품번 SKU/Toy#)',
-                '2) 한정판 마크/스티커 여부 (RLC 홀로그램, Mattel Creations, STH/TH 불꽃, Convention, Elite 64, Exclusive, 시리얼 넘버)',
-                '3) 차체 데칼·레이싱 넘버·로고 (예: 277, Urban Outlaw, Magnus Walker, RWB, LBWK, Gulf 등)',
-                '4) 도장 질감(Spectraflame 광택 vs 일반), 휠(Real Riders 고무타이어 여부), 패키지 형태(아크릴 케이스 / 프로텍터 / 프리미엄 카드 / 메인라인 카드 / 블리스터 / 박스)'
-              ].join('\n');
-              try {
-                const { data: ocrData } = await callGeminiWithFallback({
-                  apiKey,
-                  parts: [{ text: ocrPrompt }, ...imgParts],
-                  models: ['gemini-2.5-flash', ...TEXT_MODEL_FALLBACKS],
-                  useSearch: false,
-                  fastMode: true,
-                  timeoutMs: 12000
-                });
-                visualFacts = (extractTextFromGemini(ocrData) || '').trim();
-              } catch (e) {
-                console.warn('1단계 디테일 판독 생략:', e);
-              }
-            }
-          }
-
-          // [2단계] 추출된 팩트 + 사용자 힌트 기반으로 구글 웹 검색 대조 (약 3~4초)
-          stageLabel = '2/2 구글 웹 검색 대조 중';
-          btn.innerHTML = `<span>🔍 ${stageLabel} ${sec}s...</span>`;
-
-          const userHint = (hintInput.value || '').trim();
-          const curBrand = (el.aiConfirmBrand?.value || '').trim();
-          const curName = (el.aiConfirmName?.value || '').trim();
-          const userEditedBrand = typeof pendingAiData !== 'undefined' && pendingAiData && curBrand && curBrand !== (pendingAiData.brand || '').trim();
-          const userEditedName = typeof pendingAiData !== 'undefined' && pendingAiData && curName && curName !== (pendingAiData.name || '').trim();
-
-          const precisionHint = [
-            userHint ? `[사용자 핵심 힌트 - 최우선 반영] ${userHint}` : '',
-            userEditedBrand ? `사용자 지정 브랜드: ${curBrand}` : '',
-            userEditedName ? `사용자 지정 제품명: ${curName}` : '',
-            visualFacts ? `[1단계 사진 정밀 판독 팩트 - 이 단서와 100% 일치하는 버전만 찾을 것]\n${visualFacts}` : '',
-            '[2단계 구글 웹 검색 지시] 위 사진 판독 팩트와 사용자 힌트를 근거로 Hot Wheels Wiki(fandom.com), HobbyDB, Mattel Creations, eBay Sold를 검색하세요. 일반 메인라인/하위 보급형과 절대 혼동하지 말고, 정확한 공식 한정판/에디션 명칭·출시연도·실거래 시세를 반환하세요.'
-          ].filter(Boolean).join('\n\n');
-
-          window._forceGooglePrecisionSearch = true;
           await runAiAnalyze(precisionHint);
         } finally {
           window._forceGooglePrecisionSearch = false;
           clearInterval(timer);
           btn.disabled = false;
           btn.classList.remove('opacity-80', 'cursor-wait');
-          btn.innerHTML = '<span>🔍 구글 정밀 검색 (디테일 판독 + 웹검색)</span>';
+          btn.innerHTML = '<span>🔍 구글 정밀 검색</span>';
         }
       });
     })();
