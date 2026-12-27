@@ -1531,7 +1531,7 @@
       };
 
       const tryModelList = async (list) => {
-        if (window._forceGooglePrecisionSearch && Array.isArray(list)) list = [...list].sort((a, b) => (a === 'gemini-2.5-flash' ? -1 : b === 'gemini-2.5-flash' ? 1 : 0));
+        if (window._forceGooglePrecisionSearch && Array.isArray(list)) list = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
         for (const model of list) {
           if (tried.has(model) || _failedModelsSession.has(model)) continue;
           tried.add(model);
@@ -1548,10 +1548,12 @@
                 genConfig.responseMimeType = responseMimeType;
               }
               if (responseModalities) genConfig.responseModalities = responseModalities;
+              if (!preferImage) {
+                genConfig.thinkingConfig = { thinkingBudget: 0 };
+              }
               if (fastMode && !preferImage) {
                 genConfig.temperature = 0.2;
                 genConfig.maxOutputTokens = 900;
-                genConfig.thinkingConfig = { thinkingBudget: 0 };
               }
               if (Object.keys(genConfig).length > 0) body.generationConfig = genConfig;
 
@@ -1559,7 +1561,7 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(body)
-              }, timeoutMs);
+              }, window._forceGooglePrecisionSearch ? Math.max(timeoutMs, 22000) : timeoutMs);
               const d = await r.json().catch(() => ({}));
               return { res: r, data: d };
             };
@@ -2461,12 +2463,28 @@ JSON 스키마:
       showToast('AI 분석 결과와 보정 이미지가 바로 저장되었습니다.');
     }
 
-    async function runPriceRecheck(...args) {
-      window._forceGooglePrecisionSearch = true;
+    async function runPriceRecheck(useGooglePrecision = false) {
+      window._forceGooglePrecisionSearch = !!useGooglePrecision;
+      const gBtn = document.getElementById('btnPriceGoogleSearch');
+      let sec = 0;
+      const timer = setInterval(() => {
+        sec += 1;
+        if (useGooglePrecision && gBtn) gBtn.innerHTML = `<span>🔍 구글 정밀 검색 중 ${sec}s...</span>`;
+        else if (!useGooglePrecision && el.btnSubmitRecheck) el.btnSubmitRecheck.textContent = `조회 중 ${sec}s...`;
+      }, 1000);
+      if (gBtn) {
+        gBtn.disabled = true;
+        if (useGooglePrecision) gBtn.innerHTML = '<span>🔍 구글 정밀 검색 중...</span>';
+      }
       try {
-        return await _origRunPriceRecheck.apply(this, args);
+        return await _origRunPriceRecheck();
       } finally {
+        clearInterval(timer);
         window._forceGooglePrecisionSearch = false;
+        if (gBtn) {
+          gBtn.disabled = false;
+          gBtn.innerHTML = '<span>🔍 구글 정밀 검색</span>';
+        }
       }
     }
     async function _origRunPriceRecheck() {
@@ -4164,6 +4182,27 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       });
     })();
     // === GOOGLE_PRECISION_SEARCH_END ===
+
+  
+    // === PRICE_RECHECK_GOOGLE_BTN_START ===
+    (function initPriceRecheckGoogleBtn() {
+      const modal = document.getElementById('priceRecheckModal');
+      const submitBtn = document.getElementById('btnSubmitRecheck');
+      if (!modal || !submitBtn || document.getElementById('btnPriceGoogleSearch')) return;
+
+      const gBtn = document.createElement('button');
+      gBtn.id = 'btnPriceGoogleSearch';
+      gBtn.type = 'button';
+      gBtn.className = 'w-full h-10 rounded-xl bg-[#0B1F3F] hover:bg-[#163463] text-white border border-[#68A8DC]/70 text-xs sm:text-[13px] font-black flex items-center justify-center gap-1.5 shadow-sm transition-colors mt-2';
+      gBtn.innerHTML = '<span>🔍 구글 정밀 검색</span>';
+      gBtn.addEventListener('click', () => runPriceRecheck(true));
+
+      const footer = submitBtn.parentElement;
+      if (footer && footer.parentElement) {
+        footer.parentElement.insertBefore(gBtn, footer);
+      }
+    })();
+    // === PRICE_RECHECK_GOOGLE_BTN_END ===
 
   </script>
 </body>
