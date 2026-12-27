@@ -1662,7 +1662,7 @@
     }
 
     // 테마 · 브랜드 대표 색상 및 공식 벡터 로고(Simple Icons CDN) / 수평 워드마크 생성
-    function buildWmLogo(slug, colorHex, fallbackText) {
+    function buildWmLogo(slug, colorHex, fallbackText) { return '';
       const url = `https://cdn.simpleicons.org/${slug}/${colorHex.replace('#', '')}`;
       return `<img src="${url}" alt="${escapeHtml(fallbackText)}" loading="lazy" referrerpolicy="no-referrer"
         onerror="this.style.display='none'" />`;
@@ -1679,7 +1679,7 @@
           border: '#68A8DC',
           color: '#F26522',
           isTextOnly: true,
-          wordmark: 'GULF RACING',
+          wordmark: '',
           svg: ''
         };
       }
@@ -1690,7 +1690,7 @@
           border: '#002F6C',
           color: '#002F6C',
           isTextOnly: true,
-          wordmark: 'MARTINI RACING',
+          wordmark: '',
           svg: ''
         };
       }
@@ -1703,7 +1703,7 @@
           border: '#475569',
           color: '#1E293B',
           isTextOnly: true,
-          wordmark: 'PAGANI',
+          wordmark: '',
           svg: ''
         };
       }
@@ -4007,6 +4007,43 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       scaleBox.addEventListener('pointercancel', endScale);
     })();
     // === TOUCH_CROP_SCALE_END ===
+
+  
+    // === SCROLL_TOP_FIX_START ===
+    (function initModalScrollTop() {
+      const resetTop = (root) => {
+        if (!root) return;
+        const go = () => {
+          root.scrollTop = 0;
+          root.querySelectorAll('[class*="overflow-y-auto"], [class*="overflow-auto"]').forEach(el => {
+            el.scrollTop = 0;
+          });
+        };
+        go();
+        requestAnimationFrame(go);
+        setTimeout(go, 80);
+      };
+      ['aiConfirmModal', 'detailModal', 'formModal'].forEach(id => {
+        const m = document.getElementById(id);
+        if (!m) return;
+        new MutationObserver(() => {
+          if (!m.classList.contains('hidden')) resetTop(m);
+        }).observe(m, { attributes: true, attributeFilter: ['class'] });
+      });
+      if (typeof setButtonAnalyzingState === 'function') {
+        const _orig = setButtonAnalyzingState;
+        setButtonAnalyzingState = function(btnId, active) {
+          _orig(btnId, active);
+          if (!active) {
+            ['aiConfirmModal', 'formModal', 'detailModal'].forEach(id => {
+              const m = document.getElementById(id);
+              if (m && !m.classList.contains('hidden')) resetTop(m);
+            });
+          }
+        };
+      }
+    })();
+    // === SCROLL_TOP_FIX_END ===
 
   </script>
 </body>
