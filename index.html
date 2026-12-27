@@ -917,10 +917,12 @@
 
     <!-- 기울기 보정 컨트롤 바 (버튼 위) -->
     <div id="tiltControls" class="hidden w-full max-w-md mt-2 mb-1 p-3.5 rounded-2xl bg-navy/95 border border-white/20 space-y-4 z-20 shadow-2xl">
-      <div class="flex items-center gap-2.5 text-white text-xs font-bold">
+      <div class="flex items-center gap-2 text-white text-xs font-bold">
         <span class="shrink-0">각도</span>
+        <button id="btnTiltStepDown" type="button" aria-label="각도 내리기" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white font-black text-sm shrink-0 flex items-center justify-center">−</button>
         <input id="tiltSlider" type="range" min="-15" max="15" step="0.1" value="0" class="flex-1 h-2 accent-[#F26522]" />
-        <span id="tiltAngleLabel" class="w-12 text-right font-black text-[#68A8DC]">0.0°</span>
+        <button id="btnTiltStepUp" type="button" aria-label="각도 올리기" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white font-black text-sm shrink-0 flex items-center justify-center">+</button>
+        <span id="tiltAngleLabel" class="w-11 text-right font-black text-[#68A8DC] shrink-0">0.0°</span>
       </div>
       <div class="grid grid-cols-3 gap-2 pt-1">
         <button id="btnTiltRestore" type="button" class="h-9 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold">원본 복구</button>
@@ -3681,6 +3683,20 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         tiltAngle = parseFloat(e.target.value) || 0;
         if (el.tiltAngleLabel) el.tiltAngleLabel.textContent = `${tiltAngle.toFixed(1)}°`;
         if (el.lightboxImg) el.lightboxImg.style.transform = `rotate(${tiltAngle}deg)`;
+      });
+      const updateTiltAngle = (nextVal) => {
+        tiltAngle = Math.max(-15, Math.min(15, Math.round(nextVal * 10) / 10));
+        if (el.tiltSlider) el.tiltSlider.value = String(tiltAngle);
+        if (el.tiltAngleLabel) el.tiltAngleLabel.textContent = `${tiltAngle.toFixed(1)}°`;
+        if (el.lightboxImg) el.lightboxImg.style.transform = `rotate(${tiltAngle}deg)`;
+      };
+      el.btnTiltStepDown?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        updateTiltAngle(tiltAngle - 0.1);
+      });
+      el.btnTiltStepUp?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        updateTiltAngle(tiltAngle + 0.1);
       });
       el.btnTiltRestore?.addEventListener('click', (e) => {
         e.stopPropagation();
