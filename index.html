@@ -1509,6 +1509,7 @@
       fastMode = false,
       timeoutMs = 15000
     }) {
+      if (window._forceGooglePrecisionSearch) useSearch = true;
       const storageKey = preferImage ? WORKING_IMG_MODEL_STORAGE : WORKING_MODEL_STORAGE;
       const savedModel = localStorage.getItem(storageKey) || '';
       const baseList = Array.from(new Set([
@@ -1531,7 +1532,7 @@
       };
 
       const tryModelList = async (list) => {
-        if (window._forceGooglePrecisionSearch && Array.isArray(list)) list = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+        if (window._forceGooglePrecisionSearch && Array.isArray(list)) list = [...list].sort((a, b) => (a === 'gemini-2.5-flash' ? -1 : b === 'gemini-2.5-flash' ? 1 : 0));
         for (const model of list) {
           if (tried.has(model) || _failedModelsSession.has(model)) continue;
           tried.add(model);
@@ -1539,7 +1540,6 @@
             const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
             const sendReq = async (withSearch, withNoThinking) => {
-        if (window._forceGooglePrecisionSearch) withSearch = true;
               const body = { contents: [{ parts }] };
               const genConfig = {};
               if (withSearch) {
@@ -1548,7 +1548,7 @@
                 genConfig.responseMimeType = responseMimeType;
               }
               if (responseModalities) genConfig.responseModalities = responseModalities;
-              if (!preferImage) {
+              if (!preferImage && withNoThinking && /gemini-2\.5/.test(model)) {
                 genConfig.thinkingConfig = { thinkingBudget: 0 };
               }
               if (fastMode && !preferImage) {
