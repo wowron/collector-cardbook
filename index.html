@@ -98,6 +98,12 @@
       user-select: none;
       z-index: 1;
     }
+        .card-wm img, .card-wm-list img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 6px rgba(20, 33, 61, 0.08));
+    }
     .card-wm svg {
       width: 100%;
       height: 100%;
@@ -1508,7 +1514,13 @@
       return String(str || '').toLowerCase().replace(/['"`\-_\s/]+/g, '');
     }
 
-    // 테마 · 브랜드 대표 색상 및 아웃라인 SVG 로고 생성
+    // 테마 · 브랜드 대표 색상 및 공식 벡터 로고(Simple Icons CDN) 워터마크 생성
+    function buildWmLogo(slug, colorHex, fallbackText) {
+      const url = `https://cdn.simpleicons.org/${slug}/${colorHex.replace('#', '')}`;
+      return `<img src="${url}" alt="${escapeHtml(fallbackText)}" loading="lazy" referrerpolicy="no-referrer"
+        onerror="this.outerHTML='<span style=&quot;font-weight:900;font-size:18px;letter-spacing:0.12em;color:${colorHex};text-transform:uppercase;&quot;>${escapeHtml(fallbackText)}</span>'" />`;
+    }
+
     function getCardThemeStyle(item) {
       const txt = `${item.name || ''} ${item.brand || ''}`.toLowerCase();
 
@@ -1519,11 +1531,7 @@
           accent: 'linear-gradient(90deg, #68A8DC 0%, #68A8DC 65%, #F26522 65%, #F26522 100%)',
           border: '#68A8DC',
           color: '#14213D',
-          svg: `<svg viewBox="0 0 100 72" fill="none">
-            <circle cx="54" cy="36" r="28" stroke="#F26522" stroke-width="2.6" fill="#68A8DC" fill-opacity="0.16"/>
-            <path d="M27 36 H81" stroke="#14213D" stroke-width="2.2"/>
-            <text x="54" y="42" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="16" stroke="#14213D" stroke-width="1.2" fill="#F26522" fill-opacity="0.5">GULF</text>
-          </svg>`
+          svg: buildWmLogo('gulf', '#F26522', 'GULF')
         };
       }
       if (txt.includes('martini')) {
@@ -1532,11 +1540,7 @@
           accent: 'linear-gradient(90deg, #002F6C 0%, #68A8DC 45%, #D91E2A 75%, #002F6C 100%)',
           border: '#002F6C',
           color: '#002F6C',
-          svg: `<svg viewBox="0 0 100 72" fill="none">
-            <circle cx="52" cy="36" r="25" stroke="#D91E2A" stroke-width="2.4" fill="#002F6C" fill-opacity="0.1"/>
-            <rect x="18" y="27" width="68" height="18" rx="3" stroke="#002F6C" stroke-width="2.2" fill="#FFFEFA" fill-opacity="0.85"/>
-            <text x="52" y="40" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="12" fill="#002F6C">MARTINI</text>
-          </svg>`
+          svg: `<span style="font-weight:900;font-size:18px;letter-spacing:0.14em;color:#002F6C;">MARTINI</span>`
         };
       }
       if (txt.includes('marlboro') || txt.includes('senna') || txt.includes('mp4/')) {
@@ -1545,14 +1549,11 @@
           accent: 'linear-gradient(90deg, #E10600 0%, #E10600 72%, #111827 100%)',
           border: '#E10600',
           color: '#B91C1C',
-          svg: `<svg viewBox="0 0 100 72" fill="none">
-            <path d="M16 56 L52 14 L88 56 Z" stroke="#E10600" stroke-width="2.8" fill="#E10600" fill-opacity="0.14"/>
-            <path d="M32 56 L52 32 L72 56" stroke="#111827" stroke-width="2.2"/>
-          </svg>`
+          svg: buildWmLogo('mclaren', '#E10600', 'SENNA')
         };
       }
 
-      // 2) 실차 브랜드 (완구 제조사보다 우선 적용)
+      // 2) 실차 브랜드 (Simple Icons 공식 벡터 로고 CDN)
       if (txt.includes('amg') || txt.includes('mercedes') || txt.includes('benz')) {
         const isAmg = txt.includes('amg');
         return {
@@ -1562,15 +1563,7 @@
             : 'linear-gradient(90deg, #1E293B 0%, #94A3B8 100%)',
           border: isAmg ? '#334155' : '#64748B',
           color: '#1E293B',
-          svg: `<svg viewBox="0 0 112 72" fill="none">
-            ${isAmg ? `
-              <path d="M8 54 L20 22 M16 54 L28 22 M24 54 L36 22" stroke="#C8102E" stroke-width="2.8" stroke-linecap="round"/>
-              <text x="20" y="66" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="11" fill="#111827" letter-spacing="0.5">AMG</text>
-            ` : ''}
-            <circle cx="${isAmg ? 74 : 62}" cy="36" r="26" stroke="#1E293B" stroke-width="2.6" fill="#94A3B8" fill-opacity="0.18"/>
-            <circle cx="${isAmg ? 74 : 62}" cy="36" r="22.5" stroke="#475569" stroke-width="1"/>
-            <path d="M${isAmg ? 74 : 62} 12 L${isAmg ? 78 : 66} 32.5 L${isAmg ? 95 : 83} 48 L${isAmg ? 74 : 62} 40.5 L${isAmg ? 53 : 41} 48 L${isAmg ? 70 : 58} 32.5 Z" stroke="#1E293B" stroke-width="2" stroke-linejoin="round" fill="#1E293B" fill-opacity="0.16"/>
-          </svg>`
+          svg: buildWmLogo('mercedes', '#1E293B', isAmg ? 'AMG' : 'BENZ')
         };
       }
       if (txt.includes('porsche')) {
@@ -1579,11 +1572,7 @@
           accent: 'linear-gradient(90deg, #111827 0%, #D5001C 50%, #C99700 100%)',
           border: '#B8860B',
           color: '#B8860B',
-          svg: `<svg viewBox="0 0 100 72" fill="none">
-            <path d="M32 10 H76 V38 C76 52 54 64 54 64 C54 64 32 52 32 38 Z" stroke="#B8860B" stroke-width="2.6" fill="#D5001C" fill-opacity="0.1"/>
-            <path d="M32 28 H76 M54 10 V64" stroke="#111827" stroke-width="1.6"/>
-            <rect x="44" y="25" width="20" height="18" rx="2" stroke="#B8860B" stroke-width="1.8" fill="#FFFEFA" fill-opacity="0.8"/>
-          </svg>`
+          svg: buildWmLogo('porsche', '#111827', 'PORSCHE')
         };
       }
       if (txt.includes('ferrari')) {
@@ -1592,12 +1581,7 @@
           accent: 'linear-gradient(90deg, #DC0000 0%, #DC0000 72%, #FFD100 72%, #FFD100 100%)',
           border: '#DC0000',
           color: '#DC0000',
-          svg: `<svg viewBox="0 0 100 72" fill="none">
-            <path d="M34 10 H74 V38 C74 52 54 64 54 64 C54 64 34 52 34 38 Z" stroke="#DC0000" stroke-width="2.8" fill="#FFD100" fill-opacity="0.22"/>
-            <path d="M36 16 H72" stroke="#008C45" stroke-width="2.2"/>
-            <path d="M36 20 H72" stroke="#DC0000" stroke-width="2.2"/>
-            <text x="54" y="45" text-anchor="middle" font-family="serif" font-weight="900" font-size="18" fill="#111827">SF</text>
-          </svg>`
+          svg: buildWmLogo('ferrari', '#DC0000', 'FERRARI')
         };
       }
       if (txt.includes('mclaren')) {
@@ -1606,10 +1590,7 @@
           accent: 'linear-gradient(90deg, #FF8000 0%, #FF8000 72%, #111827 72%, #111827 100%)',
           border: '#FF8000',
           color: '#FF8000',
-          svg: `<svg viewBox="0 0 100 72" fill="none">
-            <path d="M18 46 C34 24 62 18 86 24 C66 30 48 40 36 52 Z" stroke="#FF8000" stroke-width="2.6" fill="#FF8000" fill-opacity="0.2"/>
-            <text x="52" y="64" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="11" fill="#111827" letter-spacing="1">McLAREN</text>
-          </svg>`
+          svg: buildWmLogo('mclaren', '#FF8000', 'McLAREN')
         };
       }
       if (txt.includes('lamborghini')) {
@@ -1618,10 +1599,7 @@
           accent: 'linear-gradient(90deg, #111827 0%, #D4AF37 65%, #111827 100%)',
           border: '#B8962E',
           color: '#111827',
-          svg: `<svg viewBox="0 0 100 72" fill="none">
-            <path d="M32 10 H72 V38 C72 52 52 64 52 64 C52 64 32 52 32 38 Z" stroke="#B8962E" stroke-width="2.6" fill="#111827" fill-opacity="0.12"/>
-            <text x="52" y="42" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="11" fill="#B8962E">LAMBO</text>
-          </svg>`
+          svg: buildWmLogo('lamborghini', '#111827', 'LAMBORGHINI')
         };
       }
       if (txt.includes('bmw')) {
@@ -1630,249 +1608,52 @@
           accent: 'linear-gradient(90deg, #0066B1 0%, #0066B1 55%, #1C69D4 78%, #E22718 78%, #E22718 100%)',
           border: '#0066B1',
           color: '#0066B1',
-          svg: `<svg viewBox="0 0 100 72" fill="none">
-            <circle cx="52" cy="36" r="24" stroke="#111827" stroke-width="2.6"/>
-            <circle cx="52" cy="36" r="16" stroke="#0066B1" stroke-width="1.8"/>
-            <path d="M52 20 V52 M36 36 H68" stroke="#0066B1" stroke-width="1.8"/>
-          </svg>`
+          svg: buildWmLogo('bmw', '#0066B1', 'BMW')
         };
       }
-      if (txt.includes('pagani') || txt.includes('zonda') || txt.includes('huayra') || txt.includes('utopia')) {
+      if (txt.includes('audi')) {
         return {
-          bg: 'linear-gradient(135deg, #FFFEFA 56%, #E8EEF5 100%)',
-          accent: 'linear-gradient(90deg, #0F172A 0%, #3B82F6 52%, #94A3B8 100%)',
-          border: '#1E3A5F',
-          color: '#1E3A5F',
-          svg: `<svg viewBox="0 0 112 72" fill="none">
-            <ellipse cx="56" cy="36" rx="44" ry="20" stroke="#1E3A5F" stroke-width="2.6" fill="#94A3B8" fill-opacity="0.16"/>
-            <ellipse cx="56" cy="36" rx="39" ry="15" stroke="#3B82F6" stroke-width="1.4"/>
-            <text x="56" y="41" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="13" fill="#0F172A" letter-spacing="2.2">PAGANI</text>
-          </svg>`
-        };
-      }
-      if (txt.includes('bugatti') || txt.includes('chiron') || txt.includes('veyron') || txt.includes('bolide') || txt.includes('tourbillon')) {
-        return {
-          bg: 'linear-gradient(135deg, #FFFEFA 56%, #E5EFFB 100%)',
-          accent: 'linear-gradient(90deg, #0055A4 0%, #0055A4 68%, #BE0030 68%, #BE0030 100%)',
-          border: '#0055A4',
-          color: '#BE0030',
-          svg: `<svg viewBox="0 0 112 72" fill="none">
-            <ellipse cx="56" cy="36" rx="42" ry="22" stroke="#BE0030" stroke-width="2.6" fill="#BE0030" fill-opacity="0.14"/>
-            <ellipse cx="56" cy="36" rx="36" ry="17" stroke="#0055A4" stroke-width="1.4" stroke-dasharray="3 2"/>
-            <text x="56" y="33" text-anchor="middle" font-family="serif" font-weight="900" font-size="11" fill="#111827">EB</text>
-            <text x="56" y="46" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="11" fill="#BE0030" letter-spacing="1.4">BUGATTI</text>
-          </svg>`
-        };
-      }
-      if (txt.includes('koenigsegg') || txt.includes('jesko') || txt.includes('agera') || txt.includes('regera') || txt.includes('gemera')) {
-        return {
-          bg: 'linear-gradient(135deg, #FFFEFA 56%, #F6EFE2 100%)',
-          accent: 'linear-gradient(90deg, #111827 0%, #C59B27 55%, #B91C1C 100%)',
-          border: '#B8860B',
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #F1F5F9 100%)',
+          accent: 'linear-gradient(90deg, #111827 0%, #BB0A30 100%)',
+          border: '#111827',
           color: '#111827',
-          svg: `<svg viewBox="0 0 100 72" fill="none">
-            <path d="M28 10 H72 V38 C72 53 50 64 50 64 C50 64 28 53 28 38 Z" stroke="#B8860B" stroke-width="2.6" fill="#111827" fill-opacity="0.1"/>
-            <path d="M36 22 L50 14 L64 22 L50 38 Z" stroke="#B91C1C" stroke-width="2" fill="#C59B27" fill-opacity="0.22"/>
-            <text x="50" y="53" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="8.5" fill="#111827" letter-spacing="0.6">KOENIGSEGG</text>
-          </svg>`
+          svg: buildWmLogo('audi', '#111827', 'AUDI')
         };
       }
-      if (txt.includes('aston martin') || txt.includes('valkyrie') || txt.includes('vantage') || txt.includes('dbr9')) {
+      if (txt.includes('nissan') || txt.includes('gt-r') || txt.includes('skyline')) {
         return {
-          bg: 'linear-gradient(135deg, #FFFEFA 56%, #E3F0EB 100%)',
-          accent: 'linear-gradient(90deg, #004225 0%, #006F62 72%, #CBD5E1 100%)',
-          border: '#00594C',
-          color: '#004225',
-          svg: `<svg viewBox="0 0 116 72" fill="none">
-            <path d="M10 28 H106 L94 42 H22 Z" stroke="#00594C" stroke-width="2.4" fill="#006F62" fill-opacity="0.14"/>
-            <path d="M16 33 H100 M24 38 H92" stroke="#00594C" stroke-width="1.2"/>
-            <rect x="34" y="25" width="48" height="14" rx="2" stroke="#004225" stroke-width="1.8" fill="#FFFEFA"/>
-            <text x="58" y="35" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="8.5" fill="#004225" letter-spacing="0.8">ASTON</text>
-          </svg>`
-        };
-      }
-      if (txt.includes('maserati') || txt.includes('mc20') || txt.includes('mc12')) {
-        return {
-          bg: 'linear-gradient(135deg, #FFFEFA 58%, #E6ECF5 100%)',
-          accent: 'linear-gradient(90deg, #0C2340 0%, #0C2340 72%, #C8102E 72%, #C8102E 100%)',
-          border: '#0C2340',
-          color: '#0C2340',
-          svg: `<svg viewBox="0 0 100 72" fill="none">
-            <path d="M50 12 V58 M34 18 V32 C34 40 42 44 50 44 C58 44 66 40 66 32 V18" stroke="#0C2340" stroke-width="2.8" stroke-linecap="round"/>
-            <path d="M46 16 L50 10 L54 16 M30 22 L34 16 L38 22 M62 22 L66 16 L70 22" stroke="#C8102E" stroke-width="2" stroke-linejoin="round"/>
-            <path d="M38 58 H62" stroke="#0C2340" stroke-width="2.6" stroke-linecap="round"/>
-          </svg>`
-        };
-      }
-      if (txt.includes('bentley')) {
-        return {
-          bg: 'linear-gradient(135deg, #FFFEFA 58%, #E6EFEA 100%)',
-          accent: 'linear-gradient(90deg, #143D29 0%, #334155 70%, #94A3B8 100%)',
-          border: '#143D29',
-          color: '#143D29',
-          svg: `<svg viewBox="0 0 116 72" fill="none">
-            <path d="M12 28 L42 32 L38 44 L18 38 Z M104 28 L74 32 L78 44 L98 38 Z" stroke="#143D29" stroke-width="2.2" fill="#143D29" fill-opacity="0.12"/>
-            <circle cx="58" cy="36" r="14" stroke="#143D29" stroke-width="2.6" fill="#FFFEFA"/>
-            <text x="58" y="42" text-anchor="middle" font-family="serif" font-weight="900" font-size="18" fill="#143D29">B</text>
-          </svg>`
-        };
-      }
-      if (txt.includes('rolls-royce') || txt.includes('rolls royce')) {
-        return {
-          bg: 'linear-gradient(135deg, #FFFEFA 58%, #EFEBF6 100%)',
-          accent: 'linear-gradient(90deg, #2E1A47 0%, #64748B 100%)',
-          border: '#2E1A47',
-          color: '#2E1A47',
-          svg: `<svg viewBox="0 0 100 72" fill="none">
-            <rect x="28" y="10" width="44" height="52" rx="4" stroke="#2E1A47" stroke-width="2.6" fill="#2E1A47" fill-opacity="0.1"/>
-            <path d="M28 20 H72 M28 52 H72" stroke="#2E1A47" stroke-width="1.6"/>
-            <text x="50" y="43" text-anchor="middle" font-family="serif" font-weight="900" font-size="22" fill="#2E1A47">RR</text>
-          </svg>`
-        };
-      }
-      if (txt.includes('lotus') || txt.includes('emira') || txt.includes('evija')) {
-        return {
-          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FBF5D6 100%)',
-          accent: 'linear-gradient(90deg, #004225 0%, #004225 62%, #FACC15 62%, #FACC15 100%)',
-          border: '#004225',
-          color: '#004225',
-          svg: `<svg viewBox="0 0 100 72" fill="none">
-            <circle cx="50" cy="36" r="24" stroke="#004225" stroke-width="2.6" fill="#FACC15" fill-opacity="0.22"/>
-            <path d="M30 44 L50 16 L70 44 Z" stroke="#004225" stroke-width="2.2" fill="#004225" fill-opacity="0.14"/>
-            <text x="50" y="54" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="9.5" fill="#004225" letter-spacing="1">LOTUS</text>
-          </svg>`
-        };
-      }
-      if (txt.includes('alfa romeo') || txt.includes('giulia') || txt.includes('stradale')) {
-        return {
-          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FCE8EA 100%)',
-          accent: 'linear-gradient(90deg, #981E32 0%, #981E32 68%, #008C45 68%, #008C45 100%)',
-          border: '#981E32',
-          color: '#981E32',
-          svg: `<svg viewBox="0 0 100 72" fill="none">
-            <circle cx="50" cy="36" r="24" stroke="#981E32" stroke-width="2.6" fill="#981E32" fill-opacity="0.12"/>
-            <path d="M50 16 V56 M34 36 H50" stroke="#981E32" stroke-width="2.2"/>
-            <path d="M54 22 C62 24 62 32 56 36 C62 40 62 48 54 50" stroke="#008C45" stroke-width="2.4" stroke-linecap="round"/>
-          </svg>`
-        };
-      }
-      if (txt.includes('audi') || txt.includes('quattro') || /\br8\b/.test(txt)) {
-        return {
-          bg: 'linear-gradient(135deg, #FFFEFA 58%, #ECEFF3 100%)',
-          accent: 'linear-gradient(90deg, #111827 0%, #111827 72%, #BB0A30 72%, #BB0A30 100%)',
-          border: '#1E293B',
-          color: '#111827',
-          svg: `<svg viewBox="0 0 116 72" fill="none">
-            <circle cx="28" cy="36" r="14" stroke="#111827" stroke-width="2.6"/>
-            <circle cx="48" cy="36" r="14" stroke="#111827" stroke-width="2.6"/>
-            <circle cx="68" cy="36" r="14" stroke="#111827" stroke-width="2.6"/>
-            <circle cx="88" cy="36" r="14" stroke="#BB0A30" stroke-width="2.6"/>
-          </svg>`
-        };
-      }
-      if (txt.includes('nissan') || txt.includes('gt-r') || txt.includes('gtr') || txt.includes('skyline') || txt.includes('nismo')) {
-        return {
-          bg: 'linear-gradient(135deg, #FFFEFA 58%, #F6E9EC 100%)',
-          accent: 'linear-gradient(90deg, #1E293B 0%, #64748B 62%, #C3002F 62%, #C3002F 100%)',
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #F3F4F6 100%)',
+          accent: 'linear-gradient(90deg, #C3002F 0%, #111827 100%)',
           border: '#C3002F',
-          color: '#C3002F',
-          svg: `<svg viewBox="0 0 104 72" fill="none">
-            <rect x="18" y="16" width="68" height="40" rx="6" stroke="#1E293B" stroke-width="2.6" fill="#C3002F" fill-opacity="0.1"/>
-            <text x="52" y="42" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="18" fill="#C3002F" letter-spacing="1.2">GT-R</text>
-          </svg>`
+          color: '#111827',
+          svg: buildWmLogo('nissan', '#111827', 'NISSAN')
         };
       }
-      if (txt.includes('toyota') || txt.includes('supra') || txt.includes('lexus') || txt.includes('lfa') || txt.includes('gazoo')) {
+      if (txt.includes('toyota') || txt.includes('supra') || txt.includes('gr ')) {
         return {
-          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FCEAEA 100%)',
-          accent: 'linear-gradient(90deg, #EB0A1E 0%, #EB0A1E 68%, #111827 68%, #111827 100%)',
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FEE2E2 100%)',
+          accent: 'linear-gradient(90deg, #EB0A1E 0%, #111827 100%)',
           border: '#EB0A1E',
           color: '#EB0A1E',
-          svg: `<svg viewBox="0 0 108 72" fill="none">
-            <ellipse cx="54" cy="36" rx="34" ry="21" stroke="#EB0A1E" stroke-width="2.6" fill="#EB0A1E" fill-opacity="0.1"/>
-            <ellipse cx="54" cy="36" rx="11" ry="20" stroke="#111827" stroke-width="2"/>
-            <ellipse cx="54" cy="27" rx="22" ry="8" stroke="#111827" stroke-width="2"/>
-          </svg>`
+          svg: buildWmLogo('toyota', '#EB0A1E', 'TOYOTA')
         };
       }
-      if (txt.includes('honda') || txt.includes('acura') || txt.includes('nsx') || txt.includes('s2000') || txt.includes('type r')) {
+      if (txt.includes('honda') || txt.includes('nsx') || txt.includes('civic')) {
         return {
-          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FCE8E8 100%)',
-          accent: 'linear-gradient(90deg, #CC0000 0%, #CC0000 72%, #111827 100%)',
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FEE2E2 100%)',
+          accent: 'linear-gradient(90deg, #CC0000 0%, #111827 100%)',
           border: '#CC0000',
           color: '#CC0000',
-          svg: `<svg viewBox="0 0 100 72" fill="none">
-            <rect x="22" y="14" width="56" height="44" rx="10" stroke="#CC0000" stroke-width="2.6" fill="#CC0000" fill-opacity="0.12"/>
-            <path d="M36 22 L39 50 M64 22 L61 50 M38 38 H62" stroke="#CC0000" stroke-width="3.2" stroke-linecap="round"/>
-          </svg>`
+          svg: buildWmLogo('honda', '#CC0000', 'HONDA')
         };
       }
-      if (txt.includes('mazda') || txt.includes('rx-7') || txt.includes('rx7') || txt.includes('787b')) {
+      if (txt.includes('ford') || txt.includes('mustang') || txt.includes('gt40')) {
         return {
-          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FBE7EA 100%)',
-          accent: 'linear-gradient(90deg, #910A2D 0%, #910A2D 70%, #334155 100%)',
-          border: '#910A2D',
-          color: '#910A2D',
-          svg: `<svg viewBox="0 0 100 72" fill="none">
-            <path d="M50 12 C68 20 76 38 70 54 C54 62 46 62 30 54 C24 38 32 20 50 12 Z" stroke="#910A2D" stroke-width="2.6" fill="#910A2D" fill-opacity="0.12"/>
-            <circle cx="50" cy="39" r="10" stroke="#334155" stroke-width="2"/>
-          </svg>`
-        };
-      }
-      if (txt.includes('subaru') || txt.includes('impreza') || txt.includes('wrx') || txt.includes('sti')) {
-        return {
-          bg: 'linear-gradient(135deg, #FFFEFA 58%, #E4EEFB 100%)',
-          accent: 'linear-gradient(90deg, #003399 0%, #003399 70%, #EAB308 70%, #EAB308 100%)',
-          border: '#003399',
-          color: '#003399',
-          svg: `<svg viewBox="0 0 112 72" fill="none">
-            <ellipse cx="56" cy="36" rx="40" ry="22" stroke="#003399" stroke-width="2.6" fill="#003399" fill-opacity="0.14"/>
-            <path d="M36 28 L39 36 L47 36 L40 40 L36 48 L32 40 L25 36 L33 36 Z" fill="#EAB308"/>
-            <circle cx="58" cy="28" r="3" fill="#EAB308"/><circle cx="70" cy="31" r="2.5" fill="#EAB308"/>
-            <circle cx="62" cy="40" r="2.5" fill="#EAB308"/><circle cx="74" cy="42" r="2.5" fill="#EAB308"/>
-          </svg>`
-        };
-      }
-      if (txt.includes('ford') || txt.includes('gt40') || txt.includes('mustang') || txt.includes('shelby')) {
-        return {
-          bg: 'linear-gradient(135deg, #FFFEFA 58%, #E5EFFA 100%)',
-          accent: 'linear-gradient(90deg, #003478 0%, #003478 72%, #CBD5E1 100%)',
+          bg: 'linear-gradient(135deg, #FFFEFA 58%, #E0E7FF 100%)',
+          accent: 'linear-gradient(90deg, #003478 0%, #68A8DC 100%)',
           border: '#003478',
           color: '#003478',
-          svg: `<svg viewBox="0 0 112 72" fill="none">
-            <ellipse cx="56" cy="36" rx="40" ry="20" stroke="#003478" stroke-width="2.8" fill="#003478" fill-opacity="0.14"/>
-            <text x="56" y="42" text-anchor="middle" font-family="serif" font-style="italic" font-weight="900" font-size="18" fill="#003478">Ford</text>
-          </svg>`
-        };
-      }
-      if (txt.includes('chevrolet') || txt.includes('corvette') || txt.includes('camaro') || txt.includes('dodge') || txt.includes('viper') || txt.includes('challenger')) {
-        const isDodge = txt.includes('dodge') || txt.includes('viper') || txt.includes('challenger');
-        return {
-          bg: 'linear-gradient(135deg, #FFFEFA 58%, #FCE9E9 100%)',
-          accent: isDodge
-            ? 'linear-gradient(90deg, #111827 0%, #111827 62%, #BA0C2F 62%, #BA0C2F 100%)'
-            : 'linear-gradient(90deg, #D4AF37 0%, #111827 65%, #CC0000 100%)',
-          border: isDodge ? '#BA0C2F' : '#B8860B',
-          color: isDodge ? '#BA0C2F' : '#111827',
-          svg: isDodge
-            ? `<svg viewBox="0 0 100 72" fill="none">
-                <path d="M26 56 L44 16 H56 L38 56 Z M48 56 L66 16 H78 L60 56 Z" stroke="#BA0C2F" stroke-width="2.4" fill="#BA0C2F" fill-opacity="0.22"/>
-              </svg>`
-            : `<svg viewBox="0 0 112 72" fill="none">
-                <path d="M16 30 H42 V22 H70 V30 H96 L88 42 H70 V50 H42 V42 H24 Z" stroke="#B8860B" stroke-width="2.6" fill="#D4AF37" fill-opacity="0.2"/>
-              </svg>`
-        };
-      }
-      if (txt.includes('jaguar')) {
-        return {
-          bg: 'linear-gradient(135deg, #FFFEFA 58%, #E4F0EA 100%)',
-          accent: 'linear-gradient(90deg, #004225 0%, #1E293B 100%)',
-          border: '#004225',
-          color: '#004225',
-          svg: `<svg viewBox="0 0 112 72" fill="none">
-            <ellipse cx="56" cy="36" rx="40" ry="20" stroke="#004225" stroke-width="2.6" fill="#004225" fill-opacity="0.12"/>
-            <text x="56" y="41" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="13" fill="#004225" letter-spacing="1.8">JAGUAR</text>
-          </svg>`
+          svg: buildWmLogo('ford', '#003478', 'FORD')
         };
       }
       if (txt.includes('hot wheels')) {
@@ -1881,21 +1662,19 @@
           accent: 'linear-gradient(90deg, #E31837 0%, #F26522 60%, #FFD100 100%)',
           border: '#F26522',
           color: '#E31837',
-          svg: `<svg viewBox="0 0 100 72" fill="none">
-            <path d="M12 48 C26 22 64 20 88 28 C72 44 46 52 12 48 Z" stroke="#F26522" stroke-width="2.4" fill="#F26522" fill-opacity="0.14"/>
-            <text x="52" y="43" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="14" fill="#E31837">HW</text>
-          </svg>`
+          svg: `<span style="font-weight:900;font-size:17px;letter-spacing:0.08em;color:#E31837;font-style:italic;">HOT WHEELS</span>`
         };
       }
 
+      const fallbackBrand = String(item.brand || '').trim().toUpperCase();
       return {
         bg: 'linear-gradient(135deg, #FFFEFA 65%, #F4F1EA 100%)',
         accent: 'linear-gradient(90deg, #14213D 0%, #68A8DC 75%, #F26522 100%)',
         border: '#14213D',
         color: '#14213D',
-        svg: `<svg viewBox="0 0 100 72" fill="none">
-          <rect x="20" y="14" width="60" height="44" rx="10" stroke="#14213D" stroke-width="2.2" fill="#68A8DC" fill-opacity="0.1"/>
-        </svg>`
+        svg: fallbackBrand
+          ? `<span style="font-weight:900;font-size:16px;letter-spacing:0.12em;color:#14213D;">${escapeHtml(fallbackBrand)}</span>`
+          : ''
       };
     }
 
