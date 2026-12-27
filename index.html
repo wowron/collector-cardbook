@@ -938,12 +938,12 @@
   </div>
 
   <!-- ==================== 9. 라이트박스 (크게 · 따로 보기) ==================== -->
-  <div id="lightboxModal" class="hidden fixed inset-0 z-[90] bg-black/90 flex flex-col items-center justify-center p-3">
+  <div id="lightboxModal" class="hidden fixed inset-0 z-[90] bg-black/90 flex flex-col items-center justify-center p-3 overflow-y-auto">
     <button id="btnCloseLightbox" type="button" aria-label="사진 닫기" class="absolute top-4 right-4 z-30 w-11 h-11 rounded-full bg-black/60 hover:bg-black/80 border border-white/30 text-white text-lg font-black flex items-center justify-center shadow-lg">✕</button>
     <div class="relative w-full max-w-4xl flex-1 flex items-center justify-center overflow-hidden">
       <button id="btnLbPrev" type="button" class="absolute left-2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white font-black z-20">‹</button>
-      <div id="lightboxImgWrap" class="relative inline-flex items-center justify-center overflow-hidden rounded-xl max-h-[66vh] max-w-full bg-black/40">
-        <img id="lightboxImg" src="" alt="크게 보기" draggable="false" oncontextmenu="return false;" class="max-h-[66vh] max-w-full object-contain rounded-xl transition-transform duration-75" />
+      <div id="lightboxImgWrap" class="relative inline-flex items-center justify-center overflow-hidden rounded-xl max-h-[58vh] max-w-full bg-black/40">
+        <img id="lightboxImg" src="" alt="크게 보기" draggable="false" oncontextmenu="return false;" class="max-h-[58vh] max-w-full object-contain rounded-xl transition-transform duration-75" />
         <!-- 가로·세로 3분할 가이드선 (각 1줄 걸프 오렌지, 1줄 걸프 블루) -->
         <div id="tiltGridOverlay" class="hidden absolute inset-0 pointer-events-none z-10">
           <div style="position:absolute; left:0; right:0; top:33.333%; height:1px; background:#F26522; opacity:0.9;"></div>
@@ -952,7 +952,28 @@
           <div style="position:absolute; top:0; bottom:0; left:66.666%; width:1px; background:#F26522; opacity:0.9;"></div>
         </div>
         <!-- 크롭 영역 미리보기 박스 -->
-        <div id="cropBoxOverlay" class="hidden absolute border-2 border-[#F26522] shadow-[0_0_0_9999px_rgba(0,0,0,0.55)] pointer-events-none z-10" style="left:5%; top:5%; right:5%; bottom:5%;"></div>
+        <div id="cropBoxOverlay" class="hidden absolute border-2 border-[#F26522] shadow-[0_0_0_9999px_rgba(0,0,0,0.55)] z-20 touch-none select-none cursor-move" style="left:5%; top:5%; right:5%; bottom:5%;">
+          <div class="absolute inset-0 pointer-events-none grid grid-cols-3 grid-rows-3">
+            <div class="border-r border-b border-white/25"></div><div class="border-r border-b border-white/25"></div><div class="border-b border-white/25"></div>
+            <div class="border-r border-b border-white/25"></div><div class="border-r border-b border-white/25"></div><div class="border-b border-white/25"></div>
+            <div class="border-r border-white/25"></div><div class="border-r border-white/25"></div><div></div>
+          </div>
+          <div data-crop-h="t" class="absolute -top-3 left-4 right-4 h-6 cursor-ns-resize flex items-center justify-center"><span class="w-10 h-1.5 rounded-full bg-white shadow"></span></div>
+          <div data-crop-h="b" class="absolute -bottom-3 left-4 right-4 h-6 cursor-ns-resize flex items-center justify-center"><span class="w-10 h-1.5 rounded-full bg-white shadow"></span></div>
+          <div data-crop-h="l" class="absolute top-4 bottom-4 -left-3 w-6 cursor-ew-resize flex items-center justify-center"><span class="h-10 w-1.5 rounded-full bg-white shadow"></span></div>
+          <div data-crop-h="r" class="absolute top-4 bottom-4 -right-3 w-6 cursor-ew-resize flex items-center justify-center"><span class="h-10 w-1.5 rounded-full bg-white shadow"></span></div>
+          <div data-crop-h="tl" class="absolute -top-3 -left-3 w-7 h-7 cursor-nwse-resize flex items-center justify-center"><span class="w-3.5 h-3.5 rounded-full bg-[#F26522] border-2 border-white shadow"></span></div>
+          <div data-crop-h="tr" class="absolute -top-3 -right-3 w-7 h-7 cursor-nesw-resize flex items-center justify-center"><span class="w-3.5 h-3.5 rounded-full bg-[#F26522] border-2 border-white shadow"></span></div>
+          <div data-crop-h="bl" class="absolute -bottom-3 -left-3 w-7 h-7 cursor-nesw-resize flex items-center justify-center"><span class="w-3.5 h-3.5 rounded-full bg-[#F26522] border-2 border-white shadow"></span></div>
+          <div data-crop-h="br" class="absolute -bottom-3 -right-3 w-7 h-7 cursor-nwse-resize flex items-center justify-center"><span class="w-3.5 h-3.5 rounded-full bg-[#F26522] border-2 border-white shadow"></span></div>
+        </div>
+        <div id="scaleBoxOverlay" class="hidden absolute inset-2 border-2 border-dashed border-[#68A8DC] rounded-xl z-20 touch-none select-none cursor-nwse-resize">
+          <div class="absolute top-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-navy/90 border border-[#68A8DC]/70 text-[11px] font-black text-white pointer-events-none">모서리 드래그 · 두 손가락 크기 조절</div>
+          <div data-scale-h="tl" class="absolute -top-3 -left-3 w-7 h-7 flex items-center justify-center"><span class="w-3.5 h-3.5 rounded-full bg-[#68A8DC] border-2 border-white shadow"></span></div>
+          <div data-scale-h="tr" class="absolute -top-3 -right-3 w-7 h-7 flex items-center justify-center"><span class="w-3.5 h-3.5 rounded-full bg-[#68A8DC] border-2 border-white shadow"></span></div>
+          <div data-scale-h="bl" class="absolute -bottom-3 -left-3 w-7 h-7 flex items-center justify-center"><span class="w-3.5 h-3.5 rounded-full bg-[#68A8DC] border-2 border-white shadow"></span></div>
+          <div data-scale-h="br" class="absolute -bottom-3 -right-3 w-7 h-7 flex items-center justify-center"><span class="w-3.5 h-3.5 rounded-full bg-[#68A8DC] border-2 border-white shadow"></span></div>
+        </div>
       </div>
       <button id="btnLbNext" type="button" class="absolute right-2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white font-black z-20">›</button>
     </div>
@@ -974,12 +995,13 @@
     </div>
 
     <!-- 크기 & 중앙 위치 보정 컨트롤 바 -->
-    <div id="scaleControls" class="hidden w-full max-w-md mt-2 mb-1 p-3.5 rounded-2xl bg-navy/95 border border-white/20 space-y-3 z-20 shadow-2xl">
+    <div id="scaleControls" class="hidden w-full max-w-md mt-2 mb-1 p-3 rounded-2xl bg-navy/95 border border-white/20 space-y-2.5 z-20 shadow-2xl">
+      <p id="scaleTouchHint" class="text-[11px] font-bold text-white/90 text-center">파란색 모서리 기준선 드래그 또는 두 손가락으로 크기 조절</p>
       <div class="flex items-center gap-2 text-white text-xs font-bold">
         <span class="w-7 shrink-0">크기</span>
-        <button id="btnScaleStepDown" type="button" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white font-black text-sm shrink-0">−</button>
-        <input id="scaleSlider" type="range" min="50" max="200" step="5" value="100" class="flex-1 h-2 accent-[#68A8DC]" />
-        <button id="btnScaleStepUp" type="button" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white font-black text-sm shrink-0">+</button>
+        <button id="btnScaleStepDown" style="display:none" type="button" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white font-black text-sm shrink-0">−</button>
+        <input id="scaleSlider" style="display:none" type="range" min="50" max="200" step="5" value="100" class="flex-1 h-2 accent-[#68A8DC]" />
+        <button id="btnScaleStepUp" style="display:none" type="button" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white font-black text-sm shrink-0">+</button>
         <span id="scaleLabel" class="w-11 text-right font-black text-[#F26522] shrink-0">100%</span>
       </div>
       <div class="grid grid-cols-2 gap-x-3 gap-y-2 text-white text-[11px] font-bold">
@@ -995,12 +1017,13 @@
     </div>
 
     <!-- 크롭 보정 컨트롤 바 -->
-    <div id="cropControls" class="hidden w-full max-w-md mt-2 mb-1 p-3.5 rounded-2xl bg-navy/95 border border-white/20 space-y-3 z-20 shadow-2xl">
+    <div id="cropControls" class="hidden w-full max-w-md mt-2 mb-1 p-3 rounded-2xl bg-navy/95 border border-white/20 space-y-2.5 z-20 shadow-2xl">
+      <p id="cropTouchHint" class="text-[11px] font-bold text-white/90 text-center">사진 위 주황색 기준선·모서리를 터치해 드래그하세요</p>
       <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-white text-[11px] font-bold">
-        <label class="flex items-center gap-2"><span class="w-7 shrink-0">좌</span><input id="cropLeft" type="range" min="0" max="40" step="1" value="5" class="flex-1 accent-[#68A8DC]" /></label>
-        <label class="flex items-center gap-2"><span class="w-7 shrink-0">우</span><input id="cropRight" type="range" min="0" max="40" step="1" value="5" class="flex-1 accent-[#68A8DC]" /></label>
-        <label class="flex items-center gap-2"><span class="w-7 shrink-0">상</span><input id="cropTop" type="range" min="0" max="40" step="1" value="5" class="flex-1 accent-[#F26522]" /></label>
-        <label class="flex items-center gap-2"><span class="w-7 shrink-0">하</span><input id="cropBottom" type="range" min="0" max="40" step="1" value="5" class="flex-1 accent-[#F26522]" /></label>
+        <label class="hidden"><span class="w-7 shrink-0">좌</span><input id="cropLeft" type="range" min="0" max="48" step="1" value="5" class="flex-1 accent-[#68A8DC]" /></label>
+        <label class="hidden"><span class="w-7 shrink-0">우</span><input id="cropRight" type="range" min="0" max="48" step="1" value="5" class="flex-1 accent-[#68A8DC]" /></label>
+        <label class="hidden"><span class="w-7 shrink-0">상</span><input id="cropTop" type="range" min="0" max="48" step="1" value="5" class="flex-1 accent-[#F26522]" /></label>
+        <label class="hidden"><span class="w-7 shrink-0">하</span><input id="cropBottom" type="range" min="0" max="48" step="1" value="5" class="flex-1 accent-[#F26522]" /></label>
       </div>
       <div class="grid grid-cols-3 gap-2 pt-1">
         <button id="btnCropRestore" type="button" class="h-9 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold">원본 복구</button>
@@ -3099,9 +3122,10 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         if (el.formModal.classList.contains('hidden')) return;
         const clipItems = Array.from(e.clipboardData?.items || []);
         const imgItem = clipItems.find(it => it.type.startsWith('image/'));
-        if (!imgItem) return;
+        const file = imgItem ? imgItem.getAsFile() : Array.from(e.clipboardData?.files || []).find(f => f.type.startsWith('image/'));
+        if (!file) return;
         e.preventDefault();
-        const file = imgItem.getAsFile();
+        lastImageActionBtnId = 'btnPaste';
         if (!file) return;
         lastImageActionBtnId = 'btnPaste';
         if (!el.multiCutModal.classList.contains('hidden')) {
@@ -3883,6 +3907,107 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         renderLightbox();
       });
     }
+  
+    // === TOUCH_CROP_SCALE_START ===
+    (function initTouchCropAndScale() {
+      const wrap = document.getElementById('lightboxImgWrap');
+      const cropBox = document.getElementById('cropBoxOverlay');
+      const scaleBox = document.getElementById('scaleBoxOverlay');
+      const scaleCtrls = document.getElementById('scaleControls');
+      const inpL = document.getElementById('cropLeft');
+      const inpR = document.getElementById('cropRight');
+      const inpT = document.getElementById('cropTop');
+      const inpB = document.getElementById('cropBottom');
+      const inpS = document.getElementById('scaleSlider');
+      if (!wrap || !cropBox || !scaleBox) return;
+
+      // 크기 보정 모드 열림/닫힘에 맞춰 파란 기준선 자동 표시
+      if (scaleCtrls) {
+        const syncScaleOverlay = () => scaleBox.classList.toggle('hidden', scaleCtrls.classList.contains('hidden'));
+        new MutationObserver(syncScaleOverlay).observe(scaleCtrls, { attributes: true, attributeFilter: ['class'] });
+        syncScaleOverlay();
+      }
+
+      // 1) 크롭 기준선 터치/마우스 드래그
+      let cState = null;
+      cropBox.addEventListener('pointerdown', (e) => {
+        const hEl = e.target.closest('[data-crop-h]');
+        const mode = hEl ? hEl.dataset.cropH : 'move';
+        const rect = wrap.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        e.preventDefault();
+        cropBox.setPointerCapture(e.pointerId);
+        cState = {
+          mode, x: e.clientX, y: e.clientY, w: rect.width, h: rect.height,
+          l: Number(inpL.value) || 0, r: Number(inpR.value) || 0,
+          t: Number(inpT.value) || 0, b: Number(inpB.value) || 0
+        };
+      });
+      cropBox.addEventListener('pointermove', (e) => {
+        if (!cState) return;
+        e.preventDefault();
+        const dx = ((e.clientX - cState.x) / cState.w) * 100;
+        const dy = ((e.clientY - cState.y) / cState.h) * 100;
+        let { l, r, t, b, mode } = cState;
+        const clamp = (v, mn, mx) => Math.max(mn, Math.min(mx, Math.round(v)));
+        if (mode === 'move') {
+          const sx = Math.max(-l, Math.min(r, dx));
+          const sy = Math.max(-t, Math.min(b, dy));
+          l = clamp(l + sx, 0, 48); r = clamp(r - sx, 0, 48);
+          t = clamp(t + sy, 0, 48); b = clamp(b - sy, 0, 48);
+        } else {
+          if (mode.includes('l')) l = clamp(l + dx, 0, Math.min(48, 85 - r));
+          if (mode.includes('r')) r = clamp(r - dx, 0, Math.min(48, 85 - l));
+          if (mode.includes('t')) t = clamp(t + dy, 0, Math.min(48, 85 - b));
+          if (mode.includes('b')) b = clamp(b - dy, 0, Math.min(48, 85 - t));
+        }
+        inpL.value = l; inpR.value = r; inpT.value = t; inpB.value = b;
+        inpL.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      const endCrop = () => { cState = null; };
+      cropBox.addEventListener('pointerup', endCrop);
+      cropBox.addEventListener('pointercancel', endCrop);
+
+      // 2) 크기 보정 모서리 드래그 + 두 손가락 핀치
+      let sState = null;
+      const pts = new Map();
+      const applyScaleVal = (val) => {
+        if (!inpS) return;
+        inpS.value = Math.max(50, Math.min(200, Math.round(val / 5) * 5));
+        inpS.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      scaleBox.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        scaleBox.setPointerCapture(e.pointerId);
+        pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        const rect = wrap.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+        if (pts.size === 2) {
+          const [p1, p2] = Array.from(pts.values());
+          sState = { pinch: true, dist: Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1, base: Number(inpS.value) || 100 };
+        } else {
+          sState = { pinch: false, cx, cy, dist: Math.hypot(e.clientX - cx, e.clientY - cy) || 1, base: Number(inpS.value) || 100 };
+        }
+      });
+      scaleBox.addEventListener('pointermove', (e) => {
+        if (!sState || !pts.has(e.pointerId)) return;
+        e.preventDefault();
+        pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (sState.pinch && pts.size >= 2) {
+          const [p1, p2] = Array.from(pts.values());
+          const d = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+          applyScaleVal(sState.base * (d / sState.dist));
+        } else if (!sState.pinch) {
+          const d = Math.hypot(e.clientX - sState.cx, e.clientY - sState.cy);
+          applyScaleVal(sState.base * (d / sState.dist));
+        }
+      });
+      const endScale = (e) => { pts.delete(e.pointerId); if (pts.size === 0) sState = null; };
+      scaleBox.addEventListener('pointerup', endScale);
+      scaleBox.addEventListener('pointercancel', endScale);
+    })();
+    // === TOUCH_CROP_SCALE_END ===
+
   </script>
 </body>
 </html>
