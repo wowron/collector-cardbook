@@ -1322,9 +1322,10 @@
     function setButtonAnalyzingState(btnId, active) {
       const targetBtn = document.getElementById(btnId) || el.btnUpload;
       if (!targetBtn) return;
+      if (aiElapsedTimer) { clearInterval(aiElapsedTimer); aiElapsedTimer = null; }
       if (active) {
         if (!targetBtn.dataset.origHtml) targetBtn.dataset.origHtml = targetBtn.innerHTML;
-        targetBtn.dataset.origClass = targetBtn.className;
+        if (!targetBtn.dataset.origClass) targetBtn.dataset.origClass = targetBtn.className;
         targetBtn.disabled = true;
         targetBtn.className = 'u-btn bg-[#F26522] text-white border border-[#F26522] px-2 transition-colors shadow-md';
         const startedAt = Date.now();
@@ -1333,10 +1334,8 @@
           targetBtn.innerHTML = `<span class="whitespace-nowrap text-[11px] font-black">분석 &amp; 보정 ${sec}s</span>`;
         };
         updateLabel();
-        if (aiElapsedTimer) clearInterval(aiElapsedTimer);
         aiElapsedTimer = setInterval(updateLabel, 100);
       } else {
-        if (aiElapsedTimer) { clearInterval(aiElapsedTimer); aiElapsedTimer = null; }
         targetBtn.disabled = false;
         if (targetBtn.dataset.origHtml) targetBtn.innerHTML = targetBtn.dataset.origHtml;
         if (targetBtn.dataset.origClass) targetBtn.className = targetBtn.dataset.origClass;
