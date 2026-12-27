@@ -124,6 +124,36 @@
       user-select: none;
       z-index: 1;
     }
+        /* 개별 카드 상세 모달용 엠블럼 워터마크 */
+    .card-wm-detail {
+      position: absolute;
+      right: -10px;
+      bottom: -10px;
+      width: 240px;
+      height: 240px;
+      transform: rotate(15deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.10;
+      pointer-events: none;
+      user-select: none;
+      z-index: 0;
+    }
+    .card-wm-detail img, .card-wm-detail svg {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    /* 방패형(페라리·람보르기니) 엠블럼은 카드 안쪽에서 잘리지 않고 선명하게 보이도록 보정 */
+    .card-wm.wm-crest {
+      top: 68%;
+      left: 72%;
+      width: 58%;
+      height: 52%;
+      transform: translate(-50%, -50%) scale(1.65) rotate(12deg);
+      opacity: 0.24;
+    }
     .card-wm-list svg {
       width: 100%;
       height: 100%;
@@ -585,6 +615,7 @@
   <!-- ==================== 2. 카드 상세 모달 ==================== -->
   <div id="detailModal" class="hidden fixed inset-0 z-40 bg-navy/65 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
     <div id="detailModalBox" class="relative bg-card border-2 border-navy rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div id="detailWm" class="card-wm-detail"></div>
       <div class="px-4 py-3 border-b border-line flex items-center justify-between bg-ivory/80 shrink-0 relative z-10">
         <div class="flex items-center gap-2 min-w-0">
           <span id="detailBrandBadge" class="px-2.5 py-0.5 rounded-full bg-navy text-white text-[11px] font-black whitespace-nowrap">Brand</span>
@@ -2435,7 +2466,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
             <article class="tc-frame rounded-2xl p-3 flex items-center gap-3 cursor-pointer"
               style="background: ${theme.bg}; border-color: ${theme.border};"
               data-id="${escapeHtml(item.id)}">
-              <div class="${wmClass}" style="color: ${theme.color};">${theme.svg}</div>
+              <div class="${wmClass} ${/(ferrari|lamborghini)/i.test((item.name || '') + ' ' + (item.brand || '')) ? 'wm-crest' : ''}" style="color: ${theme.color};">${theme.svg}</div>
               <div class="relative z-10">${thumbHtml}</div>
               <div class="relative z-10 flex-1 min-w-0">
                 <div class="flex items-center gap-1.5 text-[11px] font-black text-navy">
@@ -2472,7 +2503,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
           <article class="tc-frame rounded-2xl p-3.5 flex flex-col justify-between gap-2.5 cursor-pointer"
             style="background: ${theme.bg}; border-color: ${theme.border};"
             data-id="${escapeHtml(item.id)}">
-            <div class="${wmClass}" style="color: ${theme.color};">${theme.svg}</div>
+            <div class="${wmClass} ${/(ferrari|lamborghini)/i.test((item.name || '') + ' ' + (item.brand || '')) ? 'wm-crest' : ''}" style="color: ${theme.color};">${theme.svg}</div>
             <div class="relative z-10 space-y-2">
               <div class="h-1.5 w-full rounded-full" style="background: ${theme.accent};"></div>
               <div class="flex items-center justify-between gap-2 text-[11px] font-black text-navy">
@@ -2674,6 +2705,10 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       el.detailRealCarWrap.classList.toggle('hidden', !hasRealCar);
       el.detailRealCar.textContent = item.realCar || '';
       el.detailModalBox.style.borderColor = theme.border;
+      if (el.detailWm) {
+        el.detailWm.style.color = theme.color;
+        el.detailWm.innerHTML = theme.svg;
+      }
       el.detailModal.classList.remove('hidden');
     }
 
