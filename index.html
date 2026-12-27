@@ -1535,6 +1535,7 @@
         if (window._forceGooglePrecisionSearch && Array.isArray(list)) list = [...list].sort((a, b) => (a === 'gemini-2.5-flash' ? -1 : b === 'gemini-2.5-flash' ? 1 : 0));
         for (const model of list) {
           if (tried.has(model) || _failedModelsSession.has(model)) continue;
+          if (!preferImage && /image|tts|audio/i.test(model)) continue;
           tried.add(model);
           try {
             const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -4203,6 +4204,23 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       }
     })();
     // === PRICE_RECHECK_GOOGLE_BTN_END ===
+
+  
+    // === QUOTA_TOAST_FRIENDLY_START ===
+    (function initFriendlyQuotaToast() {
+      if (typeof showToast === 'function' && !showToast._quotaWrapped) {
+        const _origToast = showToast;
+        showToast = function (msg, isErr) {
+          const s = String(msg || '');
+          if (/exceeded your current quota|RESOURCE_EXHAUSTED|rate-limits/i.test(s)) {
+            return _origToast('Gemini 무료 API 일일 한도를 초과했습니다. 설정에서 다른 API 키를 입력하거나 한도 초기화 후 다시 시도해 주세요.', true);
+          }
+          return _origToast(msg, isErr);
+        };
+        showToast._quotaWrapped = true;
+      }
+    })();
+    // === QUOTA_TOAST_FRIENDLY_END ===
 
   </script>
 </body>
