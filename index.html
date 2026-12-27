@@ -2461,7 +2461,15 @@ JSON 스키마:
       showToast('AI 분석 결과와 보정 이미지가 바로 저장되었습니다.');
     }
 
-    async function runPriceRecheck() {
+    async function runPriceRecheck(...args) {
+      window._forceGooglePrecisionSearch = true;
+      try {
+        return await _origRunPriceRecheck.apply(this, args);
+      } finally {
+        window._forceGooglePrecisionSearch = false;
+      }
+    }
+    async function _origRunPriceRecheck() {
       const item = items.find(i => i.id === activeDetailId);
       if (!item) return;
       const apiKey = getApiKeyOrPrompt(() => runPriceRecheck());
