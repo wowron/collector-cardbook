@@ -252,6 +252,21 @@
     #tiltControls {
       touch-action: none;
     }
+  
+    /* === AI_CONFIRM_TOP_GAP_START === */
+    #aiConfirmModal {
+      align-items: flex-start !important;
+      padding-top: max(3rem, env(safe-area-inset-top, 0px) + 2rem) !important;
+      padding-bottom: 1.5rem !important;
+      overflow-y: auto !important;
+    }
+    #aiConfirmModal > div {
+      margin-top: 0 !important;
+      margin-bottom: auto !important;
+      max-height: calc(100dvh - 4.75rem) !important;
+      overflow-y: auto !important;
+    }
+    /* === AI_CONFIRM_TOP_GAP_END === */
   </style>
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
@@ -4044,6 +4059,46 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       }
     })();
     // === SCROLL_TOP_FIX_END ===
+
+  
+    // === MINIGT_PKG_DISTINCT_START ===
+    (function initMiniGtDistinctDuplicate() {
+      let _activeDupPkg = '';
+      if (typeof renderAiDuplicateWarning === 'function' && !renderAiDuplicateWarning._pkgWrapped) {
+        const _origRenderDup = renderAiDuplicateWarning;
+        renderAiDuplicateWarning = function (brand, name) {
+          _activeDupPkg = el.aiConfirmPackageType?.value || '';
+          try { return _origRenderDup(brand, name); }
+          finally { _activeDupPkg = ''; }
+        };
+        renderAiDuplicateWarning._pkgWrapped = true;
+      }
+      if (typeof findDuplicateItems === 'function' && !findDuplicateItems._pkgWrapped) {
+        const _origFindDup = findDuplicateItems;
+        findDuplicateItems = function (brand, name, packageType) {
+          const list = _origFindDup(brand, name) || [];
+          const isMiniGt = typeof isMiniGtBrand === 'function'
+            ? isMiniGtBrand(brand)
+            : String(brand || '').toLowerCase().replace(/\s+/g, '').includes('minigt');
+          if (!isMiniGt) return list;
+          const rawPkg = packageType || _activeDupPkg || el.fPackageType?.value || '';
+          if (!rawPkg) return list;
+          const targetPkg = rawPkg === '블리스터' ? '블리스터' : '박스';
+          return list.filter(it => (it?.packageType === '블리스터' ? '블리스터' : '박스') === targetPkg);
+        };
+        findDuplicateItems._pkgWrapped = true;
+      }
+      const pkgSel = document.getElementById('aiConfirmPackageType');
+      if (pkgSel && !pkgSel._dupBound) {
+        pkgSel.addEventListener('change', () => {
+          if (typeof renderAiDuplicateWarning === 'function') {
+            renderAiDuplicateWarning(el.aiConfirmBrand?.value, el.aiConfirmName?.value);
+          }
+        });
+        pkgSel._dupBound = true;
+      }
+    })();
+    // === MINIGT_PKG_DISTINCT_END ===
 
   </script>
 </body>
