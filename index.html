@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>컬렉터 카드북 (Collector's Cardbook)</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
   <script>
     tailwind.config = {
@@ -368,7 +369,7 @@
     <!-- 결과 개수 -->
     <div id="resultBar" class="flex items-center justify-between px-1">
       <p id="resultCountText" class="text-xs font-bold text-inkMuted">총 0개의 카드</p>
-      <span id="gsAutoStatusBadge" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">구글 시트 자동 저장 ON</span>
+      <span id="gsAutoStatusBadge" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">☁️ Supabase 동기화 ON</span>
     </div>
 
     <!-- 카드 목록 영역 -->
@@ -2386,6 +2387,81 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
     }
 
     // 초기화: 저장된 카드 불러오기 및 PIN 잠금 체크
+        // ==================== Supabase 클라우드 실시간 동기화 ====================
+    const SUPABASE_URL = 'https://vgodrelssdaxfivfzzsf.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_L6RdncoCMWLZSxfkqHNRbw_t3PF6miO';
+    const sbClient = (window.supabase && window.supabase.createClient)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+      : null;
+
+    async function loadFromSupabase() {
+      if (!sbClient) return;
+      try {
+        const { data, error } = await sbClient
+          .from('cardbook_items')
+          .select('id, data, updated_at');
+        if (error) {
+          console.warn('Supabase 로드 오류:', error.message);
+          return;
+        }
+        if (Array.isArray(data) && data.length > 0) {
+          const remoteItems = data.map(row => row.data).filter(Boolean);
+          remoteItems.sort((a, b) => parseNumeric(b.createdAt) - parseNumeric(a.createdAt));
+          items = remoteItems;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch {}
+          renderAll();
+          if (el.gsAutoStatusBadge) el.gsAutoStatusBadge.classList.remove('hidden');
+        } else if (items.length > 0) {
+          // 클라우드가 비어 있으면 현재 로컬 데이터를 올려 초기 동기화
+          await syncAllToSupabase(true);
+        }
+      } catch (err) {
+        console.warn('Supabase 연결 실패:', err);
+      }
+    }
+
+    async function syncItemToSupabase(item) {
+      if (!sbClient || !item || !item.id) return;
+      try {
+        await sbClient.from('cardbook_items').upsert({
+          id: String(item.id),
+          data: item,
+          updated_at: new Date().toISOString()
+        });
+        if (el.gsAutoStatusBadge) el.gsAutoStatusBadge.classList.remove('hidden');
+      } catch (err) {
+        console.warn('Supabase 저장 실패:', err);
+      }
+    }
+
+    async function deleteItemFromSupabase(id) {
+      if (!sbClient || !id) return;
+      try {
+        await sbClient.from('cardbook_items').delete().eq('id', String(id));
+      } catch (err) {
+        console.warn('Supabase 삭제 실패:', err);
+      }
+    }
+
+    async function syncAllToSupabase(silent = false) {
+      if (!sbClient) return;
+      try {
+        const rows = items.map(item => ({
+          id: String(item.id),
+          data: item,
+          updated_at: new Date().toISOString()
+        }));
+        if (rows.length > 0) {
+          const { error } = await sbClient.from('cardbook_items').upsert(rows);
+          if (error) throw error;
+        }
+        if (el.gsAutoStatusBadge) el.gsAutoStatusBadge.classList.remove('hidden');
+        if (!silent) showToast(`☁️ ${items.length}개 카드(사진 포함)가 Supabase에 동기화되었습니다.`);
+      } catch (err) {
+        if (!silent) showToast('Supabase 동기화 실패: ' + (err?.message || ''), true);
+      }
+    }
+
     function loadItems() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -2522,6 +2598,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
     window.addEventListener('DOMContentLoaded', () => {
       loadItems();
       renderAll();
+      loadFromSupabase();
       initPinLock();
       bindAppEvents();
     });
@@ -3315,8 +3392,10 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       });
       el.btnConfirmDelete?.addEventListener('click', () => {
         if (!deletingId) return;
+        const removedId = deletingId;
         items = items.filter(i => i.id !== deletingId);
         deletingId = null;
+        deleteItemFromSupabase(removedId);
         saveItems();
         el.confirmModal.classList.add('hidden');
         el.detailModal.classList.add('hidden');
