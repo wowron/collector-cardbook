@@ -3047,8 +3047,8 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       el.btnAddSetRow?.addEventListener('click', () => appendSetItemRow('', true));
 
       // 사진 등록: 카메라 · 업로드 · 붙여넣기 · 드래그 앤 드롭
-      el.btnCamera?.addEventListener('click', () => { lastImageActionBtnId = 'btnCamera'; el.cameraInput?.click());
-      el.btnUpload?.addEventListener('click', () => { lastImageActionBtnId = 'btnUpload'; el.galleryInput?.click());
+      el.btnCamera?.addEventListener('click', () => { lastImageActionBtnId = 'btnCamera'; el.cameraInput?.click(); });
+      el.btnUpload?.addEventListener('click', () => { lastImageActionBtnId = 'btnUpload'; el.galleryInput?.click(); });
       el.cameraInput?.addEventListener('change', async (e) => {
         if (e.target.files?.[0]) await setMainPhotoFromFile(e.target.files[0]);
         e.target.value = '';
