@@ -2404,16 +2404,32 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
           console.warn('Supabase 로드 오류:', error.message);
           return;
         }
-        if (Array.isArray(data) && data.length > 0) {
-          const remoteItems = data.map(row => row.data).filter(Boolean);
-          remoteItems.sort((a, b) => parseNumeric(b.createdAt) - parseNumeric(a.createdAt));
-          items = remoteItems;
+        const remoteItems = Array.isArray(data)
+          ? data.map(row => row.data).filter(it => it && !String(it.id).startsWith('sample-'))
+          : [];
+        const localRealItems = items.filter(it => it && !String(it.id).startsWith('sample-'));
+
+        if (remoteItems.length === 0 && localRealItems.length > 0) {
+          // 클라우드가 비어 있고 로컬에 실제 카드가 있을 때만 업로드
+          await syncAllToSupabase(true);
+          return;
+        }
+
+        if (remoteItems.length > 0 || localRealItems.length > 0) {
+          // 덮어쓰기 대신 id 기준 안전 병합 (최신 updatedAt 우선)
+          const mergedMap = new Map();
+          localRealItems.forEach(it => mergedMap.set(String(it.id), it));
+          remoteItems.forEach(it => {
+            const key = String(it.id);
+            const prev = mergedMap.get(key);
+            if (!prev || parseNumeric(it.createdAt) >= parseNumeric(prev.createdAt)) {
+              mergedMap.set(key, it);
+            }
+          });
+          items = Array.from(mergedMap.values()).sort((a, b) => parseNumeric(b.createdAt) - parseNumeric(a.createdAt));
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch {}
           renderAll();
           if (el.gsAutoStatusBadge) el.gsAutoStatusBadge.classList.remove('hidden');
-        } else if (items.length > 0) {
-          // 클라우드가 비어 있으면 현재 로컬 데이터를 올려 초기 동기화
-          await syncAllToSupabase(true);
         }
       } catch (err) {
         console.warn('Supabase 연결 실패:', err);
@@ -2446,7 +2462,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
     async function syncAllToSupabase(silent = false) {
       if (!sbClient) return;
       try {
-        const rows = items.map(item => ({
+        const rows = items.filter(item => item && !String(item.id).startsWith('sample-')).map(item => ({
           id: String(item.id),
           data: item,
           updated_at: new Date().toISOString()
