@@ -253,6 +253,13 @@
       touch-action: none;
     }
   </style>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+  <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="컬렉션 카드북" />
+  <meta name="theme-color" content="#0B1F3F" />
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -2084,13 +2091,17 @@
       if (!apiKey) return;
       setButtonAnalyzingState(lastImageActionBtnId, true);
 
-      const origText = el.btnAiAnalyze.innerHTML;
-      el.btnAiAnalyze.disabled = true;
+      const origText = el.btnAiAnalyze ? el.btnAiAnalyze.innerHTML : '';
+      if (el.btnAiAnalyze) {
+        el.btnAiAnalyze.disabled = true;
+        el.btnAiAnalyze.innerHTML = '<span class="text-[11px] sm:text-[13px]">분석 중...</span>';
+      }
       let _aiSec = 0;
-      el.btnAiAnalyze.innerHTML = '<span class="text-[11px] sm:text-[13px]">분석 중...</span>';
       const _aiTimer = setInterval(() => {
         _aiSec += 1;
-        el.btnAiAnalyze.innerHTML = `<span class="text-[11px] sm:text-[13px]">분석 중 ${_aiSec}s</span>`;
+        if (el.btnAiAnalyze) {
+          el.btnAiAnalyze.innerHTML = `<span class="text-[11px] sm:text-[13px]">분석 중 ${_aiSec}s</span>`;
+        }
       }, 1000);
 
       try {
@@ -3093,6 +3104,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         e.preventDefault();
         const file = imgItem.getAsFile();
         if (!file) return;
+        lastImageActionBtnId = 'btnPaste';
         if (!el.multiCutModal.classList.contains('hidden')) {
           await addExtraPhotoFromFile(file);
         } else {
@@ -3101,6 +3113,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       });
 
       el.btnPaste?.addEventListener('click', async () => {
+        lastImageActionBtnId = 'btnPaste';
         try {
           if (navigator.clipboard && navigator.clipboard.read) {
             const clipItems = await navigator.clipboard.read();
