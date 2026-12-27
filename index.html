@@ -1549,11 +1549,11 @@
               }
               if (responseModalities) genConfig.responseModalities = responseModalities;
               if (!preferImage && /gemini-2\.5/.test(model)) {
-                genConfig.thinkingConfig = { thinkingBudget: 0 };
+                genConfig.thinkingConfig = { thinkingBudget: window._forceGooglePrecisionSearch ? 1024 : 0 };
               }
               if (fastMode && !preferImage) {
                 genConfig.temperature = 0.2;
-                genConfig.maxOutputTokens = 900;
+                genConfig.maxOutputTokens = window._forceGooglePrecisionSearch ? 2400 : 900;
               }
               if (Object.keys(genConfig).length > 0) body.generationConfig = genConfig;
 
@@ -4173,7 +4173,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
           const hint = [
             userEditedBrand ? `사용자 지정 브랜드: ${curBrand}` : '',
             userEditedName ? `사용자 지정 제품명: ${curName}` : '',
-            '[구글 정밀 검색 모드] 이전 추측은 모두 무시하고, 사진 속 카드 문구·시리즈명·콜라보/디자이너명(예: Magnus Walker, Urban Outlaw, RWB, LBWK 등)·차체 레이싱 번호(#277 등)·로고(RLC/STH/0/5)·도장·휠·품번(SKU)을 직접 읽은 뒤 구글 웹 검색으로 정확한 공식 한정판/세부 버전명과 실제 최근 거래 시세를 찾아주세요.'
+            '[구글 정밀 검색 모드] 이전 추측은 모두 무시하세요. 1) 사진 속 카드 문구·시리즈명·콜라보/디자이너명(Magnus Walker, Urban Outlaw, RWB, LBWK 등)·레이싱 번호(#277 등)·로고(RLC/STH/0/5/Convention/Elite 64)·도장(Spectraflame)·휠(Real Riders 고무타이어)·케이스·품번(SKU)을 먼저 정밀 판독하세요. 2) 판독한 단서로 Hot Wheels Wiki(fandom.com), HobbyDB, Mattel Creations, eBay Sold를 우선 검색해 일반 메인라인과 절대 혼동하지 말고 정확한 공식 한정판 버전명·출시연도·실거래 시세를 찾아주세요.'
           ].filter(Boolean).join('\n');
           await runAiAnalyze(hint);
         } finally {
