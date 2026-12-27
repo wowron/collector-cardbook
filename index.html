@@ -1532,7 +1532,7 @@
       };
 
       const tryModelList = async (list) => {
-        if (window._forceGooglePrecisionSearch && Array.isArray(list)) list = Array.from(new Set(['gemini-2.5-flash', 'gemini-2.5-pro', ...list.filter(m => !/lite|image|tts|audio/i.test(m))]));
+        if (window._forceGooglePrecisionSearch && Array.isArray(list)) list = Array.from(new Set(['gemini-3.5-flash', 'gemini-3.0-flash', 'gemini-2.5-flash', 'gemini-2.5-pro', ...list.filter(m => !/lite|image|tts|audio/i.test(m))]));
         for (const model of list) {
           if (tried.has(model) || _failedModelsSession.has(model)) continue;
           if (!preferImage && /image|tts|audio/i.test(model)) continue;
@@ -1578,6 +1578,7 @@
               throw err;
             }
             localStorage.setItem(storageKey, model);
+            window._lastUsedAiModel = model;
             return { data, model };
           } catch (err) {
             lastError = err?.name === 'AbortError' ? new Error('응답 시간 초과로 다음 모델로 전환합니다.') : err;
@@ -2148,7 +2149,7 @@
 
       try {
         const parts = [];
-        const fastImg = imgs[0] ? await compressImageDataUrl(imgs[0], window._forceGooglePrecisionSearch ? 1600 : 800, window._forceGooglePrecisionSearch ? 0.90 : 0.78) : '';
+        const fastImg = imgs[0] ? await compressImageDataUrl(imgs[0], window._forceGooglePrecisionSearch ? 1600 : 1080, window._forceGooglePrecisionSearch ? 0.90 : 0.82) : '';
         const imgPart = dataUrlToInlinePart(fastImg);
         if (imgPart) parts.push(imgPart);
 
@@ -3427,7 +3428,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
             const apiKey = (localStorage.getItem(API_KEY_STORAGE) || '').trim();
             if (apiKey) {
               try {
-                const probeImg = await compressImageDataUrl(src, 512, 0.70);
+                const probeImg = await compressImageDataUrl(src, window._forceGooglePrecisionSearch ? 1280 : 720, window._forceGooglePrecisionSearch ? 0.86 : 0.75);
                 const imgPart = dataUrlToInlinePart(probeImg);
                 if (imgPart) {
                   const { data } = await callGeminiWithFallback({
@@ -4165,6 +4166,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
           btn.innerHTML = `<span>🔍 구글 정밀 검색 중 ${sec}s...</span>`;
         }, 1000);
 
+        if (typeof _failedModelsSession !== 'undefined') _failedModelsSession.clear();
         window._forceGooglePrecisionSearch = true;
         try {
           const hint = [
