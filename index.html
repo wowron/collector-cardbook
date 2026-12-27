@@ -1532,7 +1532,7 @@
       };
 
       const tryModelList = async (list) => {
-        if (window._forceGooglePrecisionSearch && Array.isArray(list)) list = [...list].sort((a, b) => (a === 'gemini-2.5-flash' ? -1 : b === 'gemini-2.5-flash' ? 1 : 0));
+        if (window._forceGooglePrecisionSearch && Array.isArray(list)) list = Array.from(new Set(['gemini-2.5-flash', 'gemini-2.5-pro', ...list.filter(m => !/lite|image|tts|audio/i.test(m))]));
         for (const model of list) {
           if (tried.has(model) || _failedModelsSession.has(model)) continue;
           if (!preferImage && /image|tts|audio/i.test(model)) continue;
@@ -1549,10 +1549,10 @@
                 genConfig.responseMimeType = responseMimeType;
               }
               if (responseModalities) genConfig.responseModalities = responseModalities;
-              if (!preferImage && /gemini-2\.5/.test(model)) {
+              if (!preferImage && !window._forceGooglePrecisionSearch && /gemini-2\.5/.test(model)) {
                 genConfig.thinkingConfig = { thinkingBudget: 0 };
               }
-              if (fastMode && !preferImage) {
+              if (fastMode && !preferImage && !window._forceGooglePrecisionSearch) {
                 genConfig.temperature = 0.2;
                 genConfig.maxOutputTokens = 900;
               }
@@ -1562,7 +1562,7 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(body)
-              }, window._forceGooglePrecisionSearch ? Math.max(timeoutMs, 22000) : timeoutMs);
+              }, window._forceGooglePrecisionSearch ? Math.max(timeoutMs, 35000) : timeoutMs);
               const d = await r.json().catch(() => ({}));
               return { res: r, data: d };
             };
@@ -2148,7 +2148,7 @@
 
       try {
         const parts = [];
-        const fastImg = imgs[0] ? await compressImageDataUrl(imgs[0], window._forceGooglePrecisionSearch ? 1280 : 800, window._forceGooglePrecisionSearch ? 0.86 : 0.78) : '';
+        const fastImg = imgs[0] ? await compressImageDataUrl(imgs[0], window._forceGooglePrecisionSearch ? 1600 : 800, window._forceGooglePrecisionSearch ? 0.90 : 0.78) : '';
         const imgPart = dataUrlToInlinePart(fastImg);
         if (imgPart) parts.push(imgPart);
 
