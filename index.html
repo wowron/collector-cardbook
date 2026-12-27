@@ -961,8 +961,8 @@
     <button id="btnCloseLightbox" type="button" aria-label="사진 닫기" class="absolute top-4 right-4 z-30 w-11 h-11 rounded-full bg-black/60 hover:bg-black/80 border border-white/30 text-white text-lg font-black flex items-center justify-center shadow-lg">✕</button>
     <div class="relative w-full max-w-4xl flex-1 flex items-center justify-center overflow-hidden">
       <button id="btnLbPrev" type="button" class="absolute left-2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white font-black z-20">‹</button>
-      <div id="lightboxImgWrap" class="relative inline-flex items-center justify-center overflow-hidden rounded-xl max-h-[68vh] max-w-full">
-        <img id="lightboxImg" src="" alt="크게 보기" draggable="false" oncontextmenu="return false;" class="max-h-[68vh] max-w-full object-contain rounded-xl transition-transform duration-75" />
+      <div id="lightboxImgWrap" class="relative inline-flex items-center justify-center overflow-hidden rounded-xl max-h-[66vh] max-w-full bg-black/40">
+        <img id="lightboxImg" src="" alt="크게 보기" draggable="false" oncontextmenu="return false;" class="max-h-[66vh] max-w-full object-contain rounded-xl transition-transform duration-75" />
         <!-- 가로·세로 3분할 가이드선 (각 1줄 걸프 오렌지, 1줄 걸프 블루) -->
         <div id="tiltGridOverlay" class="hidden absolute inset-0 pointer-events-none z-10">
           <div style="position:absolute; left:0; right:0; top:33.333%; height:1px; background:#F26522; opacity:0.9;"></div>
@@ -976,13 +976,13 @@
       <button id="btnLbNext" type="button" class="absolute right-2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white font-black z-20">›</button>
     </div>
 
-    <!-- 기울기 보정 컨트롤 바 (버튼 위) -->
+    <!-- 기울기 보정 컨트롤 바 -->
     <div id="tiltControls" class="hidden w-full max-w-md mt-2 mb-1 p-3.5 rounded-2xl bg-navy/95 border border-white/20 space-y-4 z-20 shadow-2xl">
       <div class="flex items-center gap-2 text-white text-xs font-bold">
         <span class="shrink-0">각도</span>
-        <button id="btnTiltStepDown" type="button" aria-label="각도 내리기" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white font-black text-sm shrink-0 flex items-center justify-center">−</button>
+        <button id="btnTiltStepDown" type="button" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white font-black text-sm shrink-0">−</button>
         <input id="tiltSlider" type="range" min="-90" max="90" step="0.1" value="0" class="flex-1 h-2 accent-[#F26522]" />
-        <button id="btnTiltStepUp" type="button" aria-label="각도 올리기" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white font-black text-sm shrink-0 flex items-center justify-center">+</button>
+        <button id="btnTiltStepUp" type="button" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white font-black text-sm shrink-0">+</button>
         <span id="tiltAngleLabel" class="w-11 text-right font-black text-[#68A8DC] shrink-0">0.0°</span>
       </div>
       <div class="grid grid-cols-3 gap-2 pt-1">
@@ -992,7 +992,28 @@
       </div>
     </div>
 
-    <!-- 크롭 보정 컨트롤 바 (버튼 위) -->
+    <!-- 크기 & 중앙 위치 보정 컨트롤 바 -->
+    <div id="scaleControls" class="hidden w-full max-w-md mt-2 mb-1 p-3.5 rounded-2xl bg-navy/95 border border-white/20 space-y-3 z-20 shadow-2xl">
+      <div class="flex items-center gap-2 text-white text-xs font-bold">
+        <span class="w-7 shrink-0">크기</span>
+        <button id="btnScaleStepDown" type="button" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white font-black text-sm shrink-0">−</button>
+        <input id="scaleSlider" type="range" min="50" max="200" step="5" value="100" class="flex-1 h-2 accent-[#68A8DC]" />
+        <button id="btnScaleStepUp" type="button" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white font-black text-sm shrink-0">+</button>
+        <span id="scaleLabel" class="w-11 text-right font-black text-[#F26522] shrink-0">100%</span>
+      </div>
+      <div class="grid grid-cols-2 gap-x-3 gap-y-2 text-white text-[11px] font-bold">
+        <label class="flex items-center gap-1.5"><span class="w-7 shrink-0">좌우</span><input id="panXSlider" type="range" min="-50" max="50" step="1" value="0" class="flex-1 accent-[#68A8DC]" /></label>
+        <label class="flex items-center gap-1.5"><span class="w-7 shrink-0">상하</span><input id="panYSlider" type="range" min="-50" max="50" step="1" value="0" class="flex-1 accent-[#F26522]" /></label>
+      </div>
+      <div class="grid grid-cols-4 gap-1.5 pt-1">
+        <button id="btnPanCenter" type="button" class="h-9 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold">중앙</button>
+        <button id="btnScaleRestore" type="button" class="h-9 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold">원본 복구</button>
+        <button id="btnScaleCancel" type="button" class="h-9 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold">취소</button>
+        <button id="btnScaleApply" type="button" class="h-9 rounded-lg bg-[#F26522] hover:bg-[#d95619] text-white text-[11px] font-black">적용</button>
+      </div>
+    </div>
+
+    <!-- 크롭 보정 컨트롤 바 -->
     <div id="cropControls" class="hidden w-full max-w-md mt-2 mb-1 p-3.5 rounded-2xl bg-navy/95 border border-white/20 space-y-3 z-20 shadow-2xl">
       <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-white text-[11px] font-bold">
         <label class="flex items-center gap-2"><span class="w-7 shrink-0">좌</span><input id="cropLeft" type="range" min="0" max="40" step="1" value="5" class="flex-1 accent-[#68A8DC]" /></label>
@@ -1007,10 +1028,11 @@
       </div>
     </div>
 
-    <!-- 하단 동일 크기 보정 버튼 줄 -->
-    <div class="flex items-center justify-center gap-2.5 mt-2 z-20">
-      <button id="btnToggleTiltMode" type="button" class="w-[100px] h-10 rounded-full bg-navy/90 hover:bg-navy border border-gulfBlue/70 text-white text-xs font-black shadow-lg flex items-center justify-center whitespace-nowrap">기울기 보정</button>
-      <button id="btnToggleCropMode" type="button" class="w-[100px] h-10 rounded-full bg-navy/90 hover:bg-navy border border-gulf/70 text-white text-xs font-black shadow-lg flex items-center justify-center whitespace-nowrap">크롭 보정</button>
+    <!-- 하단 동일 크기 보정 버튼 줄 (기울기 · 크기 · 크롭) -->
+    <div class="flex items-center justify-center gap-2 mt-2 z-20">
+      <button id="btnToggleTiltMode" type="button" class="w-[96px] h-10 rounded-full bg-navy/90 hover:bg-navy border border-gulfBlue/70 text-white text-xs font-black shadow-lg flex items-center justify-center whitespace-nowrap">기울기 보정</button>
+      <button id="btnToggleScaleMode" type="button" class="w-[96px] h-10 rounded-full bg-navy/90 hover:bg-navy border border-white/40 text-white text-xs font-black shadow-lg flex items-center justify-center whitespace-nowrap">크기 보정</button>
+      <button id="btnToggleCropMode" type="button" class="w-[96px] h-10 rounded-full bg-navy/90 hover:bg-navy border border-gulf/70 text-white text-xs font-black shadow-lg flex items-center justify-center whitespace-nowrap">크롭 보정</button>
     </div>
 
     <p id="lightboxCaption" class="text-xs font-bold text-white/90 mt-2"></p>
@@ -1147,8 +1169,12 @@
     let lightboxImages = [];
     let lightboxIndex = 0;
     let tiltMode = false;
+    let scaleMode = false;
     let cropMode = false;
     let tiltAngle = 0;
+    let imageScale = 100;
+    let panX = 0;
+    let panY = 0;
     let lightboxOriginals = {};
 
     function getCurrentOriginalSrc() {
@@ -1162,49 +1188,57 @@
       return lightboxOriginals[lightboxIndex] || lightboxImages[lightboxIndex] || '';
     }
 
-    function setTiltMode(on) {
-      tiltMode = Boolean(on);
-      if (tiltMode) cropMode = false;
-      if (!tiltMode) tiltAngle = 0;
-      el.tiltGridOverlay?.classList.toggle('hidden', !tiltMode);
+    function applyLightboxTransform() {
+      if (!el.lightboxImg) return;
+      el.lightboxImg.style.transform = `translate(${panX}%, ${panY}%) rotate(${tiltAngle}deg) scale(${imageScale / 100})`;
+    }
+
+    function syncEditModeUI() {
+      el.tiltGridOverlay?.classList.toggle('hidden', !tiltMode && !scaleMode);
       el.tiltControls?.classList.toggle('hidden', !tiltMode);
+      el.scaleControls?.classList.toggle('hidden', !scaleMode);
       el.cropBoxOverlay?.classList.toggle('hidden', !cropMode);
       el.cropControls?.classList.toggle('hidden', !cropMode);
-      el.lightboxModal?.classList.toggle('edit-active', tiltMode || cropMode);
+      el.lightboxModal?.classList.toggle('edit-active', tiltMode || scaleMode || cropMode);
       if (el.btnToggleTiltMode) el.btnToggleTiltMode.textContent = tiltMode ? '기울기 닫기' : '기울기 보정';
+      if (el.btnToggleScaleMode) el.btnToggleScaleMode.textContent = scaleMode ? '크기 닫기' : '크기 보정';
       if (el.btnToggleCropMode) el.btnToggleCropMode.textContent = cropMode ? '크롭 닫기' : '크롭 보정';
       if (el.tiltSlider) el.tiltSlider.value = String(tiltAngle);
       if (el.tiltAngleLabel) el.tiltAngleLabel.textContent = `${tiltAngle.toFixed(1)}°`;
-      if (el.lightboxImg) el.lightboxImg.style.transform = `rotate(${tiltAngle}deg)`;
+      if (el.scaleSlider) el.scaleSlider.value = String(imageScale);
+      if (el.scaleLabel) el.scaleLabel.textContent = `${imageScale}%`;
+      if (el.panXSlider) el.panXSlider.value = String(panX);
+      if (el.panYSlider) el.panYSlider.value = String(panY);
+      applyLightboxTransform();
+    }
+
+    function setTiltMode(on) {
+      tiltMode = Boolean(on);
+      if (tiltMode) { scaleMode = false; cropMode = false; panX = 0; panY = 0; imageScale = 100; }
+      if (!tiltMode) tiltAngle = 0;
+      syncEditModeUI();
+    }
+
+    function setScaleMode(on) {
+      scaleMode = Boolean(on);
+      if (scaleMode) { tiltMode = false; cropMode = false; tiltAngle = 0; }
+      if (!scaleMode) { imageScale = 100; panX = 0; panY = 0; }
+      syncEditModeUI();
     }
 
     function setCropMode(on) {
       cropMode = Boolean(on);
-      if (cropMode) {
-        tiltMode = false;
-        tiltAngle = 0;
-        if (el.lightboxImg) el.lightboxImg.style.transform = 'rotate(0deg)';
-      }
-      el.tiltGridOverlay?.classList.toggle('hidden', !tiltMode);
-      el.tiltControls?.classList.toggle('hidden', !tiltMode);
-      el.cropBoxOverlay?.classList.toggle('hidden', !cropMode);
-      el.cropControls?.classList.toggle('hidden', !cropMode);
-      el.lightboxModal?.classList.toggle('edit-active', tiltMode || cropMode);
-      if (el.btnToggleTiltMode) el.btnToggleTiltMode.textContent = tiltMode ? '기울기 닫기' : '기울기 보정';
-      if (el.btnToggleCropMode) el.btnToggleCropMode.textContent = cropMode ? '크롭 닫기' : '크롭 보정';
-      updateCropOverlayBox();
+      if (cropMode) { tiltMode = false; scaleMode = false; tiltAngle = 0; imageScale = 100; panX = 0; panY = 0; }
+      syncEditModeUI();
+      if (cropMode) updateCropOverlayBox();
     }
 
     function updateCropOverlayBox() {
       if (!el.cropBoxOverlay) return;
-      const l = parseFloat(el.cropLeft?.value || 0);
-      const r = parseFloat(el.cropRight?.value || 0);
-      const t = parseFloat(el.cropTop?.value || 0);
-      const b = parseFloat(el.cropBottom?.value || 0);
-      el.cropBoxOverlay.style.left = `${l}%`;
-      el.cropBoxOverlay.style.right = `${r}%`;
-      el.cropBoxOverlay.style.top = `${t}%`;
-      el.cropBoxOverlay.style.bottom = `${b}%`;
+      el.cropBoxOverlay.style.left = `${parseFloat(el.cropLeft?.value || 0)}%`;
+      el.cropBoxOverlay.style.right = `${parseFloat(el.cropRight?.value || 0)}%`;
+      el.cropBoxOverlay.style.top = `${parseFloat(el.cropTop?.value || 0)}%`;
+      el.cropBoxOverlay.style.bottom = `${parseFloat(el.cropBottom?.value || 0)}%`;
     }
 
     function saveLightboxImageChange(newSrc, keepOriginal = true) {
@@ -1229,6 +1263,7 @@
       renderLightbox();
     }
 
+    // 회전 시 잘림 방지: 회전된 외곽 바운딩 박스로 캔버스 크기를 자동 조정
     function rotateDataUrlByAngle(dataUrl, deg) {
       return new Promise((resolve) => {
         if (!dataUrl || Math.abs(deg) < 0.05) { resolve(dataUrl); return; }
@@ -1239,17 +1274,44 @@
           const h = img.naturalHeight || img.height;
           const cos = Math.abs(Math.cos(rad));
           const sin = Math.abs(Math.sin(rad));
+          const newW = Math.round(w * cos + h * sin);
+          const newH = Math.round(w * sin + h * cos);
+          const canvas = document.createElement('canvas');
+          canvas.width = newW;
+          canvas.height = newH;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, newW, newH);
+          ctx.translate(newW / 2, newH / 2);
+          ctx.rotate(rad);
+          ctx.drawImage(img, -w / 2, -h / 2, w, h);
+          try { resolve(canvas.toDataURL('image/jpeg', 0.92)); } catch { resolve(dataUrl); }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    // 크기 + 중앙 위치(X/Y %) 적용
+    function scaleAndPanDataUrl(dataUrl, scalePct, offsetXPct, offsetYPct) {
+      return new Promise((resolve) => {
+        if (!dataUrl) { resolve(dataUrl); return; }
+        const img = new Image();
+        img.onload = () => {
+          const w = img.naturalWidth || img.width;
+          const h = img.naturalHeight || img.height;
+          const factor = scalePct / 100;
+          const dw = Math.round(w * factor);
+          const dh = Math.round(h * factor);
+          const dx = Math.round((w - dw) / 2 + (w * offsetXPct) / 100);
+          const dy = Math.round((h - dh) / 2 + (h * offsetYPct) / 100);
           const canvas = document.createElement('canvas');
           canvas.width = w;
           canvas.height = h;
           const ctx = canvas.getContext('2d');
           ctx.fillStyle = '#FFFFFF';
           ctx.fillRect(0, 0, w, h);
-          const scale = Math.max(cos + (h / w) * sin, (w / h) * sin + cos);
-          ctx.translate(w / 2, h / 2);
-          ctx.rotate(rad);
-          ctx.scale(scale, scale);
-          ctx.drawImage(img, -w / 2, -h / 2, w, h);
+          ctx.drawImage(img, dx, dy, dw, dh);
           try { resolve(canvas.toDataURL('image/jpeg', 0.92)); } catch { resolve(dataUrl); }
         };
         img.onerror = () => resolve(dataUrl);
@@ -3659,76 +3721,91 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         }
       });
 
-      // 라이트박스 (기울기 보정 · 크롭 보정 · 원본 복구)
+      // 라이트박스 (기울기 · 크기(+중앙 위치) · 크롭 보정 및 원본 복구)
       el.btnCloseLightbox?.addEventListener('click', (e) => {
         e.stopPropagation();
-        setTiltMode(false);
-        setCropMode(false);
+        setTiltMode(false); setScaleMode(false); setCropMode(false);
         el.lightboxModal.classList.add('hidden');
       });
       el.lightboxModal?.addEventListener('click', (e) => {
         if (e.target === el.lightboxModal) {
-          setTiltMode(false);
-          setCropMode(false);
+          setTiltMode(false); setScaleMode(false); setCropMode(false);
           el.lightboxModal.classList.add('hidden');
         }
       });
       el.lightboxModal?.addEventListener('contextmenu', (e) => {
-        if (tiltMode || cropMode || e.target?.id === 'lightboxImg') e.preventDefault();
+        if (tiltMode || scaleMode || cropMode || e.target?.id === 'lightboxImg') e.preventDefault();
       });
       el.lightboxImg?.addEventListener('dragstart', (e) => e.preventDefault());
 
-      el.btnToggleTiltMode?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        setTiltMode(!tiltMode);
-      });
-      el.btnToggleCropMode?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        setCropMode(!cropMode);
-      });
+      el.btnToggleTiltMode?.addEventListener('click', (e) => { e.stopPropagation(); setTiltMode(!tiltMode); });
+      el.btnToggleScaleMode?.addEventListener('click', (e) => { e.stopPropagation(); setScaleMode(!scaleMode); });
+      el.btnToggleCropMode?.addEventListener('click', (e) => { e.stopPropagation(); setCropMode(!cropMode); });
 
-      el.tiltSlider?.addEventListener('input', (e) => {
-        tiltAngle = parseFloat(e.target.value) || 0;
-        if (el.tiltAngleLabel) el.tiltAngleLabel.textContent = `${tiltAngle.toFixed(1)}°`;
-        if (el.lightboxImg) el.lightboxImg.style.transform = `rotate(${tiltAngle}deg)`;
-      });
       const updateTiltAngle = (nextVal) => {
         tiltAngle = Math.max(-90, Math.min(90, Math.round(nextVal * 10) / 10));
         if (el.tiltSlider) el.tiltSlider.value = String(tiltAngle);
         if (el.tiltAngleLabel) el.tiltAngleLabel.textContent = `${tiltAngle.toFixed(1)}°`;
-        if (el.lightboxImg) el.lightboxImg.style.transform = `rotate(${tiltAngle}deg)`;
+        applyLightboxTransform();
       };
-      el.btnTiltStepDown?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        updateTiltAngle(tiltAngle - 0.1);
-      });
-      el.btnTiltStepUp?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        updateTiltAngle(tiltAngle + 0.1);
-      });
+      el.tiltSlider?.addEventListener('input', (e) => updateTiltAngle(parseFloat(e.target.value) || 0));
+      el.btnTiltStepDown?.addEventListener('click', (e) => { e.stopPropagation(); updateTiltAngle(tiltAngle - 0.1); });
+      el.btnTiltStepUp?.addEventListener('click', (e) => { e.stopPropagation(); updateTiltAngle(tiltAngle + 0.1); });
       el.btnTiltRestore?.addEventListener('click', (e) => {
         e.stopPropagation();
         const origSrc = getCurrentOriginalSrc();
         if (origSrc) saveLightboxImageChange(origSrc, true);
-        tiltAngle = 0;
-        if (el.tiltSlider) el.tiltSlider.value = '0';
-        if (el.tiltAngleLabel) el.tiltAngleLabel.textContent = '0.0°';
-        if (el.lightboxImg) el.lightboxImg.style.transform = 'rotate(0deg)';
-        showToast('잘리기 전 원본 사진으로 복구했습니다.');
+        updateTiltAngle(0);
+        showToast('원본 사진으로 복구했습니다.');
       });
-      el.btnTiltCancel?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        setTiltMode(false);
-      });
+      el.btnTiltCancel?.addEventListener('click', (e) => { e.stopPropagation(); setTiltMode(false); });
       el.btnTiltApply?.addEventListener('click', async (e) => {
         e.stopPropagation();
-        // 누적 잘림 방지를 위해 항상 원본(original) 기준으로 회전 적용
         const baseSrc = getCurrentOriginalSrc();
         if (!baseSrc) return;
         const rotated = await rotateDataUrlByAngle(baseSrc, tiltAngle);
         saveLightboxImageChange(rotated, true);
         setTiltMode(false);
-        showToast('원본 기준 기울기 보정이 적용되었습니다.');
+        showToast('잘림 없는 회전 보정이 적용되었습니다.');
+      });
+
+      const updateImageScale = (nextVal) => {
+        imageScale = Math.max(50, Math.min(200, Math.round(nextVal / 5) * 5));
+        if (el.scaleSlider) el.scaleSlider.value = String(imageScale);
+        if (el.scaleLabel) el.scaleLabel.textContent = `${imageScale}%`;
+        applyLightboxTransform();
+      };
+      el.scaleSlider?.addEventListener('input', (e) => updateImageScale(parseFloat(e.target.value) || 100));
+      el.btnScaleStepDown?.addEventListener('click', (e) => { e.stopPropagation(); updateImageScale(imageScale - 5); });
+      el.btnScaleStepUp?.addEventListener('click', (e) => { e.stopPropagation(); updateImageScale(imageScale + 5); });
+      el.panXSlider?.addEventListener('input', (e) => { panX = parseFloat(e.target.value) || 0; applyLightboxTransform(); });
+      el.panYSlider?.addEventListener('input', (e) => { panY = parseFloat(e.target.value) || 0; applyLightboxTransform(); });
+      el.btnPanCenter?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        panX = 0; panY = 0;
+        if (el.panXSlider) el.panXSlider.value = '0';
+        if (el.panYSlider) el.panYSlider.value = '0';
+        applyLightboxTransform();
+      });
+      el.btnScaleRestore?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const origSrc = getCurrentOriginalSrc();
+        if (origSrc) saveLightboxImageChange(origSrc, true);
+        panX = 0; panY = 0;
+        if (el.panXSlider) el.panXSlider.value = '0';
+        if (el.panYSlider) el.panYSlider.value = '0';
+        updateImageScale(100);
+        showToast('원본 크기·위치로 복구했습니다.');
+      });
+      el.btnScaleCancel?.addEventListener('click', (e) => { e.stopPropagation(); setScaleMode(false); });
+      el.btnScaleApply?.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const curSrc = lightboxImages[lightboxIndex];
+        if (!curSrc) return;
+        const result = await scaleAndPanDataUrl(curSrc, imageScale, panX, panY);
+        saveLightboxImageChange(result, true);
+        setScaleMode(false);
+        showToast(`크기(${imageScale}%) 및 중앙 위치 보정이 적용되었습니다.`);
       });
 
       ['cropLeft', 'cropRight', 'cropTop', 'cropBottom'].forEach(id => {
@@ -3742,19 +3819,18 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         updateCropOverlayBox();
         showToast('크롭 전 원본 사진으로 복구했습니다.');
       });
-      el.btnCropCancel?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        setCropMode(false);
-      });
+      el.btnCropCancel?.addEventListener('click', (e) => { e.stopPropagation(); setCropMode(false); });
       el.btnCropApply?.addEventListener('click', async (e) => {
         e.stopPropagation();
         const curSrc = lightboxImages[lightboxIndex];
         if (!curSrc) return;
-        const l = parseFloat(el.cropLeft?.value || 0);
-        const r = parseFloat(el.cropRight?.value || 0);
-        const t = parseFloat(el.cropTop?.value || 0);
-        const b = parseFloat(el.cropBottom?.value || 0);
-        const cropped = await cropDataUrlByInsets(curSrc, l, r, t, b);
+        const cropped = await cropDataUrlByInsets(
+          curSrc,
+          parseFloat(el.cropLeft?.value || 0),
+          parseFloat(el.cropRight?.value || 0),
+          parseFloat(el.cropTop?.value || 0),
+          parseFloat(el.cropBottom?.value || 0)
+        );
         saveLightboxImageChange(cropped, true);
         setCropMode(false);
         showToast('크롭 보정이 적용되었습니다.');
@@ -3762,23 +3838,20 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
 
       el.btnLbPrev?.addEventListener('click', () => {
         if (!lightboxImages.length) return;
-        setTiltMode(false);
-        setCropMode(false);
+        setTiltMode(false); setScaleMode(false); setCropMode(false);
         lightboxIndex = (lightboxIndex - 1 + lightboxImages.length) % lightboxImages.length;
         renderLightbox();
       });
       el.btnLbNext?.addEventListener('click', () => {
         if (!lightboxImages.length) return;
-        setTiltMode(false);
-        setCropMode(false);
+        setTiltMode(false); setScaleMode(false); setCropMode(false);
         lightboxIndex = (lightboxIndex + 1) % lightboxImages.length;
         renderLightbox();
       });
       el.lightboxThumbs?.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-lb-idx]');
         if (!btn) return;
-        setTiltMode(false);
-        setCropMode(false);
+        setTiltMode(false); setScaleMode(false); setCropMode(false);
         lightboxIndex = Number(btn.dataset.lbIdx) || 0;
         renderLightbox();
       });
