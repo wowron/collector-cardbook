@@ -782,6 +782,34 @@
           <p id="aiConfirmCompText" class="text-amber-800 leading-relaxed"></p>
         </div>
 
+        <!-- 나머지 디테일 확인·수정 (1단계 최종 저장용) -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div>
+            <label class="block text-[10px] font-extrabold text-navy mb-1">출시가 (₩)</label>
+            <input id="aiConfirmReleaseKrw" type="text" inputmode="numeric" class="u-input" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-extrabold text-navy mb-1">출시가 ($)</label>
+            <input id="aiConfirmReleaseUsd" type="text" inputmode="decimal" class="u-input" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-extrabold text-navy mb-1">현재 시세 (₩)</label>
+            <input id="aiConfirmMarketKrw" type="text" inputmode="numeric" class="u-input" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-extrabold text-navy mb-1">현재 시세 ($)</label>
+            <input id="aiConfirmMarketUsd" type="text" inputmode="decimal" class="u-input" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[10px] font-extrabold text-navy mb-1">상품 특징 및 수집 의미</label>
+          <textarea id="aiConfirmSignificance" rows="2" class="w-full rounded-xl border border-line bg-white p-2 text-xs focus:outline-none focus:border-gulfBlue"></textarea>
+        </div>
+        <div>
+          <label class="block text-[10px] font-extrabold text-navy mb-1">실차 설명 (미니카 전용)</label>
+          <textarea id="aiConfirmRealCar" rows="2" class="w-full rounded-xl border border-line bg-white p-2 text-xs focus:outline-none focus:border-gulfBlue"></textarea>
+        </div>
+
         <!-- 세트 개별 모델 추출 요약 -->
         <div id="aiConfirmSetItemsWrap" class="hidden p-3 rounded-xl bg-ivory border border-line text-xs space-y-1">
           <p class="font-black text-navy">추출된 세트 내 개별 모델</p>
@@ -792,7 +820,7 @@
       <div class="px-4 py-3 border-t border-line bg-ivory/70 grid grid-cols-3 gap-2 shrink-0">
         <button id="btnAiConfirmCancel" type="button" class="u-btn bg-white text-navy border border-line">취소</button>
         <button id="btnAiConfirmReanalyze" type="button" class="u-btn bg-navy text-white">수정 후 재분석</button>
-        <button id="btnAiConfirmApply" type="button" class="u-btn bg-gulf hover:bg-[#d95619] text-white">맞습니다, 적용</button>
+        <button id="btnAiConfirmApply" type="button" class="u-btn bg-gulf hover:bg-[#d95619] text-white">최종 저장</button>
       </div>
     </div>
   </div>
@@ -2204,6 +2232,12 @@ JSON 스키마:
       }
 
       renderAiDuplicateWarning(d.brand, d.name);
+      if (el.aiConfirmReleaseKrw) el.aiConfirmReleaseKrw.value = d.releaseKrw ? Math.round(parseNumeric(d.releaseKrw)).toLocaleString('ko-KR') : '';
+      if (el.aiConfirmReleaseUsd) el.aiConfirmReleaseUsd.value = d.releaseUsd ? parseNumeric(d.releaseUsd).toFixed(2) : '';
+      if (el.aiConfirmMarketKrw) el.aiConfirmMarketKrw.value = d.marketKrw ? Math.round(parseNumeric(d.marketKrw)).toLocaleString('ko-KR') : '';
+      if (el.aiConfirmMarketUsd) el.aiConfirmMarketUsd.value = d.marketUsd ? parseNumeric(d.marketUsd).toFixed(2) : '';
+      if (el.aiConfirmSignificance) el.aiConfirmSignificance.value = d.significance || '';
+      if (el.aiConfirmRealCar) el.aiConfirmRealCar.value = d.realCar || '';
       el.aiConfirmModal.classList.remove('hidden');
     }
 
@@ -2244,8 +2278,50 @@ JSON 스키마:
         renderSetItemRows(Array.isArray(pendingAiData.setItems) ? pendingAiData.setItems : []);
       }
 
+      const activeImgs = getActiveFormImages();
+      const payload = {
+        id: editingId || `card-${Date.now()}`,
+        category: el.aiConfirmCategory.value,
+        brand: el.aiConfirmBrand.value.trim(),
+        name: el.aiConfirmName.value.trim(),
+        setType: el.aiConfirmSetType.value,
+        mint: el.aiConfirmMint.value,
+        year: parseNumeric(el.aiConfirmYear.value) || '',
+        quantity: Math.max(1, parseNumeric(el.aiConfirmQty.value)),
+        releaseKrw: parseNumeric(el.aiConfirmReleaseKrw?.value ?? pendingAiData.releaseKrw),
+        releaseUsd: parseNumeric(el.aiConfirmReleaseUsd?.value ?? pendingAiData.releaseUsd),
+        marketKrw: parseNumeric(el.aiConfirmMarketKrw?.value ?? pendingAiData.marketKrw),
+        marketUsd: parseNumeric(el.aiConfirmMarketUsd?.value ?? pendingAiData.marketUsd),
+        packageType: el.aiConfirmPackageType.value,
+        priceMeta: formPriceMeta,
+        setItems: Array.isArray(pendingAiData.setItems) ? pendingAiData.setItems.filter(s => s && s.name) : [],
+        componentCheck: {
+          isBoxOpened: el.aiConfirmMint.value !== 'MISB',
+          status: ['미확인', '완전 구성', '누락 있음'].includes(comp.status) ? comp.status : '미확인',
+          missing: Array.isArray(comp.missing) ? comp.missing : [],
+          note: comp.note || ''
+        },
+        significance: (el.aiConfirmSignificance?.value ?? pendingAiData.significance ?? '').trim(),
+        realCar: (el.aiConfirmRealCar?.value ?? pendingAiData.realCar ?? '').trim(),
+        image: activeImgs[0] || '',
+        images: activeImgs,
+        multiCutLayout: formMultiCutLayout,
+        createdAt: editingId ? (items.find(i => i.id === editingId)?.createdAt || Date.now()) : Date.now()
+      };
+      if (!payload.brand || !payload.name) {
+        showToast('브랜드와 제품명을 입력해 주세요.', true);
+        return;
+      }
+      if (editingId) {
+        items = items.map(i => i.id === editingId ? { ...i, ...payload } : i);
+      } else {
+        items.unshift(payload);
+      }
+      saveItems();
       el.aiConfirmModal.classList.add('hidden');
-      showToast('AI 분석 결과가 폼에 적용되었습니다.');
+      closeFormModal();
+      renderAll();
+      showToast('AI 분석 결과와 보정 이미지가 바로 저장되었습니다.');
     }
 
     async function runPriceRecheck() {
