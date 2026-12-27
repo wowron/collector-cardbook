@@ -897,11 +897,7 @@
 
   <!-- ==================== 9. 라이트박스 (크게 · 따로 보기) ==================== -->
   <div id="lightboxModal" class="hidden fixed inset-0 z-[90] bg-black/90 flex flex-col items-center justify-center p-3">
-    <div class="absolute top-4 right-4 z-30 flex items-center gap-2">
-      <button id="btnToggleTiltMode" type="button" class="w-[86px] h-11 rounded-full bg-navy/90 hover:bg-navy border border-gulfBlue/60 text-white text-xs font-black shadow-lg flex items-center justify-center whitespace-nowrap">기울기 보정</button>
-      <button id="btnToggleCropMode" type="button" class="w-[86px] h-11 rounded-full bg-navy/90 hover:bg-navy border border-gulf/60 text-white text-xs font-black shadow-lg flex items-center justify-center whitespace-nowrap">크롭 보정</button>
-      <button id="btnCloseLightbox" type="button" aria-label="사진 닫기" class="w-11 h-11 rounded-full bg-black/60 hover:bg-black/80 border border-white/30 text-white text-lg font-black flex items-center justify-center shadow-lg">✕</button>
-    </div>
+    <button id="btnCloseLightbox" type="button" aria-label="사진 닫기" class="absolute top-4 right-4 z-30 w-11 h-11 rounded-full bg-black/60 hover:bg-black/80 border border-white/30 text-white text-lg font-black flex items-center justify-center shadow-lg">✕</button>
     <div class="relative w-full max-w-4xl flex-1 flex items-center justify-center overflow-hidden">
       <button id="btnLbPrev" type="button" class="absolute left-2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white font-black z-20">‹</button>
       <div id="lightboxImgWrap" class="relative inline-flex items-center justify-center overflow-hidden rounded-xl max-h-[68vh] max-w-full">
@@ -919,8 +915,8 @@
       <button id="btnLbNext" type="button" class="absolute right-2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white font-black z-20">›</button>
     </div>
 
-    <!-- 기울기 보정 컨트롤 바 -->
-    <div id="tiltControls" class="hidden w-full max-w-md mt-auto mb-2 p-3.5 rounded-2xl bg-navy/95 border border-white/20 space-y-4 z-20 shadow-2xl">
+    <!-- 기울기 보정 컨트롤 바 (버튼 위) -->
+    <div id="tiltControls" class="hidden w-full max-w-md mt-2 mb-1 p-3.5 rounded-2xl bg-navy/95 border border-white/20 space-y-4 z-20 shadow-2xl">
       <div class="flex items-center gap-2.5 text-white text-xs font-bold">
         <span class="shrink-0">각도</span>
         <input id="tiltSlider" type="range" min="-15" max="15" step="0.1" value="0" class="flex-1 h-2 accent-[#F26522]" />
@@ -933,8 +929,8 @@
       </div>
     </div>
 
-    <!-- 크롭 보정 컨트롤 바 -->
-    <div id="cropControls" class="hidden w-full max-w-md mt-auto mb-2 p-3.5 rounded-2xl bg-navy/95 border border-white/20 space-y-3 z-20 shadow-2xl">
+    <!-- 크롭 보정 컨트롤 바 (버튼 위) -->
+    <div id="cropControls" class="hidden w-full max-w-md mt-2 mb-1 p-3.5 rounded-2xl bg-navy/95 border border-white/20 space-y-3 z-20 shadow-2xl">
       <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-white text-[11px] font-bold">
         <label class="flex items-center gap-2"><span class="w-7 shrink-0">좌</span><input id="cropLeft" type="range" min="0" max="40" step="1" value="5" class="flex-1 accent-[#68A8DC]" /></label>
         <label class="flex items-center gap-2"><span class="w-7 shrink-0">우</span><input id="cropRight" type="range" min="0" max="40" step="1" value="5" class="flex-1 accent-[#68A8DC]" /></label>
@@ -946,6 +942,12 @@
         <button id="btnCropCancel" type="button" class="h-9 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold">취소</button>
         <button id="btnCropApply" type="button" class="h-9 rounded-lg bg-[#F26522] hover:bg-[#d95619] text-white text-[11px] font-black">크롭 적용</button>
       </div>
+    </div>
+
+    <!-- 하단 동일 크기 보정 버튼 줄 -->
+    <div class="flex items-center justify-center gap-2.5 mt-2 z-20">
+      <button id="btnToggleTiltMode" type="button" class="w-[100px] h-10 rounded-full bg-navy/90 hover:bg-navy border border-gulfBlue/70 text-white text-xs font-black shadow-lg flex items-center justify-center whitespace-nowrap">기울기 보정</button>
+      <button id="btnToggleCropMode" type="button" class="w-[100px] h-10 rounded-full bg-navy/90 hover:bg-navy border border-gulf/70 text-white text-xs font-black shadow-lg flex items-center justify-center whitespace-nowrap">크롭 보정</button>
     </div>
 
     <p id="lightboxCaption" class="text-xs font-bold text-white/90 mt-2"></p>
@@ -2181,7 +2183,7 @@ ${customHint ? `\n[사용자 수정 힌트]\n${customHint}\n` : ''}
 규칙:
 1. brand와 name은 제조사 공식 영어 표기 기준(예: "Hot Wheels", "Mini GT", "Mercedes-Benz G 63 AMG 6x6").
 2. category는 반드시 "다이캐스트", "피규어", "기타" 중 하나.
-3. setType은 "단품", "풀세트", "파셜" 중 하나. 2대 이상 세트면 setItems 배열에 개별 차량/모델명을 담으세요.
+3. setType은 "단품", "풀세트", "파셜" 중 하나. 2대 이상 세트면 setItems 배열에 개별 차량/모델명을 담으세요. 단, 아예 2~5개 등이 한 포장으로 묶여 나오는 세트(2-Car Set, 5-Pack 등)는 내부 개수와 무관하게 기준 보유 수량(quantity)을 반드시 1로 설정하세요.
 4. mint는 사진 상태를 보고 "MISB"(미개봉), "MIB"(개봉 민트), "VNM", "Opened", "Loose" 중 하나.
 5. Mini GT인 경우 사진에서 박스인지 블리스터(카드)인지 판독하여 packageType에 "박스" 또는 "블리스터"를 넣고, 해당 패키지 기준 시세 하나만 marketKrw/marketUsd에 넣으세요.
 6. [시세 산정 엄격 규칙 - 혼선 금지]
@@ -2360,7 +2362,7 @@ JSON 스키마:
       el.aiConfirmYear.value = d.year || '';
       el.aiConfirmSetType.value = ['단품', '풀세트', '파셜'].includes(d.setType) ? d.setType : '단품';
       el.aiConfirmMint.value = ['MISB', 'MIB', 'VNM', 'Opened', 'Loose'].includes(d.mint) ? d.mint : 'MISB';
-      el.aiConfirmQty.value = Math.max(1, parseNumeric(d.quantity || 1));
+      el.aiConfirmQty.value = (d.setType === '풀세트' || d.setType === '파셜') ? 1 : Math.max(1, parseNumeric(d.quantity || 1));
       el.aiConfirmPriceTypeBadge.textContent = d.priceType || '추정 시세';
 
       const miniGt = isMiniGtBrand(d.brand);
