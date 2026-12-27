@@ -1481,6 +1481,8 @@
         try {
           return await fetch(url, { ...options, signal: ctrl.signal });
         } finally {
+        clearTimeout(timeoutId);
+        setButtonAnalyzingState(lastImageActionBtnId, false);
           clearTimeout(timer);
         }
       };
