@@ -1593,7 +1593,6 @@
         try {
           return await fetch(url, { ...options, signal: ctrl.signal });
         } finally {
-        setButtonAnalyzingState(lastImageActionBtnId, false);
           clearTimeout(timer);
         }
       };
@@ -1616,6 +1615,7 @@
         };
         let quotaErrSaved = null;
         for (const model of list) {
+          if (tried.size >= 3) break;
           if (tried.has(model) || _failedModelsSession.has(model)) continue;
           if (!preferImage && badModelRe.test(model)) continue;
           tried.add(model);
@@ -2305,7 +2305,10 @@ JSON 스키마:
         openAiConfirmModal(parsed);
         if (el.aiConfirmModal) el.aiConfirmModal.classList.add('hidden');
         applyAiDataToForm();
-        if (!editingId && !window._keepFormOpenAfterAi && el.fName?.value?.trim()) {
+        if (!editingId && !window._keepFormOpenAfterAi) {
+          if (!el.fName?.value?.trim()) {
+            el.fName.value = parsed?.name || parsed?.brand || '미확인 제품';
+          }
           el.cardForm?.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
           showToast(`AI 분석 및 카드 등록 완료 (${model})`);
         } else {
@@ -2739,14 +2742,32 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
       : null;
 
+    const DELETED_IDS_STORAGE = 'collector_cardbook_deleted_ids_v1';
+    const DELETED_META_ID = '__meta_deleted_ids__';
     const _lastSyncedSnapshot = new Map();
     let _sbSyncTimer = null;
+
+    function getLocalDeletedIds() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(DELETED_IDS_STORAGE) || '[]');
+        return Array.isArray(arr) ? arr.map(String) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveLocalDeletedIds(ids) {
+      const uniq = Array.from(new Set((ids || []).map(String).filter(Boolean))).slice(-500);
+      try { localStorage.setItem(DELETED_IDS_STORAGE, JSON.stringify(uniq)); } catch {}
+      return uniq;
+    }
 
     function scheduleSupabaseDirtySync() {
       if (!sbClient) return;
       clearTimeout(_sbSyncTimer);
       _sbSyncTimer = setTimeout(async () => {
-        const realItems = items.filter(it => it && it.id && !String(it.id).startsWith('sample-') && !String(it.id).startsWith('__meta_'));
+        const deletedSet = new Set(getLocalDeletedIds());
+        const realItems = items.filter(it => it && it.id && !String(it.id).startsWith('sample-') && !String(it.id).startsWith('__meta_') && !deletedSet.has(String(it.id)));
         for (const it of realItems) {
           const key = String(it.id);
           const snap = JSON.stringify(it);
@@ -2775,58 +2796,83 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
           console.warn('Supabase 로드 오류:', error.message);
           return;
         }
-        const remoteItems = Array.isArray(data)
-          ? data.map(row => row.data).filter(it => it && !String(it.id).startsWith('sample-') && !String(it.id).startsWith('__meta_'))
-          : [];
-        const localRealItems = items.filter(it => it && !String(it.id).startsWith('sample-') && !String(it.id).startsWith('__meta_'));
+        const rows = Array.isArray(data) ? data : [];
+
+        // 1) 삭제 이력(__meta_deleted_ids__) 병합
+        const deletedMetaRow = rows.find(r => String(r.id) === DELETED_META_ID);
+        const remoteDeleted = Array.isArray(deletedMetaRow?.data?.ids) ? deletedMetaRow.data.ids.map(String) : [];
+        const localDeleted = getLocalDeletedIds();
+        const mergedDeleted = saveLocalDeletedIds([...localDeleted, ...remoteDeleted]);
+        const deletedSet = new Set(mergedDeleted);
+
+        if (mergedDeleted.length > remoteDeleted.length) {
+          sbClient.from('cardbook_items').upsert({
+            id: DELETED_META_ID,
+            data: { id: DELETED_META_ID, ids: mergedDeleted, updatedAt: Date.now() },
+            updated_at: new Date().toISOString()
+          }).catch(() => {});
+        }
+
+        // 2) 삭제 이력에 있는 카드는 로컬·클라우드 양쪽에서 완전 제외
+        const remoteItems = rows
+          .map(row => row.data)
+          .filter(it => it && it.id && !String(it.id).startsWith('sample-') && !String(it.id).startsWith('__meta_') && !deletedSet.has(String(it.id)));
+        const localRealItems = items
+          .filter(it => it && it.id && !String(it.id).startsWith('sample-') && !String(it.id).startsWith('__meta_') && !deletedSet.has(String(it.id)));
+
+        rows.forEach(r => {
+          if (deletedSet.has(String(r.id))) {
+            sbClient.from('cardbook_items').delete().eq('id', String(r.id)).catch(() => {});
+          }
+        });
 
         if (remoteItems.length === 0 && localRealItems.length > 0) {
+          items = localRealItems;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch {}
           await syncAllToSupabase(true);
           localRealItems.forEach(it => _lastSyncedSnapshot.set(String(it.id), JSON.stringify(it)));
+          renderAll();
           return;
         }
 
-        if (remoteItems.length > 0 || localRealItems.length > 0) {
-          const remoteIdSet = new Set(remoteItems.map(it => String(it.id)));
-          const missingInRemote = localRealItems.filter(it => !remoteIdSet.has(String(it.id)));
+        const remoteIdSet = new Set(remoteItems.map(it => String(it.id)));
+        const missingInRemote = localRealItems.filter(it => !remoteIdSet.has(String(it.id)));
 
-          const mergedMap = new Map();
-          localRealItems.forEach(it => mergedMap.set(String(it.id), it));
-          remoteItems.forEach(it => {
-            const key = String(it.id);
-            const prev = mergedMap.get(key);
-            if (!prev || parseNumeric(it.createdAt) >= parseNumeric(prev.createdAt)) {
-              mergedMap.set(key, it);
-            }
-          });
-          items = Array.from(mergedMap.values()).sort((a, b) => parseNumeric(b.createdAt) - parseNumeric(a.createdAt));
-          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch {}
-          renderAll();
-          if (el.gsAutoStatusBadge) el.gsAutoStatusBadge.classList.remove('hidden');
+        const mergedMap = new Map();
+        localRealItems.forEach(it => mergedMap.set(String(it.id), it));
+        remoteItems.forEach(it => {
+          const key = String(it.id);
+          const prev = mergedMap.get(key);
+          if (!prev || parseNumeric(it.createdAt) >= parseNumeric(prev.createdAt)) {
+            mergedMap.set(key, it);
+          }
+        });
+        items = Array.from(mergedMap.values()).sort((a, b) => parseNumeric(b.createdAt) - parseNumeric(a.createdAt));
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch {}
+        renderAll();
+        if (el.gsAutoStatusBadge) el.gsAutoStatusBadge.classList.remove('hidden');
 
-          remoteItems.forEach(it => _lastSyncedSnapshot.set(String(it.id), JSON.stringify(it)));
+        remoteItems.forEach(it => _lastSyncedSnapshot.set(String(it.id), JSON.stringify(it)));
 
-          // 로컬에만 존재하고 Supabase에 누락된 카드 자동 업로드
-          if (missingInRemote.length > 0) {
-            let uploaded = 0;
-            for (const it of missingInRemote) {
-              try {
-                const { error: upErr } = await sbClient.from('cardbook_items').upsert({
-                  id: String(it.id),
-                  data: it,
-                  updated_at: new Date().toISOString()
-                });
-                if (!upErr) {
-                  _lastSyncedSnapshot.set(String(it.id), JSON.stringify(it));
-                  uploaded++;
-                }
-              } catch (e) {
-                console.warn('누락 카드 업로드 실패:', it.id, e);
+        if (missingInRemote.length > 0) {
+          let uploaded = 0;
+          for (const it of missingInRemote) {
+            try {
+              const { error: upErr } = await sbClient.from('cardbook_items').upsert({
+                id: String(it.id),
+                data: it,
+                updated_at: new Date().toISOString()
+              });
+              if (!upErr) {
+                _lastSyncedSnapshot.set(String(it.id), JSON.stringify(it));
+                uploaded++;
               }
+            } catch (e) {
+              console.warn('누락 카드 업로드 실패:', it.id, e);
             }
-            if (uploaded > 0 && typeof showToast === 'function') {
-              showToast(`☁️ 누락된 ${uploaded}개 카드를 Supabase에 자동 동기화했습니다.`);
-            }
+          }
+          if (uploaded > 0 && typeof showToast === 'function') {
+            showToast(`☁️ 누락된 ${uploaded}개 카드를 Supabase에 자동 동기화했습니다.`);
           }
         }
       } catch (err) {
@@ -2842,6 +2888,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
           data: item,
           updated_at: new Date().toISOString()
         });
+        _lastSyncedSnapshot.set(String(item.id), JSON.stringify(item));
         if (el.gsAutoStatusBadge) el.gsAutoStatusBadge.classList.remove('hidden');
       } catch (err) {
         console.warn('Supabase 저장 실패:', err);
@@ -2849,9 +2896,18 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
     }
 
     async function deleteItemFromSupabase(id) {
-      if (!sbClient || !id) return;
+      if (!id) return;
+      const targetId = String(id);
+      _lastSyncedSnapshot.delete(targetId);
+      const updatedDeleted = saveLocalDeletedIds([...getLocalDeletedIds(), targetId]);
+      if (!sbClient) return;
       try {
-        await sbClient.from('cardbook_items').delete().eq('id', String(id));
+        await sbClient.from('cardbook_items').upsert({
+          id: DELETED_META_ID,
+          data: { id: DELETED_META_ID, ids: updatedDeleted, updatedAt: Date.now() },
+          updated_at: new Date().toISOString()
+        });
+        await sbClient.from('cardbook_items').delete().eq('id', targetId);
       } catch (err) {
         console.warn('Supabase 삭제 실패:', err);
       }
@@ -5100,7 +5156,7 @@ JSON:
         wrap.id = 'categoryManagerModal';
         wrap.className = 'hidden fixed inset-0 z-[115] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4';
         wrap.innerHTML = `
-          <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 p-5 space-y-4 max-h-[85vh] flex flex-col">
+          <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 p-3.5 sm:p-4 space-y-3 h-[88dvh] max-h-[92dvh] flex flex-col overflow-hidden">
             <div class="flex items-center justify-between">
               <div>
                 <h3 class="text-base font-extrabold text-slate-900">대분류 항목 관리</h3>
@@ -5110,10 +5166,10 @@ JSON:
             </div>
             <div class="flex gap-2">
               <input id="newCategoryInput" type="text" maxlength="20" placeholder="새 대분류 입력 (예: 프라모델, 레고)"
-                class="flex-1 h-10 px-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-slate-700" />
-              <button type="button" id="btnAddCategory" class="h-10 px-4 rounded-xl bg-navy hover:bg-navy/90 text-white text-xs font-extrabold whitespace-nowrap">추가</button>
+                class="flex-1 min-w-0 w-0 h-9 px-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-slate-700" />
+              <button type="button" id="btnAddCategory" class="h-9 px-3.5 shrink-0 rounded-xl bg-navy hover:bg-navy/90 text-white text-xs font-extrabold whitespace-nowrap">추가</button>
             </div>
-            <div id="categoryManagerList" class="overflow-y-auto space-y-2 pr-0.5 flex-1"></div>
+            <div id="categoryManagerList" class="overflow-y-auto space-y-1.5 pr-0.5 flex-1 min-h-0"></div>
             <button type="button" id="btnDoneCatModal" class="w-full h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">닫기</button>
           </div>
         `;
@@ -5151,12 +5207,12 @@ JSON:
         listEl.innerHTML = categories.map((cat, idx) => {
           const count = Array.isArray(items) ? items.filter(it => (it?.category || '') === cat).length : 0;
           return `
-            <div class="flex items-center gap-1.5 p-2 rounded-xl border border-slate-200 bg-slate-50" data-cat-row="${idx}">
+            <div class="flex items-center gap-1 p-1.5 rounded-xl border border-slate-200 bg-slate-50 w-full overflow-hidden" data-cat-row="${idx}">
               <input type="text" value="${escapeHtml(cat)}" maxlength="20" data-cat-edit="${idx}"
-                class="flex-1 h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-slate-600" />
-              <span class="text-[11px] font-bold text-slate-400 px-1 whitespace-nowrap">${count}개</span>
-              <button type="button" data-cat-save="${idx}" class="h-8 px-2.5 rounded-lg bg-navy text-white text-[11px] font-bold whitespace-nowrap">수정</button>
-              <button type="button" data-cat-del="${idx}" class="h-8 px-2.5 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-[11px] font-bold whitespace-nowrap">삭제</button>
+                class="flex-1 min-w-0 w-0 h-8 px-2 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-slate-600" />
+              <span class="text-[10px] font-bold text-slate-400 px-0.5 shrink-0 whitespace-nowrap">${count}개</span>
+              <button type="button" data-cat-save="${idx}" class="h-8 px-2 rounded-lg bg-navy text-white text-[11px] font-bold shrink-0 whitespace-nowrap">수정</button>
+              <button type="button" data-cat-del="${idx}" class="h-8 px-2 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-[11px] font-bold shrink-0 whitespace-nowrap">삭제</button>
             </div>
           `;
         }).join('');
