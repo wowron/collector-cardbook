@@ -1,24 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0B1F3F"/>
-  <!-- 걸프 레이싱 세로 스트라이프 (카드북 책등 포인트) -->
-  <rect x="64" y="56" width="22" height="400" rx="11" fill="#68A8DC"/>
-  <rect x="94" y="56" width="12" height="400" rx="6" fill="#F26522"/>
-  <!-- 뒤쪽 겹쳐진 컬렉션 카드 -->
-  <rect x="164" y="96" width="268" height="332" rx="28" fill="#18355E" stroke="#68A8DC" stroke-opacity="0.45" stroke-width="6" transform="rotate(6 298 262)"/>
-  <!-- 메인 컬렉션 카드 -->
-  <rect x="142" y="84" width="268" height="344" rx="28" fill="#FBF9F5"/>
-  <!-- 카드 상단 걸프 블루 쇼케이스 영역 -->
-  <rect x="166" y="108" width="220" height="180" rx="18" fill="#68A8DC"/>
-  <!-- 쇼케이스 하단 다크 스탠드 -->
-  <path d="M166 236 H386 V270 A18 18 0 0 1 368 288 H184 A18 18 0 0 1 166 270 Z" fill="#0B1F3F"/>
-  <!-- 미니 다이캐스트 레이싱카 실루엣 (걸프 오렌지) -->
-  <path d="M198 228 L222 194 Q236 178 268 178 H302 Q330 178 346 200 L360 218 Q364 226 356 232 H202 Q194 232 198 228 Z" fill="#F26522"/>
-  <path d="M236 196 H298 L314 212 H224 Z" fill="#FBF9F5" opacity="0.9"/>
-  <circle cx="232" cy="234" r="18" fill="#0B1F3F" stroke="#FBF9F5" stroke-width="5"/>
-  <circle cx="326" cy="234" r="18" fill="#0B1F3F" stroke="#FBF9F5" stroke-width="5"/>
-  <!-- 카드 하단 스펙 바 & 오렌지 배지 -->
-  <rect x="166" y="312" width="136" height="18" rx="9" fill="#0B1F3F"/>
-  <rect x="166" y="344" width="96" height="12" rx="6" fill="#68A8DC"/>
-  <rect x="316" y="312" width="70" height="44" rx="12" fill="#F26522"/>
-  <path d="M351 322 L354.5 330 L363 331 L356.5 337 L358 345 L351 341 L344 345 L345.5 337 L339 331 L347.5 330 Z" fill="#FBF9F5"/>
+  <rect width="512" height="512" rx="112" fill="#1e293b"/>
+  <rect x="96" y="76" width="320" height="360" rx="32" fill="#f8f6f2"/>
+  <rect x="132" y="116" width="248" height="176" rx="18" fill="#ea580c"/>
+  <rect x="132" y="320" width="168" height="24" rx="12" fill="#1e293b"/>
+  <rect x="132" y="362" width="220" height="20" rx="10" fill="#94a3b8"/>
 </svg>

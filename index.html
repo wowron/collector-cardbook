@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>컬렉터 카드북 (Collector's Cardbook)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -275,6 +275,39 @@
       overflow-y: auto !important;
     }
     /* === AI_CONFIRM_TOP_GAP_END === */
+  
+    /* === PWA_CLEAN_UI_START === */
+    html, body {
+      overscroll-behavior-y: none !important;
+      overscroll-behavior-x: none !important;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .dual-precision-grid {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 0.5rem !important;
+      width: 100% !important;
+    }
+    .dual-precision-btn {
+      width: 100% !important;
+      min-height: 2.75rem !important;
+      padding: 0.6rem 0.5rem !important;
+      border-radius: 0.75rem !important;
+      font-size: 0.8125rem !important;
+      font-weight: 700 !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 0.35rem !important;
+      white-space: nowrap !important;
+      margin: 0 !important;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    .dual-precision-btn:disabled {
+      opacity: 0.65 !important;
+      cursor: not-allowed !important;
+    }
+    /* === PWA_CLEAN_UI_END === */
   </style>
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
@@ -283,6 +316,16 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="컬렉션 카드북" />
   <meta name="theme-color" content="#0B1F3F" />
+  <!-- === PWA_APP_HEAD_START === -->
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <meta name="theme-color" content="#1e293b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="카드북">
+  <!-- === PWA_APP_HEAD_END === -->
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -1518,6 +1561,10 @@
       timeoutMs = 15000
     }) {
       if (window._forceGooglePrecisionSearch) useSearch = true;
+      if (window._pendingInfoPhoto && Array.isArray(parts)) {
+        parts = [...parts, { inlineData: window._pendingInfoPhoto }];
+        window._pendingInfoPhoto = null;
+      }
       const storageKey = preferImage ? WORKING_IMG_MODEL_STORAGE : WORKING_MODEL_STORAGE;
       const savedModel = localStorage.getItem(storageKey) || '';
       const baseList = Array.from(new Set([
@@ -4347,6 +4394,413 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       };
     })();
     // === JSON_PARSE_FIX_END ===
+
+  
+    // === INFO_PHOTO_PRECISION_START ===
+    (function initInfoPhotoPrecisionFeature() {
+      let _infoPhotoCallback = null;
+      let _infoPhotoModal = null;
+
+      function fileToHighResBase64(file, maxDim = 1600, quality = 0.9) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('사진을 읽지 못했습니다.'));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('이미지 변환에 실패했습니다.'));
+            img.onload = () => {
+              let w = img.naturalWidth || img.width;
+              let h = img.naturalHeight || img.height;
+              if (w > maxDim || h > maxDim) {
+                const ratio = Math.min(maxDim / w, maxDim / h);
+                w = Math.round(w * ratio);
+                h = Math.round(h * ratio);
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL('image/jpeg', quality);
+              const base64 = dataUrl.split(',')[1] || '';
+              resolve({ mimeType: 'image/jpeg', data: base64 });
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function imageUrlToBase64(src) {
+        if (!src || typeof src !== 'string') return null;
+        if (src.startsWith('data:image/')) {
+          const m = src.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+          if (m) return { mimeType: m[1], data: m[2] };
+          return null;
+        }
+        try {
+          const res = await fetch(src, { mode: 'cors' });
+          if (!res.ok) return null;
+          const blob = await res.blob();
+          return await fileToHighResBase64(blob, 1200, 0.85);
+        } catch {
+          return null;
+        }
+      }
+
+      function ensureInfoPhotoModal() {
+        if (_infoPhotoModal) return _infoPhotoModal;
+        const wrap = document.createElement('div');
+        wrap.id = 'infoPhotoPickerModal';
+        wrap.className = 'fixed inset-0 z-[120] hidden flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4';
+        wrap.innerHTML = `
+          <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl border border-slate-200 p-5 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">제품 정보 사진 추가</h3>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                  박스 뒷면·바코드·품번(SKU) 사진을 올리면 기존 메인 사진과 함께 정밀 판독합니다. (판독 후 저장되지 않음)
+                </p>
+              </div>
+              <button type="button" id="btnCloseInfoPhotoModal" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center font-bold">✕</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" id="btnInfoPhotoCamera" class="flex flex-col items-center justify-center gap-1.5 py-3.5 px-2 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold">
+                <span class="text-xl">📷</span>
+                <span>사진 촬영</span>
+              </button>
+              <button type="button" id="btnInfoPhotoUpload" class="flex flex-col items-center justify-center gap-1.5 py-3.5 px-2 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold">
+                <span class="text-xl">🖼️</span>
+                <span>업로드</span>
+              </button>
+              <button type="button" id="btnInfoPhotoPaste" class="flex flex-col items-center justify-center gap-1.5 py-3.5 px-2 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold">
+                <span class="text-xl">📋</span>
+                <span>붙여넣기</span>
+              </button>
+            </div>
+            <input type="file" id="infoPhotoCameraInput" accept="image/*" capture="environment" class="hidden">
+            <input type="file" id="infoPhotoUploadInput" accept="image/*" class="hidden">
+            <button type="button" id="btnCancelInfoPhotoModal" class="w-full py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-bold hover:bg-slate-50">취소</button>
+          </div>
+        `;
+        document.body.appendChild(wrap);
+        _infoPhotoModal = wrap;
+
+        const closeModal = () => {
+          wrap.classList.add('hidden');
+          _infoPhotoCallback = null;
+        };
+
+        const handleFile = async (file) => {
+          if (!file) return;
+          const cb = _infoPhotoCallback;
+          closeModal();
+          if (!cb) return;
+          try {
+            const imgData = await fileToHighResBase64(file, 1600, 0.9);
+            await cb(imgData);
+          } catch (err) {
+            if (typeof showToast === 'function') showToast(err?.message || '사진 처리에 실패했습니다.', true);
+          }
+        };
+
+        wrap.querySelector('#btnCloseInfoPhotoModal').addEventListener('click', closeModal);
+        wrap.querySelector('#btnCancelInfoPhotoModal').addEventListener('click', closeModal);
+        wrap.addEventListener('click', (e) => { if (e.target === wrap) closeModal(); });
+
+        const camIn = wrap.querySelector('#infoPhotoCameraInput');
+        const upIn = wrap.querySelector('#infoPhotoUploadInput');
+
+        wrap.querySelector('#btnInfoPhotoCamera').addEventListener('click', () => { camIn.value = ''; camIn.click(); });
+        wrap.querySelector('#btnInfoPhotoUpload').addEventListener('click', () => { upIn.value = ''; upIn.click(); });
+        camIn.addEventListener('change', (e) => handleFile(e.target.files?.[0]));
+        upIn.addEventListener('change', (e) => handleFile(e.target.files?.[0]));
+
+        wrap.querySelector('#btnInfoPhotoPaste').addEventListener('click', async () => {
+          try {
+            if (!navigator.clipboard || !navigator.clipboard.read) {
+              if (typeof showToast === 'function') showToast('이 브라우저에서는 Ctrl+V(길게 눌러 붙여넣기)를 사용해 주세요.', true);
+              return;
+            }
+            const clipItems = await navigator.clipboard.read();
+            for (const ci of clipItems) {
+              const imgType = ci.types.find(t => t.startsWith('image/'));
+              if (imgType) {
+                const blob = await ci.getType(imgType);
+                await handleFile(blob);
+                return;
+              }
+            }
+            if (typeof showToast === 'function') showToast('클립보드에 복사된 이미지가 없습니다.', true);
+          } catch {
+            if (typeof showToast === 'function') showToast('클립보드 접근이 차단되었습니다. 업로드 또는 촬영을 이용해 주세요.', true);
+          }
+        });
+
+        // 정보 사진 모달이 열려 있을 때 Ctrl+V 붙여넣기를 가로채서 메인 사진을 덮어쓰지 않도록 보호
+        document.addEventListener('paste', (e) => {
+          if (!_infoPhotoModal || _infoPhotoModal.classList.contains('hidden')) return;
+          const itemsList = e.clipboardData?.items || [];
+          for (const it of itemsList) {
+            if (it.type && it.type.startsWith('image/')) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+              handleFile(it.getAsFile());
+              return;
+            }
+          }
+        }, true);
+
+        return wrap;
+      }
+
+      function openInfoPhotoPicker(callback) {
+        const modal = ensureInfoPhotoModal();
+        _infoPhotoCallback = callback;
+        modal.classList.remove('hidden');
+      }
+
+      // 1) AI 분석 확인 창: 기존 메인 사진 + 추가 정보 사진 2장으로 전면 재분석
+      async function runAiConfirmInfoPhotoAnalyze(infoImgData, triggerBtn) {
+        const origHtml = triggerBtn ? triggerBtn.innerHTML : '';
+        let sec = 0;
+        const timer = setInterval(() => {
+          sec += 1;
+          if (triggerBtn) triggerBtn.innerHTML = `<span>📷 정밀 판독 중 ${sec}s...</span>`;
+        }, 1000);
+        if (triggerBtn) {
+          triggerBtn.disabled = true;
+          triggerBtn.innerHTML = '<span>📷 정밀 판독 중...</span>';
+        }
+        window._pendingInfoPhoto = infoImgData;
+        window._forceGooglePrecisionSearch = true;
+        try {
+          const userNote = document.getElementById('aiReanalyzeHint')?.value?.trim() || '';
+          const hint = [
+            userNote,
+            '함께 첨부된 마지막 사진은 제품 박스 뒷면·바코드·품번(SKU) 정보 사진입니다. 이 사진의 품번(SKU), 바코드 숫자, 공식 시리즈명, 저작권 연도를 최우선 기준으로 삼아 기존 메인 사진의 정확한 모델·에디션·출시가·현재 시세·특징을 전면 재판독하세요.'
+          ].filter(Boolean).join(' / ');
+          if (typeof runAiAnalyze === 'function') {
+            await runAiAnalyze(hint);
+          }
+        } finally {
+          clearInterval(timer);
+          window._pendingInfoPhoto = null;
+          window._forceGooglePrecisionSearch = false;
+          if (triggerBtn) {
+            triggerBtn.disabled = false;
+            triggerBtn.innerHTML = origHtml;
+          }
+        }
+      }
+
+      // 2) 시세 재확인 창: 기존 카드 메인 사진 + 추가 정보 사진 2장 판독 -> 제품명 다르면 전체 정보 전면 갱신
+      async function runPriceRecheckWithInfoPhoto(infoImgData, triggerBtn) {
+        const item = Array.isArray(items) ? items.find(i => i.id === activeDetailId) : null;
+        if (!item) return;
+        const apiKey = typeof getApiKeyOrPrompt === 'function'
+          ? getApiKeyOrPrompt(() => runPriceRecheckWithInfoPhoto(infoImgData, triggerBtn))
+          : '';
+        if (!apiKey) return;
+
+        const origHtml = triggerBtn ? triggerBtn.innerHTML : '';
+        const gBtn = document.getElementById('btnPriceGoogleSearch');
+        let sec = 0;
+        const timer = setInterval(() => {
+          sec += 1;
+          if (triggerBtn) triggerBtn.innerHTML = `<span>📷 정밀 판독 중 ${sec}s...</span>`;
+        }, 1000);
+        if (triggerBtn) {
+          triggerBtn.disabled = true;
+          triggerBtn.innerHTML = '<span>📷 정밀 판독 중...</span>';
+        }
+        if (gBtn) gBtn.disabled = true;
+        if (el.btnSubmitRecheck) el.btnSubmitRecheck.disabled = true;
+
+        window._forceGooglePrecisionSearch = true;
+        try {
+          const reason = el.recheckReasonInput?.value?.trim() || '제품 정보 사진(뒷면/바코드/품번) 기반 전체 정보 및 시세 정밀 재확인';
+          const mainSrc = item.photo || item.mainPhoto || item.image || item.img || (Array.isArray(item.photos) ? item.photos[0] : '') || '';
+          const mainImgData = await imageUrlToBase64(mainSrc);
+
+          const prompt = `당신은 다이캐스트·피규어 컬렉션 전문 감정사입니다.
+첨부된 사진(기존 메인 제품 사진 + 추가된 박스 뒷면/바코드/품번 정보 사진)을 함께 판독하고 구글 검색으로 정확한 단일 제품과 최신 시세를 확인하세요.
+
+현재 등록된 카드 정보:
+- 대분류: ${item.category || '미지정'}
+- 브랜드: ${item.brand || ''}
+- 제품명: ${item.name || ''}
+- 출시연도: ${item.year || '연도미상'}
+- 구성유형: ${item.setType || '단품'} / 상태: ${item.mint || 'MIB'}
+- 패키지: ${item.packageType || ''}
+- 기존 출시가: ${item.releaseKrw || 0}원 / $${item.releaseUsd || 0}
+- 기존 시세: ${item.marketKrw || 0}원 / $${item.marketUsd || 0}
+- 사용자 요청 사유: ${reason}
+
+중요 지침:
+1. 정보 사진에 보이는 품번(SKU), 바코드(UPC/EAN), 공식 시리즈명, 에디션명, 저작권 연도를 최우선 근거로 정확한 제품을 특정하세요.
+2. 기존 등록된 제품명/브랜드/연도/에디션이 실제 제품과 다르면 isDifferentProduct를 true로 두고 모든 항목을 정확한 제품 기준으로 완전히 새로 작성하세요.
+3. 하위 보급형 라인업이나 노박스(Loose) 가격과 혼동하지 말고, 동일 에디션·패키지·상태 기준의 실제 최근 거래가(eBay Sold 및 국내 시세)로 산정하세요.
+4. 반드시 아래 순수 JSON 형식으로만 응답하세요.
+
+JSON:
+{
+  "isDifferentProduct": true,
+  "category": "다이캐스트 또는 피규어 또는 레고 또는 기타",
+  "brand": "정확한 브랜드명",
+  "name": "제조사 공식 영어 기준 정확한 제품명",
+  "year": "출시연도 4자리 숫자 (예: 2023)",
+  "setType": "단품 또는 세트",
+  "packageType": "박스 또는 블리스터 (Mini GT가 아니면 빈 문자열)",
+  "releaseKrw": 0,
+  "releaseUsd": 0,
+  "marketKrw": 0,
+  "marketUsd": 0,
+  "priceType": "신품 기준 또는 중고 기준",
+  "priceNote": "품번/바코드 판독 결과 및 시세 산정 근거 (한국어)",
+  "significance": "이 제품/에디션의 특징과 희소성 설명 (한국어)",
+  "realCar": "실차 또는 원작 캐릭터/시리즈 설명 (한국어)"
+}`;
+
+          const parts = [{ text: prompt }];
+          if (mainImgData) parts.push({ inlineData: mainImgData });
+          parts.push({ inlineData: infoImgData });
+
+          const { data, model } = await callGeminiWithFallback({
+            apiKey,
+            parts,
+            models: TEXT_MODEL_FALLBACKS,
+            responseMimeType: 'application/json',
+            useSearch: true,
+            timeoutMs: 30000
+          });
+
+          const res = parseJsonFromGeminiText(extractTextFromGemini(data));
+
+          const prevTitle = `${item.brand || ''} ${item.name || ''}`.trim().toLowerCase();
+          const nextTitle = `${res.brand || item.brand || ''} ${res.name || item.name || ''}`.trim().toLowerCase();
+          const productChanged = Boolean(res.isDifferentProduct) || (nextTitle && nextTitle !== prevTitle);
+
+          // 시세는 항상 갱신
+          const newMarketKrw = Math.round(parseNumeric(res.marketKrw));
+          const newMarketUsd = parseNumeric(res.marketUsd);
+          if (newMarketKrw > 0) item.marketKrw = newMarketKrw;
+          if (newMarketUsd > 0) item.marketUsd = newMarketUsd;
+          item.priceMeta = {
+            ...(item.priceMeta || {}),
+            type: res.priceType || item.priceMeta?.type || '정밀 판독 시세',
+            note: res.priceNote || reason
+          };
+
+          // 제품명이 다르게 판명되거나 상세 보정이 필요하면 전체 필드 전면 갱신
+          if (productChanged) {
+            if (res.category) item.category = String(res.category).trim();
+            if (res.brand) item.brand = String(res.brand).trim();
+            if (res.name) item.name = String(res.name).trim();
+            if (res.year) item.year = String(res.year).trim();
+            if (res.setType) item.setType = String(res.setType).trim();
+            if (res.packageType && typeof isMiniGtBrand === 'function' && isMiniGtBrand(item.brand)) {
+              item.packageType = String(res.packageType).trim();
+            }
+            const newRelKrw = Math.round(parseNumeric(res.releaseKrw));
+            const newRelUsd = parseNumeric(res.releaseUsd);
+            if (newRelKrw > 0) item.releaseKrw = newRelKrw;
+            if (newRelUsd > 0) item.releaseUsd = newRelUsd;
+
+            if (res.significance) {
+              if ('significance' in item || !('description' in item)) item.significance = String(res.significance).trim();
+              if ('features' in item) item.features = String(res.significance).trim();
+              if ('description' in item) item.description = String(res.significance).trim();
+            }
+            if (res.realCar) {
+              if ('realCar' in item || !('realCarInfo' in item)) item.realCar = String(res.realCar).trim();
+              if ('realCarInfo' in item) item.realCarInfo = String(res.realCar).trim();
+            }
+          }
+
+          saveItems();
+          el.priceRecheckModal.classList.add('hidden');
+          openDetailModal(item.id);
+          renderAll();
+          showToast(
+            productChanged
+              ? `제품 정보 사진 판독 완료: 제품명·전체 정보 및 시세가 갱신되었습니다 (${model})`
+              : `제품 정보 사진 기반 시세 재확인 완료 (${model})`
+          );
+        } catch (err) {
+          showToast(err?.message || '제품 정보 사진 판독에 실패했습니다.', true);
+        } finally {
+          clearInterval(timer);
+          window._forceGooglePrecisionSearch = false;
+          if (triggerBtn) {
+            triggerBtn.disabled = false;
+            triggerBtn.innerHTML = origHtml;
+          }
+          if (gBtn) gBtn.disabled = false;
+          if (el.btnSubmitRecheck) el.btnSubmitRecheck.disabled = false;
+        }
+      }
+
+      // 3) 버튼 2열 동일 크기 배치 (왼쪽: 제품 정보 추가 / 오른쪽: 구글 정밀 검색)
+      function mountDualButtons(container, googleBtn, newBtnId, onClickInfoBtn) {
+        if (!container || !googleBtn) return;
+        if (container.querySelector('#' + newBtnId)) return;
+
+        const grid = document.createElement('div');
+        grid.className = 'dual-precision-grid';
+
+        const infoBtn = document.createElement('button');
+        infoBtn.type = 'button';
+        infoBtn.id = newBtnId;
+        infoBtn.className = 'dual-precision-btn bg-amber-500 hover:bg-amber-600 text-white shadow-sm';
+        infoBtn.innerHTML = '<span>📷 제품 정보 추가</span>';
+        infoBtn.addEventListener('click', () => onClickInfoBtn(infoBtn));
+
+        googleBtn.classList.add('dual-precision-btn');
+        googleBtn.classList.remove('w-full', 'mt-2', 'mb-2');
+
+        const parent = googleBtn.parentNode;
+        parent.insertBefore(grid, googleBtn);
+        grid.appendChild(infoBtn);
+        grid.appendChild(googleBtn);
+      }
+
+      function setupAllDualButtons() {
+        // A. 시세 재확인 모달
+        const priceModal = document.getElementById('priceRecheckModal');
+        const priceGoogleBtn = document.getElementById('btnPriceGoogleSearch');
+        if (priceModal && priceGoogleBtn) {
+          mountDualButtons(priceModal, priceGoogleBtn, 'btnPriceInfoPhoto', (btn) => {
+            openInfoPhotoPicker((imgData) => runPriceRecheckWithInfoPhoto(imgData, btn));
+          });
+        }
+
+        // B. AI 분석 확인 모달
+        const aiModal = document.getElementById('aiConfirmModal');
+        if (aiModal) {
+          const aiGoogleBtn =
+            aiModal.querySelector('#btnAiGooglePrecision, #btnAiGoogleSearch') ||
+            Array.from(aiModal.querySelectorAll('button')).find(b => /구글\s*정밀\s*검색/.test(b.textContent || ''));
+          if (aiGoogleBtn) {
+            mountDualButtons(aiModal, aiGoogleBtn, 'btnAiInfoPhoto', (btn) => {
+              openInfoPhotoPicker((imgData) => runAiConfirmInfoPhotoAnalyze(imgData, btn));
+            });
+          }
+        }
+      }
+
+      // 초기 실행 + 동적 생성 대응
+      setupAllDualButtons();
+      setTimeout(setupAllDualButtons, 300);
+      ['aiConfirmModal', 'priceRecheckModal'].forEach((id) => {
+        const m = document.getElementById(id);
+        if (!m) return;
+        new MutationObserver(() => setupAllDualButtons()).observe(m, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+      });
+    })();
+    // === INFO_PHOTO_PRECISION_END ===
 
   </script>
 </body>
