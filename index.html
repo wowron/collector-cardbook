@@ -1541,11 +1541,16 @@
         if ((useSearch || window._forceGooglePrecisionSearch) && Array.isArray(list)) {
           list = Array.from(new Set([
             'gemini-2.5-flash',
-            'gemini-2.5-pro',
             'gemini-2.0-flash',
+            'gemini-2.5-pro',
             ...list.filter(m => !/lite|image|tts|audio|gemma|embedding|aqa|thinking|learnlm|robotics|veo|imagen|3\.5|3\.0/i.test(m))
           ]));
         }
+        const hasUsableText = (d) => {
+          if (preferImage) return true;
+          const t = typeof extractTextFromGemini === 'function' ? extractTextFromGemini(d) : '';
+          return Boolean(t && t.trim());
+        };
         for (const model of list) {
           if (tried.has(model) || _failedModelsSession.has(model)) continue;
           if (!preferImage && /image|tts|audio|gemma|embedding|aqa|thinking|learnlm|robotics|veo|imagen|computer-use/i.test(model)) continue;
@@ -1563,7 +1568,7 @@
               }
               if (responseModalities) genConfig.responseModalities = responseModalities;
               if (withThinkingCfg && !preferImage && /gemini-2\.5-flash/i.test(model)) {
-                genConfig.thinkingConfig = { thinkingBudget: (withSearch || window._forceGooglePrecisionSearch) ? 512 : 0 };
+                genConfig.thinkingConfig = { thinkingBudget: 0 };
               }
               if (withFast && !preferImage && !window._forceGooglePrecisionSearch) {
                 genConfig.temperature = 0.2;
@@ -1581,15 +1586,24 @@
             };
 
             let { res, data } = await sendReq(useSearch, fastMode, true, true);
-            if (!res.ok && res.status === 400) {
-              // 400 충돌 시 검색·thinkingConfig·responseMimeType 강제 옵션을 모두 해제하고 순수 요청으로 재시도
-              ({ res, data } = await sendReq(false, false, false, false));
+            if ((!res.ok && res.status === 400) || (res.ok && !hasUsableText(data))) {
+              if (useSearch) {
+                ({ res, data } = await sendReq(true, false, false, false));
+              }
+              if (!res.ok || !hasUsableText(data)) {
+                ({ res, data } = await sendReq(false, false, false, false));
+              }
             }
             if (!res.ok) {
               const errMsg = data?.error?.message || `HTTP ${res.status}`;
               const err = new Error(errMsg);
               err.status = res.status;
               throw err;
+            }
+            if (!hasUsableText(data)) {
+              const emptyErr = new Error('AI 응답이 비어 있어 다음 모델로 전환합니다.');
+              emptyErr.isEmptyResponse = true;
+              throw emptyErr;
             }
             localStorage.setItem(storageKey, model);
             window._lastUsedAiModel = model;
@@ -1603,7 +1617,7 @@
             if (err?.status === 404 || msg.includes('no longer available') || msg.includes('not found') || msg.includes('json mode is not enabled')) {
               _failedModelsSession.add(model);
             }
-            if (err?.name === 'AbortError' || msg.includes('json mode is not enabled') || isModelUnavailableError(err)) continue;
+            if (err?.isEmptyResponse || err?.name === 'AbortError' || msg.includes('json mode is not enabled') || isModelUnavailableError(err)) continue;
             throw err;
           }
         }
