@@ -258,7 +258,8 @@
       padding-top: env(safe-area-inset-top, 0px);
     }
     #aiConfirmModal,
-    #priceRecheckModal {
+    #priceRecheckModal,
+    #detailModal {
       align-items: flex-start !important;
       justify-content: center !important;
       padding-top: max(3.25rem, env(safe-area-inset-top, 0px) + 2.25rem) !important;
@@ -266,7 +267,8 @@
       overflow-y: auto !important;
     }
     #aiConfirmModal > div,
-    #priceRecheckModal > div {
+    #priceRecheckModal > div,
+    #detailModal > div {
       margin-top: 0 !important;
       margin-bottom: auto !important;
       max-height: calc(100dvh - 5rem) !important;
@@ -2541,7 +2543,7 @@ JSON: {"marketKrw": 0, "marketUsd": 0, "priceType": "신품 기준 또는 중고
           parts: [{ text: prompt }],
           models: TEXT_MODEL_FALLBACKS,
           responseMimeType: 'application/json',
-          useSearch: true
+          useSearch: !!window._forceGooglePrecisionSearch
         });
         const res = parseJsonFromGeminiText(extractTextFromGemini(data));
         item.marketKrw = Math.round(parseNumeric(res.marketKrw)) || item.marketKrw;
