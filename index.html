@@ -1542,8 +1542,8 @@
           list = Array.from(new Set([
             'gemini-2.5-flash',
             'gemini-2.0-flash',
-            'gemini-2.5-pro',
-            ...list.filter(m => !/lite|image|tts|audio|gemma|embedding|aqa|thinking|learnlm|robotics|veo|imagen|3\.5|3\.0/i.test(m))
+            'gemini-2.5-flash-lite',
+            ...list.filter(m => !/pro|image|tts|audio|gemma|embedding|aqa|thinking|learnlm|robotics|veo|imagen|3\.5|3\.0/i.test(m))
           ]));
         }
         const hasUsableText = (d) => {
@@ -1558,7 +1558,7 @@
           try {
             const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-            const sendReq = async (withSearch, withFast, withJsonMime = true, withThinkingCfg = true) => {
+            const sendReq = async (withSearch, withFast, withJsonMime = true) => {
               const body = { contents: [{ parts }] };
               const genConfig = {};
               if (withSearch) {
@@ -1567,7 +1567,7 @@
                 genConfig.responseMimeType = responseMimeType;
               }
               if (responseModalities) genConfig.responseModalities = responseModalities;
-              if (withThinkingCfg && !preferImage && /gemini-2\.5-flash/i.test(model)) {
+              if (!preferImage && /gemini-2\.5-flash/i.test(model)) {
                 genConfig.thinkingConfig = { thinkingBudget: 0 };
               }
               if (withFast && !preferImage && !window._forceGooglePrecisionSearch) {
@@ -1580,19 +1580,15 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(body)
-              }, window._forceGooglePrecisionSearch ? Math.max(timeoutMs, 35000) : timeoutMs);
+              }, window._forceGooglePrecisionSearch ? Math.max(timeoutMs, 25000) : timeoutMs);
               const d = await r.json().catch(() => ({}));
               return { res: r, data: d };
             };
 
-            let { res, data } = await sendReq(useSearch, fastMode, true, true);
+            // 1차 요청 (API 절약: 불필요한 3연타 대신 400 또는 빈 응답일 때만 딱 1회 검색 해제 보정)
+            let { res, data } = await sendReq(useSearch, fastMode, true);
             if ((!res.ok && res.status === 400) || (res.ok && !hasUsableText(data))) {
-              if (useSearch) {
-                ({ res, data } = await sendReq(true, false, false, false));
-              }
-              if (!res.ok || !hasUsableText(data)) {
-                ({ res, data } = await sendReq(false, false, false, false));
-              }
+              ({ res, data } = await sendReq(false, false, false));
             }
             if (!res.ok) {
               const errMsg = data?.error?.message || `HTTP ${res.status}`;
@@ -1614,10 +1610,15 @@
             if (msg.includes('api key not valid') || msg.includes('api_key_invalid')) {
               throw new Error('Gemini API 키가 유효하지 않습니다. 상단 [API 키]에서 다시 확인해 주세요.');
             }
+            const isQuota = err?.status === 429 || msg.includes('quota') || msg.includes('resource_exhausted') || msg.includes('rate-limit');
+            if (isQuota && msg.includes('per day')) {
+              _failedModelsSession.add(model);
+            }
             if (err?.status === 404 || msg.includes('no longer available') || msg.includes('not found') || msg.includes('json mode is not enabled')) {
               _failedModelsSession.add(model);
             }
-            if (err?.isEmptyResponse || err?.name === 'AbortError' || msg.includes('json mode is not enabled') || isModelUnavailableError(err)) continue;
+            // 429 한도 초과 시에도 다른 무료 모델(flash-lite 등)이 남아있으면 자동 전환
+            if (isQuota || err?.isEmptyResponse || err?.name === 'AbortError' || msg.includes('json mode is not enabled') || isModelUnavailableError(err)) continue;
             throw err;
           }
         }
@@ -4243,6 +4244,9 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         showToast = function (msg, isErr) {
           const s = String(msg || '');
           if (/exceeded your current quota|RESOURCE_EXHAUSTED|rate-limits/i.test(s)) {
+            if (/per minute|rpm|tpm/i.test(s) && !/per day/i.test(s)) {
+              return _origToast('잠시 요청이 몰려 1분 제한에 걸렸습니다. 1분 뒤 다시 시도해 주세요.', true);
+            }
             return _origToast('Gemini 무료 API 일일 한도를 초과했습니다. 설정에서 다른 API 키를 입력하거나 한도 초기화 후 다시 시도해 주세요.', true);
           }
           return _origToast(msg, isErr);
