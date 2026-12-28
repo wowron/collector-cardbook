@@ -1538,27 +1538,34 @@
       };
 
       const tryModelList = async (list) => {
-        if ((useSearch || window._forceGooglePrecisionSearch) && Array.isArray(list)) list = Array.from(new Set(['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash', ...list.filter(m => !/lite|image|tts|audio|3\.5|3\.0/i.test(m))]));
+        if ((useSearch || window._forceGooglePrecisionSearch) && Array.isArray(list)) {
+          list = Array.from(new Set([
+            'gemini-2.5-flash',
+            'gemini-2.5-pro',
+            'gemini-2.0-flash',
+            ...list.filter(m => !/lite|image|tts|audio|gemma|embedding|aqa|thinking|learnlm|robotics|veo|imagen|3\.5|3\.0/i.test(m))
+          ]));
+        }
         for (const model of list) {
           if (tried.has(model) || _failedModelsSession.has(model)) continue;
-          if (!preferImage && /image|tts|audio|gemma|embedding|aqa/i.test(model)) continue;
+          if (!preferImage && /image|tts|audio|gemma|embedding|aqa|thinking|learnlm|robotics|veo|imagen|computer-use/i.test(model)) continue;
           tried.add(model);
           try {
             const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-            const sendReq = async (withSearch, withNoThinking) => {
+            const sendReq = async (withSearch, withFast, withJsonMime = true, withThinkingCfg = true) => {
               const body = { contents: [{ parts }] };
               const genConfig = {};
               if (withSearch) {
                 body.tools = [{ google_search: {} }];
-              } else if (responseMimeType && !withSearch && !/gemma/i.test(model)) {
+              } else if (withJsonMime && responseMimeType) {
                 genConfig.responseMimeType = responseMimeType;
               }
               if (responseModalities) genConfig.responseModalities = responseModalities;
-              if (!preferImage && /gemini-2\.5/.test(model)) {
-                genConfig.thinkingConfig = { thinkingBudget: (useSearch || window._forceGooglePrecisionSearch) ? 512 : 0 };
+              if (withThinkingCfg && !preferImage && /gemini-2\.5-flash/i.test(model)) {
+                genConfig.thinkingConfig = { thinkingBudget: (withSearch || window._forceGooglePrecisionSearch) ? 512 : 0 };
               }
-              if (fastMode && !preferImage && !window._forceGooglePrecisionSearch) {
+              if (withFast && !preferImage && !window._forceGooglePrecisionSearch) {
                 genConfig.temperature = 0.2;
                 genConfig.maxOutputTokens = 4096;
               }
@@ -1573,9 +1580,10 @@
               return { res: r, data: d };
             };
 
-            let { res, data } = await sendReq(useSearch, fastMode);
-            if (!res.ok && res.status === 400 && (useSearch || fastMode)) {
-              ({ res, data } = await sendReq(false, false));
+            let { res, data } = await sendReq(useSearch, fastMode, true, true);
+            if (!res.ok && res.status === 400) {
+              // 400 충돌 시 검색·thinkingConfig·responseMimeType 강제 옵션을 모두 해제하고 순수 요청으로 재시도
+              ({ res, data } = await sendReq(false, false, false, false));
             }
             if (!res.ok) {
               const errMsg = data?.error?.message || `HTTP ${res.status}`;
@@ -1592,10 +1600,10 @@
             if (msg.includes('api key not valid') || msg.includes('api_key_invalid')) {
               throw new Error('Gemini API 키가 유효하지 않습니다. 상단 [API 키]에서 다시 확인해 주세요.');
             }
-            if (err?.status === 404 || msg.includes('no longer available') || msg.includes('not found')) {
+            if (err?.status === 404 || msg.includes('no longer available') || msg.includes('not found') || msg.includes('json mode is not enabled')) {
               _failedModelsSession.add(model);
             }
-            if (err?.name === 'AbortError' || isModelUnavailableError(err)) continue;
+            if (err?.name === 'AbortError' || msg.includes('json mode is not enabled') || isModelUnavailableError(err)) continue;
             throw err;
           }
         }
