@@ -4282,10 +4282,9 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         let text = String(raw || '').replace(/^\uFEFF/, '').trim();
         if (!text) throw new Error('AI 응답이 비어 있습니다.');
 
-        // 마크다운 
-```json ... ``` 코드블록 우선 추출
-        const fenceMatch = text.match(/
-```(?:json)?\s*([\s\S]*?)```/i);
+        // 마크다운 코드블록 우선 추출
+        const fenceRe = new RegExp('\\x60{3}(?:json)?\\s*([\\s\\S]*?)\\x60{3}', 'i');
+        const fenceMatch = text.match(fenceRe);
         if (fenceMatch && fenceMatch[1]) {
           text = fenceMatch[1].trim();
         }
@@ -4307,7 +4306,6 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
           try {
             return tryParse(slice);
           } catch {}
-          // 제어 문자·줄바꿈 정리 후 재시도
           try {
             return tryParse(slice.replace(/[\u0000-\u0019]+/g, ' '));
           } catch {}
