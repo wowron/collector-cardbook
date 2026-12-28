@@ -290,10 +290,10 @@
     }
     .dual-precision-btn {
       width: 100% !important;
-      min-height: 2.75rem !important;
-      padding: 0.6rem 0.5rem !important;
+      min-height: 2.25rem !important;
+      padding: 0.35rem 0.4rem !important;
       border-radius: 0.75rem !important;
-      font-size: 0.8125rem !important;
+      font-size: 0.75rem !important;
       font-weight: 700 !important;
       display: inline-flex !important;
       align-items: center !important;
@@ -652,10 +652,12 @@
           <textarea id="fRealCar" rows="2" placeholder="실제 차량의 제원, 역사, 레이싱 헤리티지 등" class="w-full rounded-xl border border-line bg-white p-2.5 text-xs focus:outline-none focus:border-gulfBlue"></textarea>
         </div>
 
-        <!-- 하단 버튼 (2등분 균등 너비, 40px 높이) -->
-        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-line">
-          <button id="btnCancelForm" type="button" class="u-btn bg-white hover:bg-ivory text-navy border border-line">취소</button>
-          <button type="submit" class="u-btn bg-gulf hover:bg-[#d95619] text-white">카드 저장</button>
+        <!-- 하단 버튼 (4등분 균등 너비, 36px 콤팩트 1줄) -->
+        <div class="grid grid-cols-4 gap-1.5 pt-2 border-t border-line">
+          <button id="btnFormInfoPhoto" type="button" class="h-9 px-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold flex items-center justify-center whitespace-nowrap transition">정보 추가</button>
+          <button id="btnFormGoogleSearch" type="button" class="h-9 px-1 rounded-xl bg-navy hover:bg-navy/90 text-white text-xs font-extrabold flex items-center justify-center whitespace-nowrap transition">구글 검색</button>
+          <button type="submit" class="h-9 px-1 rounded-xl bg-gulf hover:bg-[#d95619] text-white text-xs font-extrabold flex items-center justify-center whitespace-nowrap transition">저장</button>
+          <button id="btnCancelForm" type="button" class="h-9 px-1 rounded-xl bg-white hover:bg-ivory text-navy border border-line text-xs font-extrabold flex items-center justify-center whitespace-nowrap transition">취소</button>
         </div>
       </form>
     </div>
@@ -892,7 +894,7 @@
       <!-- 하단 3등분 버튼 -->
       <div class="px-4 py-3 border-t border-line bg-ivory/70 grid grid-cols-3 gap-2 shrink-0">
         <button id="btnAiConfirmCancel" type="button" class="u-btn bg-white text-navy border border-line">취소</button>
-        <button id="btnAiConfirmReanalyze" type="button" class="u-btn bg-navy text-white">수정 후 재분석</button>
+        <button id="btnAiConfirmReanalyze" type="button" class="hidden u-btn bg-navy text-white">수정 후 재분석</button>
         <button id="btnAiConfirmApply" type="button" class="u-btn bg-gulf hover:bg-[#d95619] text-white">최종 저장</button>
       </div>
     </div>
@@ -2301,7 +2303,14 @@ JSON 스키마:
         pendingAiData = parsed;
         formAiCropBox = normalizeCropBox(parsed.cropBox);
         openAiConfirmModal(parsed);
-        showToast(`AI 분석 완료 (${model})`);
+        if (el.aiConfirmModal) el.aiConfirmModal.classList.add('hidden');
+        applyAiDataToForm();
+        if (!editingId && !window._keepFormOpenAfterAi && el.fName?.value?.trim()) {
+          el.cardForm?.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+          showToast(`AI 분석 및 카드 등록 완료 (${model})`);
+        } else {
+          showToast(`AI 분석 결과를 반영했습니다. 확인 후 [저장]을 눌러주세요. (${model})`);
+        }
       } catch (err) {
         showToast(err?.message || 'AI 분석 중 오류가 발생했습니다.', true);
       } finally {
@@ -2562,12 +2571,12 @@ JSON 스키마:
       let sec = 0;
       const timer = setInterval(() => {
         sec += 1;
-        if (useGooglePrecision && gBtn) gBtn.innerHTML = `<span>🔍 구글 정밀 검색 중 ${sec}s...</span>`;
+        if (useGooglePrecision && gBtn) gBtn.innerHTML = `<span>검색 중 ${sec}s...</span>`;
         else if (!useGooglePrecision && el.btnSubmitRecheck) el.btnSubmitRecheck.textContent = `조회 중 ${sec}s...`;
       }, 1000);
       if (gBtn) {
         gBtn.disabled = true;
-        if (useGooglePrecision) gBtn.innerHTML = '<span>🔍 구글 정밀 검색 중...</span>';
+        if (useGooglePrecision) gBtn.innerHTML = '<span>검색 중...</span>';
       }
       try {
         return await _origRunPriceRecheck();
@@ -2576,7 +2585,7 @@ JSON 스키마:
         window._forceGooglePrecisionSearch = false;
         if (gBtn) {
           gBtn.disabled = false;
-          gBtn.innerHTML = '<span>🔍 구글 정밀 검색</span>';
+          gBtn.innerHTML = '<span>구글 검색</span>';
         }
       }
     }
@@ -4288,7 +4297,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       btn.id = 'btnGooglePrecisionSearch';
       btn.type = 'button';
       btn.className = 'w-full h-10 rounded-xl bg-[#0B1F3F] hover:bg-[#163463] text-white border border-[#68A8DC]/70 text-xs sm:text-[13px] font-black flex items-center justify-center gap-1.5 shadow-sm transition-colors';
-      btn.innerHTML = '<span>🔍 구글 정밀 검색</span>';
+      btn.innerHTML = '<span>구글 검색</span>';
 
       // 모달 하단 액션 버튼 영역 바로 위에 깔끔하게 배치
       const card = modal.firstElementChild;
@@ -4307,10 +4316,10 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         let sec = 0;
         btn.disabled = true;
         btn.classList.add('opacity-80', 'cursor-wait');
-        btn.innerHTML = '<span>🔍 구글 정밀 검색 중...</span>';
+        btn.innerHTML = '<span>검색 중...</span>';
         const timer = setInterval(() => {
           sec += 1;
-          btn.innerHTML = `<span>🔍 구글 정밀 검색 중 ${sec}s...</span>`;
+          btn.innerHTML = `<span>검색 중 ${sec}s...</span>`;
         }, 1000);
 
         if (typeof _failedModelsSession !== 'undefined') _failedModelsSession.clear();
@@ -4327,7 +4336,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
           clearInterval(timer);
           btn.disabled = false;
           btn.classList.remove('opacity-80', 'cursor-wait');
-          btn.innerHTML = '<span>🔍 구글 정밀 검색</span>';
+          btn.innerHTML = '<span>구글 검색</span>';
         }
       });
     })();
@@ -4344,7 +4353,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       gBtn.id = 'btnPriceGoogleSearch';
       gBtn.type = 'button';
       gBtn.className = 'w-full h-10 rounded-xl bg-[#0B1F3F] hover:bg-[#163463] text-white border border-[#68A8DC]/70 text-xs sm:text-[13px] font-black flex items-center justify-center gap-1.5 shadow-sm transition-colors mt-2';
-      gBtn.innerHTML = '<span>🔍 구글 정밀 검색</span>';
+      gBtn.innerHTML = '<span>구글 검색</span>';
       gBtn.addEventListener('click', () => runPriceRecheck(true));
 
       const footer = submitBtn.parentElement;
@@ -4627,6 +4636,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         _infoPhotoCallback = callback;
         modal.classList.remove('hidden');
       }
+      window.openInfoPhotoPicker = openInfoPhotoPicker;
 
       // 1) AI 분석 확인 창: 기존 메인 사진 + 추가 정보 사진 2장으로 전면 재분석
       async function runAiConfirmInfoPhotoAnalyze(infoImgData, triggerBtn) {
@@ -4634,11 +4644,11 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         let sec = 0;
         const timer = setInterval(() => {
           sec += 1;
-          if (triggerBtn) triggerBtn.innerHTML = `<span>📷 정밀 판독 중 ${sec}s...</span>`;
+          if (triggerBtn) triggerBtn.innerHTML = `<span>판독 중 ${sec}s...</span>`;
         }, 1000);
         if (triggerBtn) {
           triggerBtn.disabled = true;
-          triggerBtn.innerHTML = '<span>📷 정밀 판독 중...</span>';
+          triggerBtn.innerHTML = '<span>판독 중...</span>';
         }
         window._pendingInfoPhoto = infoImgData;
         window._forceGooglePrecisionSearch = true;
@@ -4676,11 +4686,11 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         let sec = 0;
         const timer = setInterval(() => {
           sec += 1;
-          if (triggerBtn) triggerBtn.innerHTML = `<span>📷 정밀 판독 중 ${sec}s...</span>`;
+          if (triggerBtn) triggerBtn.innerHTML = `<span>판독 중 ${sec}s...</span>`;
         }, 1000);
         if (triggerBtn) {
           triggerBtn.disabled = true;
-          triggerBtn.innerHTML = '<span>📷 정밀 판독 중...</span>';
+          triggerBtn.innerHTML = '<span>판독 중...</span>';
         }
         if (gBtn) gBtn.disabled = true;
         if (el.btnSubmitRecheck) el.btnSubmitRecheck.disabled = true;
@@ -4821,7 +4831,7 @@ JSON:
         infoBtn.type = 'button';
         infoBtn.id = newBtnId;
         infoBtn.className = 'dual-precision-btn bg-amber-500 hover:bg-amber-600 text-white shadow-sm';
-        infoBtn.innerHTML = '<span>📷 제품 정보 추가</span>';
+        infoBtn.innerHTML = '<span>정보 추가</span>';
         infoBtn.addEventListener('click', () => onClickInfoBtn(infoBtn));
 
         googleBtn.classList.add('dual-precision-btn');
@@ -4896,6 +4906,88 @@ JSON:
       });
     })();
     // === APP_REFRESH_BTN_END ===
+
+  
+    // === FORM_DUAL_ACTION_BTNS_START ===
+    (function initFormDualActionButtons() {
+      const infoBtn = document.getElementById('btnFormInfoPhoto');
+      const googleBtn = document.getElementById('btnFormGoogleSearch');
+
+      if (infoBtn && !infoBtn._boundFormInfo) {
+        infoBtn._boundFormInfo = true;
+        infoBtn.addEventListener('click', () => {
+          if (typeof window.openInfoPhotoPicker !== 'function') {
+            if (typeof showToast === 'function') showToast('사진 선택 창을 불러오지 못했습니다.', true);
+            return;
+          }
+          window.openInfoPhotoPicker(async (imgData) => {
+            let sec = 0;
+            const timer = setInterval(() => {
+              sec += 1;
+              infoBtn.textContent = `판독 중 ${sec}s`;
+            }, 1000);
+            infoBtn.disabled = true;
+            if (googleBtn) googleBtn.disabled = true;
+            infoBtn.textContent = '판독 중...';
+            window._pendingInfoPhoto = imgData;
+            window._forceGooglePrecisionSearch = true;
+            window._keepFormOpenAfterAi = true;
+            try {
+              const hint = [
+                el.fBrand?.value?.trim() ? `브랜드: ${el.fBrand.value.trim()}` : '',
+                el.fName?.value?.trim() ? `제품명: ${el.fName.value.trim()}` : '',
+                '함께 첨부된 마지막 사진은 제품 박스 뒷면·바코드·품번(SKU) 정보 사진입니다. 이 사진의 품번(SKU), 바코드 숫자, 공식 시리즈명, 저작권 연도를 최우선 기준으로 삼아 기존 메인 사진의 정확한 모델·에디션·출시가·현재 시세·특징을 전면 재판독하세요.'
+              ].filter(Boolean).join(' / ');
+              if (typeof runAiAnalyze === 'function') await runAiAnalyze(hint);
+            } finally {
+              clearInterval(timer);
+              window._pendingInfoPhoto = null;
+              window._forceGooglePrecisionSearch = false;
+              window._keepFormOpenAfterAi = false;
+              infoBtn.disabled = false;
+              if (googleBtn) googleBtn.disabled = false;
+              infoBtn.textContent = '정보 추가';
+            }
+          });
+        });
+      }
+
+      if (googleBtn && !googleBtn._boundFormGoogle) {
+        googleBtn._boundFormGoogle = true;
+        googleBtn.addEventListener('click', async () => {
+          let sec = 0;
+          const timer = setInterval(() => {
+            sec += 1;
+            googleBtn.textContent = `검색 중 ${sec}s`;
+          }, 1000);
+          googleBtn.disabled = true;
+          if (infoBtn) infoBtn.disabled = true;
+          googleBtn.textContent = '검색 중...';
+          window._forceGooglePrecisionSearch = true;
+          window._keepFormOpenAfterAi = true;
+          try {
+            const hint = [
+              el.fCategory?.value ? `대분류: ${el.fCategory.value}` : '',
+              el.fBrand?.value?.trim() ? `브랜드: ${el.fBrand.value.trim()}` : '',
+              el.fName?.value?.trim() ? `제품명: ${el.fName.value.trim()}` : '',
+              el.fYear?.value?.trim() ? `연도: ${el.fYear.value.trim()}` : '',
+              el.fSetType?.value ? `구성: ${el.fSetType.value}` : '',
+              el.fMint?.value ? `민트: ${el.fMint.value}` : '',
+              el.fPackageType?.value ? `패키지: ${el.fPackageType.value}` : ''
+            ].filter(Boolean).join(', ');
+            if (typeof runAiAnalyze === 'function') await runAiAnalyze(hint);
+          } finally {
+            clearInterval(timer);
+            window._forceGooglePrecisionSearch = false;
+            window._keepFormOpenAfterAi = false;
+            googleBtn.disabled = false;
+            if (infoBtn) infoBtn.disabled = false;
+            googleBtn.textContent = '구글 검색';
+          }
+        });
+      }
+    })();
+    // === FORM_DUAL_ACTION_BTNS_END ===
 
   </script>
 </body>
