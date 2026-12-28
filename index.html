@@ -1529,6 +1529,9 @@
     // 최신 권장 모델을 우선 순위로 배치 (종료·미지원·할당량 초과 시 자동 폴백)
     const TEXT_MODEL = 'gemini-2.5-flash-lite';
     const TEXT_MODEL_FALLBACKS = [
+      'gemini-3.5-flash-lite',
+      'gemini-3.5-flash',
+      'gemini-2.5-flash-lite',
       'gemini-2.5-flash-lite',
       'gemini-2.5-flash',
       'gemini-2.0-flash-lite',
@@ -1623,7 +1626,8 @@
         window._pendingInfoPhoto = null;
       }
       const storageKey = preferImage ? WORKING_IMG_MODEL_STORAGE : WORKING_MODEL_STORAGE;
-      const savedModel = localStorage.getItem(storageKey) || '';
+      const _rawSaved = localStorage.getItem(storageKey) || '';
+      const savedModel = /^gemini-(?:2\.0|2\.5)-flash$/i.test(_rawSaved) ? '' : _rawSaved;
       const baseList = Array.from(new Set([
         savedModel,
         ...(models || (preferImage ? IMG_MODEL_FALLBACKS : TEXT_MODEL_FALLBACKS))
@@ -1643,13 +1647,13 @@
       };
 
       const tryModelList = async (list) => {
-        const badModelRe = /image|tts|audio|gemma|embedding|aqa|thinking|learnlm|robotics|veo|imagen|computer-use|live|native|dialog|exp|preview|3\.5|3\.0/i;
+        const badModelRe = /image|tts|audio|gemma|embedding|aqa|thinking|learnlm|robotics|veo|imagen|computer-use|live|native|dialog|exp|preview/i;
         if ((useSearch || window._forceGooglePrecisionSearch) && Array.isArray(list)) {
           list = Array.from(new Set([
-            'gemini-2.5-flash',
-            'gemini-2.0-flash',
+            'gemini-3.5-flash-lite',
+            'gemini-3.5-flash',
             'gemini-2.5-flash-lite',
-            'gemini-2.0-flash-lite',
+            'gemini-2.5-flash',
             ...list.filter(m => !/pro/i.test(m) && !badModelRe.test(m))
           ]));
         }
@@ -1660,7 +1664,7 @@
         };
         let quotaErrSaved = null;
         for (const model of list) {
-          if (tried.size >= 3) break;
+          if (tried.size >= 6) break;
           if (tried.has(model) || _failedModelsSession.has(model)) continue;
           if (!preferImage && badModelRe.test(model)) continue;
           tried.add(model);
@@ -1727,7 +1731,7 @@
             if (err?.status === 404 || msg.includes('no longer available') || msg.includes('not found') || msg.includes('json mode is not enabled')) {
               _failedModelsSession.add(model);
             }
-            if (isQuota || err?.isEmptyResponse || err?.name === 'AbortError' || msg.includes('json mode is not enabled') || isModelUnavailableError(err)) continue;
+            if (isQuota || err?.isEmptyResponse || err?.name === 'AbortError' || msg.includes('no longer available') || msg.includes('json mode is not enabled') || isModelUnavailableError(err)) continue;
             throw err;
           }
         }
