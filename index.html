@@ -1540,12 +1540,14 @@
       };
 
       const tryModelList = async (list) => {
+        const badModelRe = /image|tts|audio|gemma|embedding|aqa|thinking|learnlm|robotics|veo|imagen|computer-use|live|native|dialog|exp|preview|3\.5|3\.0/i;
         if ((useSearch || window._forceGooglePrecisionSearch) && Array.isArray(list)) {
           list = Array.from(new Set([
             'gemini-2.5-flash',
             'gemini-2.0-flash',
             'gemini-2.5-flash-lite',
-            ...list.filter(m => !/pro|image|tts|audio|gemma|embedding|aqa|thinking|learnlm|robotics|veo|imagen|3\.5|3\.0/i.test(m))
+            'gemini-2.0-flash-lite',
+            ...list.filter(m => !/pro/i.test(m) && !badModelRe.test(m))
           ]));
         }
         const hasUsableText = (d) => {
@@ -1553,9 +1555,10 @@
           const t = typeof extractTextFromGemini === 'function' ? extractTextFromGemini(d) : '';
           return Boolean(t && t.trim());
         };
+        let quotaErrSaved = null;
         for (const model of list) {
           if (tried.has(model) || _failedModelsSession.has(model)) continue;
-          if (!preferImage && /image|tts|audio|gemma|embedding|aqa|thinking|learnlm|robotics|veo|imagen|computer-use/i.test(model)) continue;
+          if (!preferImage && badModelRe.test(model)) continue;
           tried.add(model);
           try {
             const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -1587,7 +1590,6 @@
               return { res: r, data: d };
             };
 
-            // 1차 요청 (API 절약: 불필요한 3연타 대신 400 또는 빈 응답일 때만 딱 1회 검색 해제 보정)
             let { res, data } = await sendReq(useSearch, fastMode, true);
             if ((!res.ok && res.status === 400) || (res.ok && !hasUsableText(data))) {
               ({ res, data } = await sendReq(false, false, false));
@@ -1599,7 +1601,8 @@
               throw err;
             }
             if (!hasUsableText(data)) {
-              const emptyErr = new Error('AI 응답이 비어 있어 다음 모델로 전환합니다.');
+              const reason = data?.candidates?.[0]?.finishReason || data?.promptFeedback?.blockReason || 'EMPTY';
+              const emptyErr = new Error(`AI 응답 없음 (${model} / ${reason})`);
               emptyErr.isEmptyResponse = true;
               throw emptyErr;
             }
@@ -1607,19 +1610,19 @@
             window._lastUsedAiModel = model;
             return { data, model };
           } catch (err) {
-            lastError = err?.name === 'AbortError' ? new Error('응답 시간 초과로 다음 모델로 전환합니다.') : err;
             const msg = String(err?.message || '').toLowerCase();
             if (msg.includes('api key not valid') || msg.includes('api_key_invalid')) {
               throw new Error('Gemini API 키가 유효하지 않습니다. 상단 [API 키]에서 다시 확인해 주세요.');
             }
             const isQuota = err?.status === 429 || msg.includes('quota') || msg.includes('resource_exhausted') || msg.includes('rate-limit');
-            if (isQuota && msg.includes('per day')) {
-              _failedModelsSession.add(model);
+            if (isQuota) {
+              quotaErrSaved = err;
+              if (msg.includes('per day')) _failedModelsSession.add(model);
             }
+            lastError = quotaErrSaved || (err?.name === 'AbortError' ? new Error(`응답 시간 초과 (${model})`) : err);
             if (err?.status === 404 || msg.includes('no longer available') || msg.includes('not found') || msg.includes('json mode is not enabled')) {
               _failedModelsSession.add(model);
             }
-            // 429 한도 초과 시에도 다른 무료 모델(flash-lite 등)이 남아있으면 자동 전환
             if (isQuota || err?.isEmptyResponse || err?.name === 'AbortError' || msg.includes('json mode is not enabled') || isModelUnavailableError(err)) continue;
             throw err;
           }
