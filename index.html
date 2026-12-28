@@ -1560,7 +1560,7 @@
               }
               if (fastMode && !preferImage && !window._forceGooglePrecisionSearch) {
                 genConfig.temperature = 0.2;
-                genConfig.maxOutputTokens = 900;
+                genConfig.maxOutputTokens = 4096;
               }
               if (Object.keys(genConfig).length > 0) body.generationConfig = genConfig;
 
@@ -4258,6 +4258,66 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       });
     })();
     // === TOP_CUTOFF_SCROLL_FIX_END ===
+
+  
+    // === JSON_PARSE_FIX_START ===
+    (function initRobustGeminiJsonParser() {
+      extractTextFromGemini = function (data) {
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        const answerText = parts
+          .filter(p => p && !p.thought && typeof p.text === 'string')
+          .map(p => p.text)
+          .join('\n')
+          .trim();
+        if (answerText) return answerText;
+        return parts
+          .filter(p => p && typeof p.text === 'string')
+          .map(p => p.text)
+          .join('\n')
+          .trim();
+      };
+
+      parseJsonFromGeminiText = function (raw) {
+        if (raw && typeof raw === 'object') return raw;
+        let text = String(raw || '').replace(/^\uFEFF/, '').trim();
+        if (!text) throw new Error('AI 응답이 비어 있습니다.');
+
+        // 마크다운 
+```json ... ``` 코드블록 우선 추출
+        const fenceMatch = text.match(/
+```(?:json)?\s*([\s\S]*?)```/i);
+        if (fenceMatch && fenceMatch[1]) {
+          text = fenceMatch[1].trim();
+        }
+
+        const tryParse = (str) => {
+          const cleaned = str.replace(/,\s*([}\]])/g, '$1').trim();
+          return JSON.parse(cleaned);
+        };
+
+        try {
+          return tryParse(text);
+        } catch {}
+
+        // 문자열 내 가장 바깥쪽 { ... } 블록 추출
+        const start = text.indexOf('{');
+        const end = text.lastIndexOf('}');
+        if (start !== -1 && end > start) {
+          const slice = text.slice(start, end + 1);
+          try {
+            return tryParse(slice);
+          } catch {}
+          // 제어 문자·줄바꿈 정리 후 재시도
+          try {
+            return tryParse(slice.replace(/[\u0000-\u0019]+/g, ' '));
+          } catch {}
+        }
+
+        console.error('[AI JSON 파싱 실패 원문]', raw);
+        throw new Error('AI 응답 형식을 해석하지 못했습니다. 다시 시도해 주세요.');
+      };
+    })();
+    // === JSON_PARSE_FIX_END ===
 
   </script>
 </body>
