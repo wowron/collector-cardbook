@@ -318,30 +318,39 @@
       top: 0;
       left: 50%;
       z-index: 90;
-      transform: translate(-50%, -64px);
+      width: 40px;
+      height: 40px;
+      transform: translate(-50%, -56px) scale(0.85);
       opacity: 0;
       pointer-events: none;
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 8px 16px;
+      justify-content: center;
       border-radius: 9999px;
       background: #0C2340;
-      color: #ffffff;
-      border: 1.5px solid rgba(255, 255, 255, 0.18);
-      box-shadow: 0 8px 20px rgba(12, 35, 64, 0.28);
-      font-size: 12px;
-      font-weight: 800;
-      white-space: nowrap;
+      color: #F27A30;
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 8px 20px rgba(12, 35, 64, 0.30);
       will-change: transform, opacity;
     }
     #ptrIndicator.ptr-ready {
-      background: #F27A30;
-      border-color: #0C2340;
-      color: #ffffff;
+      color: #FF6B00;
+      border-color: #FF6B00;
     }
     #ptrIndicator.ptr-animating {
-      transition: transform 0.22s ease, opacity 0.22s ease, background-color 0.15s ease;
+      transition: transform 0.22s ease, opacity 0.22s ease, border-color 0.15s ease;
+    }
+    #ptrIndicator svg {
+      width: 20px;
+      height: 20px;
+      display: block;
+    }
+    #ptrIndicator.ptr-loading svg {
+      animation: ptrSpin 0.72s linear infinite;
+    }
+    @keyframes ptrSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
     }
     /* === PULL_TO_REFRESH_END === */
   </style>
@@ -5397,13 +5406,24 @@ JSON:
       if (window._ptrInitialized) return;
       window._ptrInitialized = true;
 
+      const PULL_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true">'
+        + '<path d="M12 19a7 7 0 1 1 7-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>'
+        + '<path d="M16.2 9.4 19 12.2l2.8-2.8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'
+        + '</svg>';
+
+      const LOADING_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true">'
+        + '<circle cx="12" cy="12" r="7.5" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2.6"/>'
+        + '<path d="M12 4.5A7.5 7.5 0 0 1 19.5 12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>'
+        + '</svg>';
+
       let indicator = document.getElementById('ptrIndicator');
       if (!indicator) {
         indicator = document.createElement('div');
         indicator.id = 'ptrIndicator';
-        indicator.textContent = '↓ 당겨서 새로고침';
+        indicator.setAttribute('aria-label', '새로고침');
         document.body.appendChild(indicator);
       }
+      indicator.innerHTML = PULL_SVG;
 
       const THRESHOLD = 66;
       const MAX_PULL = 112;
@@ -5434,9 +5454,10 @@ JSON:
 
       function resetIndicator() {
         indicator.classList.add('ptr-animating');
-        indicator.classList.remove('ptr-ready');
-        indicator.style.transform = 'translate(-50%, -64px)';
+        indicator.classList.remove('ptr-ready', 'ptr-loading');
+        indicator.style.transform = 'translate(-50%, -56px) scale(0.85)';
         indicator.style.opacity = '0';
+        indicator.innerHTML = PULL_SVG;
       }
 
       document.addEventListener('touchstart', (e) => {
@@ -5451,7 +5472,8 @@ JSON:
         tracking = true;
         pulling = false;
         currentDist = 0;
-        indicator.classList.remove('ptr-animating');
+        indicator.classList.remove('ptr-animating', 'ptr-loading');
+        indicator.innerHTML = PULL_SVG;
       }, { passive: true });
 
       document.addEventListener('touchmove', (e) => {
@@ -5474,17 +5496,21 @@ JSON:
 
         if (e.cancelable) e.preventDefault();
         currentDist = Math.min(MAX_PULL, (dy - 12) * 0.55);
-        const yPos = Math.round(currentDist - 42);
-        const opacity = Math.min(1, currentDist / 36);
-        indicator.style.transform = `translate(-50%, ${yPos}px)`;
+        const yPos = Math.round(currentDist - 46);
+        const opacity = Math.min(1, currentDist / 32);
+        const scale = currentDist >= THRESHOLD ? 1.06 : 0.85 + Math.min(0.18, currentDist / 320);
+        const deg = Math.round(Math.min(360, currentDist * 4.2));
+
+        indicator.style.transform = `translate(-50%, ${yPos}px) scale(${scale.toFixed(2)})`;
         indicator.style.opacity = String(opacity);
+
+        const svg = indicator.querySelector('svg');
+        if (svg) svg.style.transform = `rotate(${deg}deg)`;
 
         if (currentDist >= THRESHOLD) {
           indicator.classList.add('ptr-ready');
-          indicator.textContent = '↻ 놓으면 새로고침';
         } else {
           indicator.classList.remove('ptr-ready');
-          indicator.textContent = '↓ 당겨서 새로고침';
         }
       }, { passive: false });
 
@@ -5496,10 +5522,10 @@ JSON:
 
         if (currentDist >= THRESHOLD) {
           refreshing = true;
-          indicator.classList.add('ptr-animating', 'ptr-ready');
-          indicator.style.transform = 'translate(-50%, 16px)';
+          indicator.classList.add('ptr-animating', 'ptr-ready', 'ptr-loading');
+          indicator.style.transform = 'translate(-50%, 16px) scale(1)';
           indicator.style.opacity = '1';
-          indicator.textContent = '🔄 새로고침 중...';
+          indicator.innerHTML = LOADING_SVG;
           setTimeout(() => {
             window.location.reload();
           }, 180);
