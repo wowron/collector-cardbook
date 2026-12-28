@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "컬렉션 카드북",
-  "short_name": "ㅋㄹㅅㅋㄷㅂ",
-  "description": "나만의 다이캐스트·피규어 컬렉션 카드북",
+  "name": "컬렉터스 카드북",
+  "short_name": "컬렉터스 카드북",
+  "description": "나만의 컬렉터스 카드북",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>컬렉터 카드북 (Collector's Cardbook)</title>
+  <title>컬렉터스 카드북 (Collector's Cardbook)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
@@ -314,7 +314,7 @@
   <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="컬렉션 카드북" />
+  <meta name="apple-mobile-web-app-title" content="컬렉터스 카드북" />
   <meta name="theme-color" content="#0B1F3F" />
   <!-- === PWA_APP_HEAD_START === -->
   <link rel="manifest" href="./manifest.json">
@@ -325,7 +325,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="카드북">
+  <meta name="apple-mobile-web-app-title" content="컬렉터스 카드북">
   <!-- === PWA_APP_HEAD_END === -->
 </head>
 <body class="min-h-screen flex flex-col">
@@ -335,7 +335,7 @@
     <div class="w-full max-w-sm bg-card border-2 border-gulf rounded-2xl p-6 shadow-2xl space-y-4">
       <div class="text-center space-y-1">
         <div class="w-12 h-12 mx-auto rounded-2xl bg-navy text-white flex items-center justify-center border-2 border-gulf text-lg font-black">🔒</div>
-        <h2 class="text-lg font-black text-navy">컬렉터 카드북 잠금</h2>
+        <h2 class="text-lg font-black text-navy">컬렉터스 카드북 잠금</h2>
         <p class="text-xs text-inkMuted">설정하신 비밀번호(PIN)를 입력해 주세요.</p>
       </div>
       <form id="lockForm" class="space-y-3">
@@ -359,7 +359,7 @@
               </svg>
             </div>
             <div class="min-w-0">
-              <h1 class="text-base sm:text-lg font-black text-navy truncate leading-tight">컬렉터 카드북</h1>
+              <h1 class="text-base sm:text-lg font-black text-navy truncate leading-tight">컬렉터스 카드북</h1>
               <p class="text-[11px] text-inkMuted truncate">다이캐스트 · 피규어 트레이딩 카드 컬렉션 매니저</p>
             </div>
           </div>
@@ -2746,7 +2746,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       if (!sbClient) return;
       clearTimeout(_sbSyncTimer);
       _sbSyncTimer = setTimeout(async () => {
-        const realItems = items.filter(it => it && it.id && !String(it.id).startsWith('sample-'));
+        const realItems = items.filter(it => it && it.id && !String(it.id).startsWith('sample-') && !String(it.id).startsWith('__meta_'));
         for (const it of realItems) {
           const key = String(it.id);
           const snap = JSON.stringify(it);
@@ -2776,9 +2776,9 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
           return;
         }
         const remoteItems = Array.isArray(data)
-          ? data.map(row => row.data).filter(it => it && !String(it.id).startsWith('sample-'))
+          ? data.map(row => row.data).filter(it => it && !String(it.id).startsWith('sample-') && !String(it.id).startsWith('__meta_'))
           : [];
-        const localRealItems = items.filter(it => it && !String(it.id).startsWith('sample-'));
+        const localRealItems = items.filter(it => it && !String(it.id).startsWith('sample-') && !String(it.id).startsWith('__meta_'));
 
         if (remoteItems.length === 0 && localRealItems.length > 0) {
           await syncAllToSupabase(true);
@@ -2859,7 +2859,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
 
     async function syncAllToSupabase(silent = false) {
       if (!sbClient) return;
-      const realItems = items.filter(item => item && !String(item.id).startsWith('sample-'));
+      const realItems = items.filter(item => item && !String(item.id).startsWith('sample-') && !String(item.id).startsWith('__meta_'));
       if (realItems.length === 0) return;
       let okCount = 0;
       let failCount = 0;
@@ -4988,6 +4988,276 @@ JSON:
       }
     })();
     // === FORM_DUAL_ACTION_BTNS_END ===
+
+  
+    // === DYNAMIC_CATEGORY_MANAGER_START ===
+    (function initDynamicCategoryManager() {
+      const CAT_STORAGE_KEY = 'collector_cardbook_categories_v1';
+      const CAT_META_ID = '__meta_categories__';
+      const DEFAULT_CATS = ['다이캐스트', '피규어', '기타'];
+
+      function loadCategories() {
+        let list = [];
+        try {
+          const raw = localStorage.getItem(CAT_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) list = parsed.map(s => String(s || '').trim()).filter(Boolean);
+          }
+        } catch {}
+        if (!list.length) list = DEFAULT_CATS.slice();
+
+        // 현재 보유 중인 카드에 있는 대분류도 자동 포함
+        if (Array.isArray(items)) {
+          items.forEach(it => {
+            const c = String(it?.category || '').trim();
+            if (c && c !== '전체' && !list.includes(c)) list.push(c);
+          });
+        }
+        return Array.from(new Set(list));
+      }
+
+      let categories = loadCategories();
+
+      function saveCategories(syncCloud = true) {
+        categories = Array.from(new Set(categories.map(s => String(s || '').trim()).filter(s => s && s !== '전체')));
+        if (!categories.length) categories = DEFAULT_CATS.slice();
+        try { localStorage.setItem(CAT_STORAGE_KEY, JSON.stringify(categories)); } catch {}
+        renderCategoryUI();
+        if (syncCloud && typeof sbClient !== 'undefined' && sbClient) {
+          sbClient.from('cardbook_items').upsert({
+            id: CAT_META_ID,
+            data: { id: CAT_META_ID, categories, updatedAt: Date.now() },
+            updated_at: new Date().toISOString()
+          }).catch(() => {});
+        }
+      }
+
+      function syncSelectOptions(selectEl) {
+        if (!selectEl) return;
+        const prevVal = selectEl.value;
+        selectEl.innerHTML = categories
+          .map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`)
+          .join('');
+        if (categories.includes(prevVal)) {
+          selectEl.value = prevVal;
+        } else if (categories.length) {
+          selectEl.value = categories[0];
+        }
+      }
+
+      function renderCategoryUI() {
+        const tabsWrap = document.getElementById('categoryTabs');
+        if (tabsWrap) {
+          tabsWrap.className = 'flex flex-wrap items-center gap-1.5';
+          const allTabs = ['전체', ...categories];
+          if (typeof currentCategory !== 'undefined' && currentCategory !== '전체' && !categories.includes(currentCategory)) {
+            currentCategory = '전체';
+          }
+          const activeCat = typeof currentCategory !== 'undefined' ? currentCategory : '전체';
+          tabsWrap.innerHTML = allTabs.map(cat => {
+            const active = activeCat === cat;
+            return `<button type="button" data-cat="${escapeHtml(cat)}" class="cat-tab u-btn flex-1 min-w-[72px] px-2.5 border ${active ? 'bg-navy text-white border-navy' : 'bg-white text-navy border-line hover:bg-ivory'}">${escapeHtml(cat)}</button>`;
+          }).join('') + `
+            <button type="button" id="btnManageCategories" title="대분류 추가 및 수정"
+              class="u-btn px-2.5 border border-dashed border-navy/40 bg-ivory hover:bg-white text-navy shrink-0 text-xs font-extrabold">
+              ⚙ 분류
+            </button>
+          `;
+
+          tabsWrap.querySelectorAll('.cat-tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+              if (typeof setCategoryTab === 'function') setCategoryTab(btn.dataset.cat);
+            });
+          });
+          const manageBtn = tabsWrap.querySelector('#btnManageCategories');
+          if (manageBtn) manageBtn.addEventListener('click', openCategoryModal);
+        }
+
+        syncSelectOptions(document.getElementById('fCategory'));
+        syncSelectOptions(document.getElementById('aiConfirmCategory'));
+      }
+
+      // setCategoryTab이 동적 스타일(flex-1 등)을 유지하도록 보강
+      if (typeof setCategoryTab === 'function' && !setCategoryTab._dynWrapped) {
+        const _origSetCat = setCategoryTab;
+        setCategoryTab = function(cat) {
+          currentCategory = cat;
+          document.querySelectorAll('.cat-tab').forEach(btn => {
+            const active = btn.dataset.cat === cat;
+            btn.className = `cat-tab u-btn flex-1 min-w-[72px] px-2.5 border ${active ? 'bg-navy text-white border-navy' : 'bg-white text-navy border-line hover:bg-ivory'}`;
+          });
+          if (typeof renderAll === 'function') renderAll();
+        };
+        setCategoryTab._dynWrapped = true;
+      }
+
+      let catModal = null;
+      function ensureCategoryModal() {
+        if (catModal) return catModal;
+        const wrap = document.createElement('div');
+        wrap.id = 'categoryManagerModal';
+        wrap.className = 'hidden fixed inset-0 z-[115] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4';
+        wrap.innerHTML = `
+          <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 p-5 space-y-4 max-h-[85vh] flex flex-col">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">대분류 항목 관리</h3>
+                <p class="text-xs text-slate-500 mt-0.5">원하는 컬렉션 분류를 추가하거나 이름을 수정할 수 있습니다.</p>
+              </div>
+              <button type="button" id="btnCloseCatModal" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center font-bold">✕</button>
+            </div>
+            <div class="flex gap-2">
+              <input id="newCategoryInput" type="text" maxlength="20" placeholder="새 대분류 입력 (예: 프라모델, 레고)"
+                class="flex-1 h-10 px-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-slate-700" />
+              <button type="button" id="btnAddCategory" class="h-10 px-4 rounded-xl bg-navy hover:bg-navy/90 text-white text-xs font-extrabold whitespace-nowrap">추가</button>
+            </div>
+            <div id="categoryManagerList" class="overflow-y-auto space-y-2 pr-0.5 flex-1"></div>
+            <button type="button" id="btnDoneCatModal" class="w-full h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">닫기</button>
+          </div>
+        `;
+        document.body.appendChild(wrap);
+        catModal = wrap;
+
+        const close = () => wrap.classList.add('hidden');
+        wrap.querySelector('#btnCloseCatModal').addEventListener('click', close);
+        wrap.querySelector('#btnDoneCatModal').addEventListener('click', close);
+        wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
+
+        const inputEl = wrap.querySelector('#newCategoryInput');
+        const addAction = () => {
+          const val = (inputEl.value || '').trim();
+          if (!val) return;
+          if (val === '전체' || categories.includes(val)) {
+            if (typeof showToast === 'function') showToast('이미 존재하는 분류명입니다.', true);
+            return;
+          }
+          categories.push(val);
+          inputEl.value = '';
+          saveCategories(true);
+          renderCategoryModalList();
+          if (typeof showToast === 'function') showToast(`"${val}" 대분류가 추가되었습니다.`);
+        };
+        wrap.querySelector('#btnAddCategory').addEventListener('click', addAction);
+        inputEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addAction(); } });
+
+        return wrap;
+      }
+
+      function renderCategoryModalList() {
+        const listEl = document.getElementById('categoryManagerList');
+        if (!listEl) return;
+        listEl.innerHTML = categories.map((cat, idx) => {
+          const count = Array.isArray(items) ? items.filter(it => (it?.category || '') === cat).length : 0;
+          return `
+            <div class="flex items-center gap-1.5 p-2 rounded-xl border border-slate-200 bg-slate-50" data-cat-row="${idx}">
+              <input type="text" value="${escapeHtml(cat)}" maxlength="20" data-cat-edit="${idx}"
+                class="flex-1 h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-slate-600" />
+              <span class="text-[11px] font-bold text-slate-400 px-1 whitespace-nowrap">${count}개</span>
+              <button type="button" data-cat-save="${idx}" class="h-8 px-2.5 rounded-lg bg-navy text-white text-[11px] font-bold whitespace-nowrap">수정</button>
+              <button type="button" data-cat-del="${idx}" class="h-8 px-2.5 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-[11px] font-bold whitespace-nowrap">삭제</button>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('[data-cat-save]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.catSave);
+            const oldName = categories[idx];
+            const inp = listEl.querySelector(`[data-cat-edit="${idx}"]`);
+            const newName = (inp?.value || '').trim();
+            if (!newName || newName === oldName) return;
+            if (newName === '전체' || categories.includes(newName)) {
+              if (typeof showToast === 'function') showToast('이미 사용 중인 분류명입니다.', true);
+              return;
+            }
+            categories[idx] = newName;
+            // 기존 카드의 대분류도 일괄 변경
+            let changed = 0;
+            if (Array.isArray(items)) {
+              items.forEach(it => {
+                if (it && it.category === oldName) {
+                  it.category = newName;
+                  changed++;
+                }
+              });
+            }
+            if (typeof currentCategory !== 'undefined' && currentCategory === oldName) {
+              currentCategory = newName;
+            }
+            saveCategories(true);
+            if (changed > 0 && typeof saveItems === 'function') saveItems();
+            if (typeof renderAll === 'function') renderAll();
+            renderCategoryModalList();
+            if (typeof showToast === 'function') showToast(`"${oldName}" → "${newName}" 수정 완료 (카드 ${changed}개 반영)`);
+          });
+        });
+
+        listEl.querySelectorAll('[data-cat-del]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (categories.length <= 1) {
+              if (typeof showToast === 'function') showToast('최소 1개의 대분류는 유지해야 합니다.', true);
+              return;
+            }
+            const idx = Number(btn.dataset.catDel);
+            const target = categories[idx];
+            const remaining = categories.filter((_, i) => i !== idx);
+            const fallback = remaining.includes('기타') ? '기타' : remaining[0];
+            categories = remaining;
+            let moved = 0;
+            if (Array.isArray(items)) {
+              items.forEach(it => {
+                if (it && it.category === target) {
+                  it.category = fallback;
+                  moved++;
+                }
+              });
+            }
+            if (typeof currentCategory !== 'undefined' && currentCategory === target) {
+              currentCategory = '전체';
+            }
+            saveCategories(true);
+            if (moved > 0 && typeof saveItems === 'function') saveItems();
+            if (typeof renderAll === 'function') renderAll();
+            renderCategoryModalList();
+            if (typeof showToast === 'function') {
+              showToast(moved > 0 ? `"${target}" 삭제 (기존 카드 ${moved}개는 "${fallback}"로 이동)` : `"${target}" 대분류가 삭제되었습니다.`);
+            }
+          });
+        });
+      }
+
+      function openCategoryModal() {
+        ensureCategoryModal();
+        renderCategoryModalList();
+        catModal.classList.remove('hidden');
+      }
+
+      // Supabase에 저장된 대분류 메타 불러오기
+      async function syncCategoriesFromCloud() {
+        if (typeof sbClient === 'undefined' || !sbClient) return;
+        try {
+          const { data } = await sbClient
+            .from('cardbook_items')
+            .select('data')
+            .eq('id', CAT_META_ID)
+            .maybeSingle();
+          const cloudCats = data?.data?.categories;
+          if (Array.isArray(cloudCats) && cloudCats.length) {
+            categories = Array.from(new Set([...cloudCats, ...loadCategories().filter(c => Array.isArray(items) && items.some(it => it?.category === c))]));
+            saveCategories(false);
+          }
+        } catch {}
+      }
+
+      renderCategoryUI();
+      setTimeout(syncCategoriesFromCloud, 800);
+      window._refreshDynamicCategories = () => {
+        categories = loadCategories();
+        renderCategoryUI();
+      };
+    })();
+    // === DYNAMIC_CATEGORY_MANAGER_END ===
 
   </script>
 </body>
