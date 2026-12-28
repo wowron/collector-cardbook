@@ -1541,7 +1541,7 @@
         if ((useSearch || window._forceGooglePrecisionSearch) && Array.isArray(list)) list = Array.from(new Set(['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash', ...list.filter(m => !/lite|image|tts|audio|3\.5|3\.0/i.test(m))]));
         for (const model of list) {
           if (tried.has(model) || _failedModelsSession.has(model)) continue;
-          if (!preferImage && /image|tts|audio/i.test(model)) continue;
+          if (!preferImage && /image|tts|audio|gemma|embedding|aqa/i.test(model)) continue;
           tried.add(model);
           try {
             const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -1551,7 +1551,7 @@
               const genConfig = {};
               if (withSearch) {
                 body.tools = [{ google_search: {} }];
-              } else if (responseMimeType) {
+              } else if (responseMimeType && !withSearch && !/gemma/i.test(model)) {
                 genConfig.responseMimeType = responseMimeType;
               }
               if (responseModalities) genConfig.responseModalities = responseModalities;
