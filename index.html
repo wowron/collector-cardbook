@@ -319,8 +319,9 @@
   <!-- === PWA_APP_HEAD_START === -->
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <link rel="apple-touch-icon" href="./icon.svg">
-  <meta name="theme-color" content="#1e293b">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+  <meta name="theme-color" content="#0C2340">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -4801,6 +4802,15 @@ JSON:
       });
     })();
     // === INFO_PHOTO_PRECISION_END ===
+
+  
+    // === PWA_SW_REGISTER_START ===
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+    // === PWA_SW_REGISTER_END ===
 
   </script>
 </body>
