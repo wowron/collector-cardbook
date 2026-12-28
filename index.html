@@ -314,7 +314,7 @@
   <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="컬렉터스 카드북" />
+  <meta name="apple-mobile-web-app-title" content="collector" />
   <meta name="theme-color" content="#0B1F3F" />
   <!-- === PWA_APP_HEAD_START === -->
   <link rel="manifest" href="./manifest.json">
@@ -325,7 +325,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="컬렉터스 카드북">
+  <meta name="apple-mobile-web-app-title" content="collector">
   <!-- === PWA_APP_HEAD_END === -->
 </head>
 <body class="min-h-screen flex flex-col">
@@ -3771,6 +3771,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         saveItems();
         closeFormModal();
         renderAll();
+        if (payload?.id) openDetailModal(payload.id);
         showToast('카드가 저장되었습니다.');
       });
 
@@ -5258,6 +5259,45 @@ JSON:
       };
     })();
     // === DYNAMIC_CATEGORY_MANAGER_END ===
+
+  
+    // === ANALYZE_BTN_REFCOUNT_START ===
+    (function initAnalyzeButtonRefCount() {
+      if (typeof setButtonAnalyzingState !== 'function' || setButtonAnalyzingState._refCountWrapped) return;
+      const _prevSetState = setButtonAnalyzingState;
+      let _activeCount = 0;
+      let _activeBtnId = null;
+
+      setButtonAnalyzingState = function (btnId, active) {
+        if (active) {
+          _activeCount += 1;
+          if (btnId) _activeBtnId = btnId;
+          return _prevSetState(_activeBtnId || btnId, true);
+        } else {
+          _activeCount = Math.max(0, _activeCount - 1);
+          if (_activeCount > 0) return; // 아직 다른 작업(AI 분석/이미지 보정)이 남아 있으면 오렌지 상태 유지
+          const targetId = _activeBtnId || btnId;
+          _activeBtnId = null;
+          return _prevSetState(targetId, false);
+        }
+      };
+      setButtonAnalyzingState._refCountWrapped = true;
+
+      // 폼 모달이 닫힐 때는 카운터 안전 초기화
+      if (typeof closeFormModal === 'function' && !closeFormModal._refResetWrapped) {
+        const _origClose = closeFormModal;
+        closeFormModal = function () {
+          _activeCount = 0;
+          if (_activeBtnId) {
+            try { _prevSetState(_activeBtnId, false); } catch {}
+            _activeBtnId = null;
+          }
+          return _origClose.apply(this, arguments);
+        };
+        closeFormModal._refResetWrapped = true;
+      }
+    })();
+    // === ANALYZE_BTN_REFCOUNT_END ===
 
   </script>
 </body>
