@@ -755,9 +755,15 @@
               <p id="detailReleasePrice" class="text-sm font-black text-navy">-</p>
             </div>
             <div class="p-2.5 rounded-xl bg-white/90 border border-gulf/40">
-              <p class="text-[10px] font-bold text-inkMuted">현재 시세 (단품 / 합산)</p>
+              <p id="detailMarketLabel" class="text-[10px] font-bold text-inkMuted">현재 시세</p>
               <p id="detailMarketPrice" class="text-sm font-black text-gulf">-</p>
             </div>
+          </div>
+          <div id="detailMarketShortcuts" class="flex flex-wrap gap-1.5 pt-0.5">
+            <a id="linkEbaySold" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-2.5 h-7 rounded-lg bg-white border border-line text-[11px] font-bold text-navy hover:border-gulf">eBay 낙찰가 ↗</a>
+            <a id="linkBunjang" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-2.5 h-7 rounded-lg bg-white border border-line text-[11px] font-bold text-navy hover:border-gulf">번개장터 ↗</a>
+            <a id="linkNaverShop" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-2.5 h-7 rounded-lg bg-white border border-line text-[11px] font-bold text-navy hover:border-gulf">네이버 ↗</a>
+            <a id="linkHwWiki" href="#" target="_blank" rel="noopener noreferrer" class="hidden inline-flex items-center px-2.5 h-7 rounded-lg bg-navy text-white text-[11px] font-bold hover:opacity-90">HW Wiki ↗</a>
           </div>
           <p id="detailPriceNote" class="hidden text-[11px] text-inkMuted leading-relaxed"></p>
           <div id="detailLowestLinkWrap" class="hidden pt-0.5">
@@ -5542,6 +5548,86 @@ JSON:
       document.addEventListener('touchcancel', finishPull, { passive: true });
     })();
     // === PULL_TO_REFRESH_JS_END ===
+
+  
+    // === DUP_GUARD_AND_PRICE_LINKS_START ===
+    (function initDupGuardAndPriceLinks() {
+      if (typeof runAiAnalyze === 'function' && !runAiAnalyze._dupLocked) {
+        const _origRunAi = runAiAnalyze;
+        let _running = false;
+        let _lastStart = 0;
+        runAiAnalyze = async function (customHint) {
+          const now = Date.now();
+          if (_running || (now - _lastStart < 1500 && !customHint)) return;
+          _running = true;
+          _lastStart = now;
+          try {
+            return await _origRunAi.apply(this, arguments);
+          } finally {
+            _running = false;
+          }
+        };
+        runAiAnalyze._dupLocked = true;
+      }
+
+      if (el.cardForm && !el.cardForm._dupGuardBound) {
+        let _lastSubmitAt = 0;
+        let _lastSubmitSig = '';
+        el.cardForm.addEventListener('submit', (e) => {
+          const sig = `${editingId || 'new'}|${el.fBrand?.value || ''}|${el.fName?.value || ''}`;
+          const now = Date.now();
+          if (sig === _lastSubmitSig && now - _lastSubmitAt < 1500) {
+            e.stopImmediatePropagation();
+            e.preventDefault();
+          }
+          _lastSubmitSig = sig;
+          _lastSubmitAt = now;
+        }, true);
+        el.cardForm._dupGuardBound = true;
+      }
+
+      if (typeof openDetailModal === 'function' && !openDetailModal._linksWrapped) {
+        const _origOpenDetail = openDetailModal;
+        openDetailModal = function (id) {
+          const res = _origOpenDetail.apply(this, arguments);
+          const item = (typeof items !== 'undefined' ? items : []).find(i => String(i.id) === String(id));
+          if (item) {
+            const q = encodeURIComponent(`${item.brand || ''} ${item.name || ''}`.trim());
+            const ebay = document.getElementById('linkEbaySold');
+            const bunjang = document.getElementById('linkBunjang');
+            const naver = document.getElementById('linkNaverShop');
+            const hwWiki = document.getElementById('linkHwWiki');
+            if (ebay) ebay.href = `https://www.ebay.com/sch/i.html?_nkw=${q}&LH_Sold=1&LH_Complete=1`;
+            if (bunjang) bunjang.href = `https://m.bunjang.co.kr/search/products?q=${q}`;
+            if (naver) naver.href = `https://search.shopping.naver.com/search/all?query=${q}`;
+
+            const isHw = /hot\s*wheels/i.test(String(item.brand || '') + ' ' + String(item.name || ''));
+            if (hwWiki) {
+              if (isHw) {
+                const hwQ = encodeURIComponent(String(item.name || '').trim());
+                hwWiki.href = `https://hotwheels.fandom.com/wiki/Special:Search?query=${hwQ}`;
+                hwWiki.classList.remove('hidden');
+              } else {
+                hwWiki.classList.add('hidden');
+              }
+            }
+
+            // 세트가 아니고 수량 1개인 단품이면 '단품 / 합산' 대신 단품 시세만 표시
+            const qty = Math.max(1, Number(item.quantity) || 1);
+            const isSet = item.setType && item.setType !== '단품';
+            const lbl = document.getElementById('detailMarketLabel');
+            const priceEl = document.getElementById('detailMarketPrice');
+            if (lbl) lbl.textContent = (!isSet && qty === 1) ? '현재 시세' : '현재 시세 (단품 / 합산)';
+            if (priceEl && !isSet && qty === 1 && priceEl.textContent.includes(' / ')) {
+              priceEl.textContent = priceEl.textContent.split(' / ')[0].trim();
+            }
+          }
+          return res;
+        };
+        openDetailModal._linksWrapped = true;
+      }
+    })();
+    // === DUP_GUARD_AND_PRICE_LINKS_END ===
 
   </script>
 </body>
