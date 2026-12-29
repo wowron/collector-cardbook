@@ -759,11 +759,11 @@
               <p id="detailMarketPrice" class="text-sm font-black text-gulf">-</p>
             </div>
           </div>
-          <div id="detailMarketShortcuts" class="flex flex-wrap gap-1.5 pt-0.5">
-            <a id="linkEbaySold" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-2.5 h-7 rounded-lg bg-white border border-line text-[11px] font-bold text-navy hover:border-gulf">eBay 낙찰가 ↗</a>
-            <a id="linkBunjang" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-2.5 h-7 rounded-lg bg-white border border-line text-[11px] font-bold text-navy hover:border-gulf">번개장터 ↗</a>
-            <a id="linkNaverShop" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-2.5 h-7 rounded-lg bg-white border border-line text-[11px] font-bold text-navy hover:border-gulf">네이버 ↗</a>
-            <a id="linkHwWiki" href="#" target="_blank" rel="noopener noreferrer" class="hidden inline-flex items-center px-2.5 h-7 rounded-lg bg-navy text-white text-[11px] font-bold hover:opacity-90">HW Wiki ↗</a>
+          <div id="detailMarketShortcuts" class="flex flex-nowrap items-center gap-1.5 pt-0.5 w-full">
+            <a id="linkEbaySold" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 min-w-0 flex items-center justify-center px-1 h-8 rounded-lg bg-white border border-line text-[11px] font-bold text-navy hover:border-gulf whitespace-nowrap truncate">eBay</a>
+            <a id="linkBunjang" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 min-w-0 flex items-center justify-center px-1 h-8 rounded-lg bg-white border border-line text-[11px] font-bold text-navy hover:border-gulf whitespace-nowrap truncate">번개장터</a>
+            <a id="linkNaverShop" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 min-w-0 flex items-center justify-center px-1 h-8 rounded-lg bg-white border border-line text-[11px] font-bold text-navy hover:border-gulf whitespace-nowrap truncate">네이버</a>
+            <a id="linkHwWiki" href="#" target="_blank" rel="noopener noreferrer" class="hidden flex-1 min-w-0 items-center justify-center px-1 h-8 rounded-lg bg-navy text-white text-[11px] font-bold hover:opacity-90 whitespace-nowrap truncate">HW Wiki</a>
           </div>
           <p id="detailPriceNote" class="hidden text-[11px] text-inkMuted leading-relaxed"></p>
           <div id="detailLowestLinkWrap" class="hidden pt-0.5">
@@ -3877,6 +3877,17 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         if (editingId) {
           items = items.map(i => i.id === editingId ? { ...i, ...payload } : i);
         } else {
+          const normKey = (b, n) => `${String(b || '').trim().toLowerCase()}|${String(n || '').trim().toLowerCase()}`;
+          const targetKey = normKey(payload.brand, payload.name);
+          const dupRecent = items.find(i =>
+            String(i.id) === String(payload.id) ||
+            (normKey(i.brand, i.name) === targetKey && Math.abs(Date.now() - parseNumeric(i.createdAt)) < 20000)
+          );
+          if (dupRecent) {
+            closeFormModal();
+            openDetailModal(dupRecent.id);
+            return;
+          }
           items.unshift(payload);
         }
         saveItems();
@@ -5607,8 +5618,10 @@ JSON:
                 const hwQ = encodeURIComponent(String(item.name || '').trim());
                 hwWiki.href = `https://hotwheels.fandom.com/wiki/Special:Search?query=${hwQ}`;
                 hwWiki.classList.remove('hidden');
+                hwWiki.classList.add('flex');
               } else {
                 hwWiki.classList.add('hidden');
+                hwWiki.classList.remove('flex');
               }
             }
 
