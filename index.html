@@ -755,9 +755,15 @@
               <p id="detailReleasePrice" class="text-sm font-black text-navy">-</p>
             </div>
             <div class="p-2.5 rounded-xl bg-white/90 border border-gulf/40">
-              <p class="text-[10px] font-bold text-inkMuted">현재 시세 (단품 / 합산)</p>
+              <p id="detailMarketLabel" class="text-[10px] font-bold text-inkMuted">현재 시세</p>
               <p id="detailMarketPrice" class="text-sm font-black text-gulf">-</p>
             </div>
+          </div>
+          <div id="detailMarketShortcuts" class="flex flex-wrap gap-1.5 pt-0.5">
+            <a id="linkEbaySold" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-2.5 h-7 rounded-lg bg-white border border-line text-[11px] font-bold text-navy hover:border-gulf">eBay 낙찰가 ↗</a>
+            <a id="linkBunjang" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-2.5 h-7 rounded-lg bg-white border border-line text-[11px] font-bold text-navy hover:border-gulf">번개장터 ↗</a>
+            <a id="linkNaverShop" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-2.5 h-7 rounded-lg bg-white border border-line text-[11px] font-bold text-navy hover:border-gulf">네이버 ↗</a>
+            <a id="linkHwWiki" href="#" target="_blank" rel="noopener noreferrer" class="hidden inline-flex items-center px-2.5 h-7 rounded-lg bg-navy text-white text-[11px] font-bold hover:opacity-90">HW Wiki ↗</a>
           </div>
           <p id="detailPriceNote" class="hidden text-[11px] text-inkMuted leading-relaxed"></p>
           <div id="detailLowestLinkWrap" class="hidden pt-0.5">
@@ -1680,7 +1686,7 @@
                 genConfig.responseMimeType = responseMimeType;
               }
               if (responseModalities) genConfig.responseModalities = responseModalities;
-              if (!preferImage && /gemini-2\.5-flash/i.test(model)) {
+              if (!preferImage && /gemini-(?:2\.5|3\.5)-flash/i.test(model)) {
                 genConfig.thinkingConfig = { thinkingBudget: 0 };
               }
               if (withFast && !preferImage && !window._forceGooglePrecisionSearch) {
@@ -2291,7 +2297,7 @@
 
       try {
         const parts = [];
-        const fastImg = imgs[0] ? await compressImageDataUrl(imgs[0], window._forceGooglePrecisionSearch ? 1600 : 1080, window._forceGooglePrecisionSearch ? 0.90 : 0.82) : '';
+        const fastImg = imgs[0] ? await compressImageDataUrl(imgs[0], window._forceGooglePrecisionSearch ? 1400 : 768, window._forceGooglePrecisionSearch ? 0.90 : 0.82) : '';
         const imgPart = dataUrlToInlinePart(fastImg);
         if (imgPart) parts.push(imgPart);
 
@@ -2301,16 +2307,15 @@ ${customHint ? `\n[사용자 수정 힌트]\n${customHint}\n` : ''}
 규칙:
 1. brand와 name은 제조사 공식 영어 표기 기준(예: "Hot Wheels", "Mini GT", "Mercedes-Benz G 63 AMG 6x6").
 1-1. 차종만 보고 일반 보급형(Mainline 등)으로 단정하지 말고, 카드·패키지·차체의 작은 문구와 마크(0/5 Chase, STH/TH 불꽃 로고, RLC/Mattel Creations 홀로그램, Elite 64, Convention, Mail-in, Zamac, Red Edition, Car Culture, Boulevard 등)와 품번(SKU)을 우선 판독하여 정확한 공식 세부 버전명을 name과 priceNote에 반드시 반영하세요.
+1-2. Hot Wheels 제품인 경우 https://hotwheels.fandom.com/wiki/Hot_Wheels (Hot Wheels Wiki)의 공식 캐스팅명, 시리즈/서브시리즈(Mainline, Car Culture, Boulevard, RLC, Elite 64, STH/TH 등), 출시 연도, Toy #(품번) 표기 체계를 최우선 기준으로 삼아 name·year·significance를 정확히 정리하세요.
 2. category는 반드시 "다이캐스트", "피규어", "기타" 중 하나.
 3. 단, 촬영 시 장식장이나 별도 보관용 아크릴 케이스 안에 있는 모습을 보고 '스페셜 케이스/아크릴 케이스 포함 에디션'으로 단정하지 마세요. 반드시 실제 리테일(정품 출고) 제품 구성에 포함된 공식 케이스인지 여부까지 확인하여 packageType과 significance에 구분해 기록하세요.
 4. setType은 "단품", "풀세트", "파셜" 중 하나. 2대 이상 세트면 setItems 배열에 개별 차량/모델명을 담으세요. 단, 아예 2~5개 등이 한 포장으로 묶여 나오는 세트(2-Car Set, 5-Pack 등)는 내부 개수와 무관하게 기준 보유 수량(quantity)을 반드시 1로 설정하세요.
 4. mint는 사진 상태를 보고 "MISB"(미개봉), "MIB"(개봉 민트), "VNM", "Opened", "Loose" 중 하나.
 5. Mini GT인 경우 사진에서 박스인지 블리스터(카드)인지 판독하여 packageType에 "박스" 또는 "블리스터"를 넣고, 해당 패키지 기준 시세 하나만 marketKrw/marketUsd에 넣으세요.
-6. [시세 산정 엄격 규칙 - 혼선 금지]
-   - 반드시 사진 속 정확한 제조사·세부 라인업(예: Hot Wheels Mainline vs Premium vs RLC vs Elite 64 vs 2-Car Set, Mini GT 일반 vs Kaido House vs Chase 등)·스케일(1/64, 1/43, 1/18)·구성(단품/멀티팩)·민트 상태(MISB/MIB/Loose)가 모두 일치하는 동일 제품의 실제 최근 거래가(eBay Sold, 국내 전문샵·중고거래 실거래가)만 기준으로 삼으세요.
-   - 같은 차종이라도 저렴한 하위 보급형 라인업(예: 핫휠 일반 메인라인)이나 박스 없는 개봉품(Loose) 가격과 절대 혼동하여 시세를 낮게 잡지 마세요.
-   - 출시가(releaseKrw/releaseUsd)는 정식 발매가(배송비 제외), 현재 시세(marketKrw/marketUsd)는 현재 실제 구매 가능한 시장가(KRW 정수, USD 소수점 2자리, 환율 약 1,400~1,450원 기준 일관성 유지)로 산정하세요.
-   - priceNote에 어떤 세부 라인업·스케일·상태 기준으로 산정했는지(예: "Hot Wheels Premium 2-Car Set 1/64 미개봉(MISB) 최근 실거래가 기준")를 반드시 명시하세요.
+6. [시세 입력 규칙 - 허위 추정 금지]
+   - 사진만으로 실제 현재 거래 시세를 확인할 수 없으므로 marketKrw와 marketUsd는 절대 임의로 지어내지 말고 반드시 0으로 반환하세요.
+   - 출시가(releaseKrw/releaseUsd)도 확실한 공식 정가가 아니면 0으로 두고, priceNote는 빈 문자열("")로 반환하세요.
 7. cropBox는 사진 속 메인 제품(패키지 박스·블리스터·차체 본체)만 정확히 감싸는 [ymin, xmin, ymax, xmax] 좌표(0~1000 정수)로 반환하세요. 책상·바닥·손/스마트폰 그림자·빛 반사 여백은 반드시 제외하세요.
 8. significance(수집 의미/특징)와 realCar(실차 설명, 피규어면 빈 문자열)는 한국어로 간결하게 작성하세요.
 
@@ -5542,6 +5547,86 @@ JSON:
       document.addEventListener('touchcancel', finishPull, { passive: true });
     })();
     // === PULL_TO_REFRESH_JS_END ===
+
+  
+    // === DUP_GUARD_AND_PRICE_LINKS_START ===
+    (function initDupGuardAndPriceLinks() {
+      if (typeof runAiAnalyze === 'function' && !runAiAnalyze._dupLocked) {
+        const _origRunAi = runAiAnalyze;
+        let _running = false;
+        let _lastStart = 0;
+        runAiAnalyze = async function (customHint) {
+          const now = Date.now();
+          if (_running || (now - _lastStart < 1500 && !customHint)) return;
+          _running = true;
+          _lastStart = now;
+          try {
+            return await _origRunAi.apply(this, arguments);
+          } finally {
+            _running = false;
+          }
+        };
+        runAiAnalyze._dupLocked = true;
+      }
+
+      if (el.cardForm && !el.cardForm._dupGuardBound) {
+        let _lastSubmitAt = 0;
+        let _lastSubmitSig = '';
+        el.cardForm.addEventListener('submit', (e) => {
+          const sig = `${editingId || 'new'}|${el.fBrand?.value || ''}|${el.fName?.value || ''}`;
+          const now = Date.now();
+          if (sig === _lastSubmitSig && now - _lastSubmitAt < 1500) {
+            e.stopImmediatePropagation();
+            e.preventDefault();
+          }
+          _lastSubmitSig = sig;
+          _lastSubmitAt = now;
+        }, true);
+        el.cardForm._dupGuardBound = true;
+      }
+
+      if (typeof openDetailModal === 'function' && !openDetailModal._linksWrapped) {
+        const _origOpenDetail = openDetailModal;
+        openDetailModal = function (id) {
+          const res = _origOpenDetail.apply(this, arguments);
+          const item = (typeof items !== 'undefined' ? items : []).find(i => String(i.id) === String(id));
+          if (item) {
+            const q = encodeURIComponent(`${item.brand || ''} ${item.name || ''}`.trim());
+            const ebay = document.getElementById('linkEbaySold');
+            const bunjang = document.getElementById('linkBunjang');
+            const naver = document.getElementById('linkNaverShop');
+            const hwWiki = document.getElementById('linkHwWiki');
+            if (ebay) ebay.href = `https://www.ebay.com/sch/i.html?_nkw=${q}&LH_Sold=1&LH_Complete=1`;
+            if (bunjang) bunjang.href = `https://m.bunjang.co.kr/search/products?q=${q}`;
+            if (naver) naver.href = `https://search.shopping.naver.com/search/all?query=${q}`;
+
+            const isHw = /hot\s*wheels/i.test(String(item.brand || '') + ' ' + String(item.name || ''));
+            if (hwWiki) {
+              if (isHw) {
+                const hwQ = encodeURIComponent(String(item.name || '').trim());
+                hwWiki.href = `https://hotwheels.fandom.com/wiki/Special:Search?query=${hwQ}`;
+                hwWiki.classList.remove('hidden');
+              } else {
+                hwWiki.classList.add('hidden');
+              }
+            }
+
+            // 세트가 아니고 수량 1개인 단품이면 '단품 / 합산' 대신 단품 시세만 깔끔히 표시
+            const qty = Math.max(1, Number(item.quantity) || 1);
+            const isSet = item.setType && item.setType !== '단품';
+            const lbl = document.getElementById('detailMarketLabel');
+            const priceEl = document.getElementById('detailMarketPrice');
+            if (lbl) lbl.textContent = (!isSet && qty === 1) ? '현재 시세' : '현재 시세 (단품 / 합산)';
+            if (priceEl && !isSet && qty === 1 && priceEl.textContent.includes(' / ')) {
+              priceEl.textContent = priceEl.textContent.split(' / ')[0].trim();
+            }
+          }
+          return res;
+        };
+        openDetailModal._linksWrapped = true;
+      }
+    })();
+    // === DUP_GUARD_AND_PRICE_LINKS_END ===
 
   </script>
 </body>
