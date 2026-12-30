@@ -3239,16 +3239,27 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
     });
 
     function saveItems() {
+      let localSaved = false;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-        if (typeof scheduleSupabaseDirtySync === 'function') {
-          scheduleSupabaseDirtySync();
-        }
-        if (localStorage.getItem(GS_AUTO_STORAGE) === 'true') {
-          syncToGoogleSheet(true);
-        }
+        localSaved = true;
       } catch (err) {
-        showToast('저장 공간이 부족합니다. 사진을 줄여 다시 시도해 주세요.', true);
+        console.warn('localStorage 5MB 한도 초과 — 대용량 저장소(IndexedDB) 및 클라우드로 저장합니다:', err);
+      }
+      if (typeof window._saveItemsToIDB === 'function') {
+        window._saveItemsToIDB(items);
+      }
+      if (typeof scheduleSupabaseDirtySync === 'function') {
+        scheduleSupabaseDirtySync();
+      }
+      if (typeof window._flushSupabaseNow === 'function') {
+        window._flushSupabaseNow();
+      }
+      if (localStorage.getItem(GS_AUTO_STORAGE) === 'true') {
+        syncToGoogleSheet(true);
+      }
+      if (!localSaved && typeof showToast === 'function') {
+        showToast('로컬 5MB 초과 — 대용량 저장소와 클라우드에 안전 저장 중입니다.');
       }
     }
 
@@ -6360,6 +6371,127 @@ JSON:
       setTimeout(run, 150);
     })();
     // === RW_SIGNBOARD_INIT_END ===
+
+  
+    // === RW_IDB_PERSIST_START ===
+    (function initIdbAndInstantSync() {
+      const DB_NAME = 'rw_collector_idb_v1';
+      const STORE_NAME = 'kv';
+
+      const openDb = () => new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('IndexedDB 미지원'));
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+
+      window._saveItemsToIDB = async function (list) {
+        try {
+          const db = await openDb();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).put(Array.isArray(list) ? list : [], STORAGE_KEY);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (err) {
+          console.warn('IndexedDB 저장 건너뜀:', err);
+        }
+      };
+
+      const loadItemsFromIDB = async () => {
+        try {
+          const db = await openDb();
+          return await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, 'readonly');
+            const req = tx.objectStore(STORE_NAME).get(STORAGE_KEY);
+            req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : null);
+            req.onerror = () => reject(req.error);
+          });
+        } catch {
+          return null;
+        }
+      };
+
+      // 새로 등록/수정된 카드를 디바운스 기다리지 않고 즉시 Supabase에 업로드
+      let _flushing = false;
+      window._flushSupabaseNow = async function () {
+        if (_flushing) return;
+        if (typeof sbClient === 'undefined' || !sbClient) return;
+        _flushing = true;
+        try {
+          const snapshotMap = typeof _lastSyncedSnapshot !== 'undefined' ? _lastSyncedSnapshot : null;
+          const realItems = (Array.isArray(items) ? items : []).filter(
+            it => it && it.id && !String(it.id).startsWith('sample-') && !String(it.id).startsWith('__meta_')
+          );
+          for (const it of realItems) {
+            const key = String(it.id);
+            const json = JSON.stringify(it);
+            if (snapshotMap && snapshotMap.get(key) === json) continue;
+            const { error } = await sbClient.from('cardbook_items').upsert({
+              id: key,
+              data: it,
+              updated_at: new Date().toISOString()
+            });
+            if (!error && snapshotMap) {
+              snapshotMap.set(key, json);
+            }
+          }
+        } catch (err) {
+          console.warn('Supabase 즉시 동기화 재시도 예정:', err);
+        } finally {
+          _flushing = false;
+        }
+      };
+
+      // 앱 시작 시 IndexedDB에 남아있는 카드 복원 및 병합
+      (async () => {
+        const idbItems = await loadItemsFromIDB();
+        if (!idbItems || !idbItems.length) {
+          if (Array.isArray(items) && items.length) window._saveItemsToIDB(items);
+          return;
+        }
+        let deletedSet = new Set();
+        try {
+          const delRaw = JSON.parse(localStorage.getItem(DELETED_IDS_STORAGE) || '[]');
+          if (Array.isArray(delRaw)) deletedSet = new Set(delRaw.map(String));
+        } catch {}
+
+        const validIdb = idbItems.filter(
+          it => it && it.id && !String(it.id).startsWith('sample-') && !String(it.id).startsWith('__meta_') && !deletedSet.has(String(it.id))
+        );
+        if (!validIdb.length) return;
+
+        const currentReal = (Array.isArray(items) ? items : []).filter(
+          it => it && it.id && !String(it.id).startsWith('sample-') && !String(it.id).startsWith('__meta_') && !deletedSet.has(String(it.id))
+        );
+
+        const merged = new Map();
+        currentReal.forEach(it => merged.set(String(it.id), it));
+        let changed = false;
+        validIdb.forEach(it => {
+          const k = String(it.id);
+          const prev = merged.get(k);
+          if (!prev || parseNumeric(it.createdAt) > parseNumeric(prev.createdAt)) {
+            merged.set(k, it);
+            changed = true;
+          }
+        });
+
+        if (changed || (currentReal.length === 0 && merged.size > 0)) {
+          items = Array.from(merged.values()).sort((a, b) => parseNumeric(b.createdAt) - parseNumeric(a.createdAt));
+          if (typeof renderAll === 'function') renderAll();
+          window._flushSupabaseNow();
+        }
+      })();
+    })();
+    // === RW_IDB_PERSIST_END ===
 
   </script>
 </body>
