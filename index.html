@@ -562,26 +562,30 @@
               <span id="pasteFocusBadge" class="hidden absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-gulf text-white text-[10px] font-black shadow">붙여넣기 대기 중</span>
             </div>
 
-            <!-- 슬라이드 2: 앞면 + 뒷면(품번) 이미지 추가 -->
+            <!-- 슬라이드 2: 앞면 + 뒷면(추가 정보) 2장 한 번에 선택 -->
             <div id="dualPhotoZone" class="relative w-full shrink-0 snap-center h-56 sm:h-64 rounded-2xl border-2 border-dashed border-line bg-ivory p-2.5 flex flex-col gap-2 overflow-hidden">
-              <div class="flex items-center justify-between px-0.5 shrink-0">
-                <span class="text-[12px] font-extrabold text-navy">앞면 + 뒷면 이미지 추가</span>
-                <button id="btnRunDualAnalyze" type="button" class="px-2.5 h-6 rounded-lg bg-navy text-white text-[10px] font-bold hover:opacity-90">2장 동시 분석</button>
+              <div class="flex items-center justify-between gap-1.5 px-0.5 shrink-0">
+                <span class="text-[12px] font-extrabold text-navy truncate">앞면 + 뒷면(추가 정보)</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button id="btnPickDualMulti" type="button" class="px-2.5 h-6 rounded-lg bg-gulf text-white text-[10px] font-bold hover:opacity-90 whitespace-nowrap">2장 선택</button>
+                  <button id="btnRunDualAnalyze" type="button" class="px-2.5 h-6 rounded-lg bg-navy text-white text-[10px] font-bold hover:opacity-90 whitespace-nowrap">동시 분석</button>
+                </div>
               </div>
               <div class="grid grid-cols-2 gap-2 flex-1 min-h-0">
                 <div id="dualFrontSlot" class="relative rounded-xl border border-dashed border-line bg-white/80 flex flex-col items-center justify-center overflow-hidden cursor-pointer hover:border-gulf transition-colors">
                   <img id="dualFrontImg" src="" alt="" class="hidden w-full h-full object-contain" />
-                  <span id="dualFrontPlaceholder" class="text-[12px] font-bold text-navy text-center px-2">+ 앞면</span>
+                  <span id="dualFrontPlaceholder" class="text-[12px] font-bold text-navy text-center px-2">1. 앞면</span>
+                  <span id="dualFrontBadge" class="hidden absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-navy/80 text-white text-[9px] font-bold">1. 앞면</span>
                   <button id="btnClearDualFront" type="button" class="hidden absolute top-1 right-1 w-5 h-5 rounded-full bg-navy/80 text-white text-[10px] font-bold flex items-center justify-center">✕</button>
                 </div>
                 <div id="dualBackSlot" class="relative rounded-xl border border-dashed border-line bg-white/80 flex flex-col items-center justify-center overflow-hidden cursor-pointer hover:border-gulf transition-colors">
                   <img id="dualBackImg" src="" alt="" class="hidden w-full h-full object-contain" />
-                  <span id="dualBackPlaceholder" class="text-[12px] font-bold text-navy text-center px-2">+ 뒷면 / 품번</span>
+                  <span id="dualBackPlaceholder" class="text-[12px] font-bold text-navy text-center px-2">2. 뒷면 / 추가 정보</span>
+                  <span id="dualBackBadge" class="hidden absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-navy/80 text-white text-[9px] font-bold">2. 뒷면/추가</span>
                   <button id="btnClearDualBack" type="button" class="hidden absolute top-1 right-1 w-5 h-5 rounded-full bg-navy/80 text-white text-[10px] font-bold flex items-center justify-center">✕</button>
                 </div>
               </div>
-              <input id="dualFrontInput" type="file" accept="image/*" class="hidden" />
-              <input id="dualBackInput" type="file" accept="image/*" class="hidden" />
+              <input id="dualMultiInput" type="file" accept="image/*" multiple class="hidden" />
             </div>
           </div>
 
@@ -1717,9 +1721,7 @@
             const sendReq = async (withSearch, withFast, withJsonMime = true) => {
               const body = { contents: [{ parts }] };
               const genConfig = {};
-              if (withSearch) {
-                body.tools = [{ google_search: {} }];
-              } else if (withJsonMime && responseMimeType) {
+              if (false && withSearch) { body.tools = [{ google_search: {} }]; } else if (withJsonMime && responseMimeType) {
                 genConfig.responseMimeType = responseMimeType;
               }
               if (responseModalities) genConfig.responseModalities = responseModalities;
@@ -2355,11 +2357,9 @@ ${customHint ? `\n[사용자 수정 힌트]\n${customHint}\n` : ''}${backRaw ? '
 4. setType은 "단품", "풀세트", "파셜" 중 하나. 2대 이상 세트면 setItems 배열에 개별 차량/모델명을 담으세요. 단, 아예 2~5개 등이 한 포장으로 묶여 나오는 세트(2-Car Set, 5-Pack 등)는 내부 개수와 무관하게 기준 보유 수량(quantity)을 반드시 1로 설정하세요.
 4. mint는 사진 상태를 보고 "MISB"(미개봉), "MIB"(개봉 민트), "VNM", "Opened", "Loose" 중 하나.
 5. Mini GT인 경우 사진에서 박스인지 블리스터(카드)인지 판독하여 packageType에 "박스" 또는 "블리스터"를 넣고, 해당 패키지 기준 시세 하나만 marketKrw/marketUsd에 넣으세요.
-6. [시세 산정 엄격 규칙 - 혼선 금지]
-   - 반드시 사진 속 정확한 제조사·세부 라인업(예: Hot Wheels Mainline vs Premium vs RLC vs Elite 64 vs 2-Car Set, Mini GT 일반 vs Kaido House vs Chase 등)·스케일(1/64, 1/43, 1/18)·구성(단품/멀티팩)·민트 상태(MISB/MIB/Loose)가 모두 일치하는 동일 제품의 실제 최근 거래가(eBay Sold, 국내 전문샵·중고거래 실거래가)만 기준으로 삼으세요.
-   - 같은 차종이라도 저렴한 하위 보급형 라인업(예: 핫휠 일반 메인라인)이나 박스 없는 개봉품(Loose) 가격과 절대 혼동하여 시세를 낮게 잡지 마세요.
-   - 출시가(releaseKrw/releaseUsd)는 정식 발매가(배송비 제외), 현재 시세(marketKrw/marketUsd)는 현재 실제 구매 가능한 시장가(KRW 정수, USD 소수점 2자리, 환율 약 1,400~1,450원 기준 일관성 유지)로 산정하세요.
-   - priceNote에 어떤 세부 라인업·스케일·상태 기준으로 산정했는지(예: "Hot Wheels Premium 2-Car Set 1/64 미개봉(MISB) 최근 실거래가 기준")를 반드시 명시하세요.
+6. [시세 입력 규칙 - 허위 추정 금지]
+   - 사진만으로 실제 현재 거래 시세를 확인할 수 없으므로 marketKrw와 marketUsd는 절대 임의로 지어내지 말고 반드시 0으로 반환하세요.
+   - 출시가(releaseKrw/releaseUsd)도 확실한 공식 정가가 아니면 0으로 두고, priceNote는 빈 문자열("")로 반환하세요.
 7. cropBox는 사진 속 메인 제품(패키지 박스·블리스터·차체 본체)만 정확히 감싸는 [ymin, xmin, ymax, xmax] 좌표(0~1000 정수)로 반환하세요. 책상·바닥·손/스마트폰 그림자·빛 반사 여백은 반드시 제외하세요.
 8. significance(수집 의미/특징)와 realCar(실차 설명, 피규어면 빈 문자열)는 한국어로 간결하게 작성하세요.
 
@@ -5693,15 +5693,29 @@ JSON:
       const dotDual = document.getElementById('dotPhotoDual');
       const frontSlot = document.getElementById('dualFrontSlot');
       const backSlot = document.getElementById('dualBackSlot');
-      const frontInput = document.getElementById('dualFrontInput');
-      const backInput = document.getElementById('dualBackInput');
+      const multiInput = document.getElementById('dualMultiInput');
+      const btnPickMulti = document.getElementById('btnPickDualMulti');
       const frontImg = document.getElementById('dualFrontImg');
       const backImg = document.getElementById('dualBackImg');
       const frontPh = document.getElementById('dualFrontPlaceholder');
       const backPh = document.getElementById('dualBackPlaceholder');
+      const frontBadge = document.getElementById('dualFrontBadge');
+      const backBadge = document.getElementById('dualBackBadge');
       const btnClearFront = document.getElementById('btnClearDualFront');
       const btnClearBack = document.getElementById('btnClearDualBack');
       const btnRunDual = document.getElementById('btnRunDualAnalyze');
+
+      // 유명무실한 무료 API 차단 버튼(시세 재확인 / 구글 검색) 깔끔하게 숨김
+      const hideDeadSearchButtons = () => {
+        document.querySelectorAll('button').forEach((btn) => {
+          const txt = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+          if (txt === '시세 재확인' || txt === '구글 검색' || txt === 'AI 시세 재확인') {
+            btn.classList.add('hidden');
+          }
+        });
+      };
+      hideDeadSearchButtons();
+
       if (!slider) return;
 
       window._photoSlideMode = 'single';
@@ -5736,11 +5750,13 @@ JSON:
             frontImg.src = fUrl;
             frontImg.classList.remove('hidden');
             frontPh.classList.add('hidden');
+            frontBadge?.classList.remove('hidden');
             btnClearFront.classList.remove('hidden');
           } else {
             frontImg.src = '';
             frontImg.classList.add('hidden');
             frontPh.classList.remove('hidden');
+            frontBadge?.classList.add('hidden');
             btnClearFront.classList.add('hidden');
           }
         }
@@ -5749,23 +5765,44 @@ JSON:
             backImg.src = bUrl;
             backImg.classList.remove('hidden');
             backPh.classList.add('hidden');
+            backBadge?.classList.remove('hidden');
             btnClearBack.classList.remove('hidden');
           } else {
             backImg.src = '';
             backImg.classList.add('hidden');
             backPh.classList.remove('hidden');
+            backBadge?.classList.add('hidden');
             btnClearBack.classList.add('hidden');
           }
         }
       };
 
-      const handleDualFile = async (file, slot) => {
-        if (!file || !file.type.startsWith('image/')) {
+      const handleMultiFiles = async (fileList) => {
+        const imgs = Array.from(fileList || []).filter(f => f && f.type.startsWith('image/'));
+        if (imgs.length === 0) {
           showToast('이미지 파일만 넣을 수 있습니다.', true);
           return;
         }
-        const dataUrl = await readFileAsCompressedDataUrl(file);
-        if (slot === 'front') {
+        if (!Array.isArray(formPhotoPool.extras)) formPhotoPool.extras = [];
+
+        if (imgs.length >= 2) {
+          const [frontUrl, backUrl] = await Promise.all([
+            readFileAsCompressedDataUrl(imgs[0]),
+            readFileAsCompressedDataUrl(imgs[1])
+          ]);
+          formPhotoPool.original = frontUrl;
+          formPhotoPool.extras[0] = backUrl;
+          formAiCropBox = null;
+          formSelectedKeys = ['original', 'extra_0', ...formSelectedKeys.filter(k => k !== 'original' && k !== 'extra_0')].slice(0, 4);
+          renderFormPhotoPreview();
+          syncDualPreview();
+          showToast('1번(앞면) + 2번(뒷면/추가 정보) 등록 완료! 동시 AI 분석을 시작합니다...');
+          runAiAnalyze();
+          return;
+        }
+
+        const dataUrl = await readFileAsCompressedDataUrl(imgs[0]);
+        if (!formPhotoPool.original) {
           formPhotoPool.original = dataUrl;
           formAiCropBox = null;
           if (!formSelectedKeys.includes('original')) {
@@ -5773,30 +5810,31 @@ JSON:
           }
           renderFormPhotoPreview();
           syncDualPreview();
-          if (formPhotoPool.extras?.[0]) {
-            showToast('앞면+뒷면 준비 완료! 2장 동시 AI 분석을 시작합니다...');
+          if (formPhotoPool.extras[0]) {
+            showToast('앞면+뒷면 준비 완료! 동시 AI 분석을 시작합니다...');
             runAiAnalyze();
           } else {
-            showToast('앞면 등록 완료! 뒷면(품번) 사진을 추가해 주세요.');
+            showToast('1번(앞면) 등록 완료! 뒷면/추가 정보 사진을 1장 더 선택해 주세요.');
           }
         } else {
-          if (!Array.isArray(formPhotoPool.extras)) formPhotoPool.extras = [];
           formPhotoPool.extras[0] = dataUrl;
           if (!formSelectedKeys.includes('extra_0')) {
             formSelectedKeys = [...formSelectedKeys.filter(k => k !== 'extra_0'), 'extra_0'].slice(0, 4);
           }
           renderFormPhotoPreview();
           syncDualPreview();
-          if (formPhotoPool.original) {
-            showToast('앞면+뒷면 준비 완료! 2장 동시 AI 분석을 시작합니다...');
-            runAiAnalyze();
-          } else {
-            showToast('뒷면 등록 완료! 앞면 사진을 추가해 주세요.');
-          }
+          showToast('2번(뒷면/추가 정보) 등록 완료! 2장 동시 AI 분석을 시작합니다...');
+          runAiAnalyze();
         }
       };
 
-      // 슬라이드 스크롤 감지
+      const openMultiPicker = () => {
+        if (multiInput) {
+          multiInput.value = '';
+          multiInput.click();
+        }
+      };
+
       let _scrollTimer = null;
       slider.addEventListener('scroll', () => {
         clearTimeout(_scrollTimer);
@@ -5815,19 +5853,26 @@ JSON:
         updateDots('dual');
       });
 
-      frontSlot?.addEventListener('click', () => frontInput?.click());
-      backSlot?.addEventListener('click', () => backInput?.click());
+      btnPickMulti?.addEventListener('click', (e) => { e.stopPropagation(); openMultiPicker(); });
+      frontSlot?.addEventListener('click', openMultiPicker);
+      backSlot?.addEventListener('click', openMultiPicker);
 
-      frontInput?.addEventListener('change', (e) => {
-        const f = e.target.files?.[0];
-        if (f) handleDualFile(f, 'front');
+      multiInput?.addEventListener('change', (e) => {
+        if (e.target.files?.length) handleMultiFiles(e.target.files);
         e.target.value = '';
       });
-      backInput?.addEventListener('change', (e) => {
-        const f = e.target.files?.[0];
-        if (f) handleDualFile(f, 'back');
-        e.target.value = '';
-      });
+
+      const btnUpload = document.getElementById('btnUpload');
+      if (btnUpload && !btnUpload._dualMultiBound) {
+        btnUpload.addEventListener('click', (e) => {
+          if (window._photoSlideMode === 'dual') {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            openMultiPicker();
+          }
+        }, true);
+        btnUpload._dualMultiBound = true;
+      }
 
       btnClearFront?.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -5847,19 +5892,17 @@ JSON:
       btnRunDual?.addEventListener('click', (e) => {
         e.stopPropagation();
         if (!formPhotoPool.original && !formPhotoPool.extras?.[0]) {
-          showToast('먼저 앞면과 뒷면 사진을 추가해 주세요.', true);
+          showToast('먼저 사진 2장을 선택해 주세요.', true);
           return;
         }
         runAiAnalyze();
       });
 
-      // 하단 촬영/업로드/붙여넣기 버튼이 2번 슬라이드에서도 앞면->뒷면 순으로 동작하도록 연동
       if (typeof setMainPhotoFromFile === 'function' && !setMainPhotoFromFile._dualWrapped) {
         const _origSetMain = setMainPhotoFromFile;
         setMainPhotoFromFile = async function (file) {
           if (window._photoSlideMode === 'dual') {
-            const target = !formPhotoPool.original ? 'front' : (!formPhotoPool.extras?.[0] ? 'back' : 'front');
-            return await handleDualFile(file, target);
+            return await handleMultiFiles([file]);
           }
           const res = await _origSetMain.apply(this, arguments);
           syncDualPreview();
@@ -5885,9 +5928,20 @@ JSON:
           slider.scrollLeft = 0;
           updateDots('single');
           syncDualPreview();
+          hideDeadSearchButtons();
           return res;
         };
         openFormModal._dualWrapped = true;
+      }
+
+      if (typeof openDetailModal === 'function' && !openDetailModal._hideDeadWrapped) {
+        const _origOpenDetail = openDetailModal;
+        openDetailModal = function () {
+          const res = _origOpenDetail.apply(this, arguments);
+          hideDeadSearchButtons();
+          return res;
+        };
+        openDetailModal._hideDeadWrapped = true;
       }
     })();
     // === PHOTO_DUAL_SLIDER_END ===
