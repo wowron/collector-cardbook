@@ -1741,7 +1741,7 @@
                 genConfig.responseMimeType = responseMimeType;
               }
               if (responseModalities) genConfig.responseModalities = responseModalities;
-              if (!preferImage && /gemini-2\.5-flash/i.test(model)) {
+              if (!preferImage && !/preview/i.test(model) && /gemini-(?:2\.5|3\.1)-flash/i.test(model)) {
                 genConfig.thinkingConfig = { thinkingBudget: 0 };
               }
               if (withFast && !preferImage && !window._forceGooglePrecisionSearch) {
@@ -2352,12 +2352,12 @@
 
       try {
         const parts = [];
-        const fastImg = imgs[0] ? await compressImageDataUrl(imgs[0], window._forceGooglePrecisionSearch ? 1600 : 1080, window._forceGooglePrecisionSearch ? 0.90 : 0.82) : '';
+        const fastImg = imgs[0] ? await compressImageDataUrl(imgs[0], window._forceGooglePrecisionSearch ? 1280 : 800, 0.76) : '';
         const imgPart = dataUrlToInlinePart(fastImg);
         if (imgPart) parts.push(imgPart);
         const backRaw = imgs[1] || (typeof formPhotoPool !== 'undefined' ? formPhotoPool.extras?.[0] : '');
         if (backRaw) {
-          const backImg = await compressImageDataUrl(backRaw, window._forceGooglePrecisionSearch ? 1400 : 1024, 0.82);
+          const backImg = await compressImageDataUrl(backRaw, window._forceGooglePrecisionSearch ? 1280 : 960, 0.76);
           const backPart = dataUrlToInlinePart(backImg);
           if (backPart) parts.push(backPart);
         }
