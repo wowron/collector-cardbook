@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>컬렉터스 카드북 (Collector's Cardbook)</title>
+  <title>RonWick the Collector</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
@@ -359,33 +359,49 @@
     #photoModeSlider::-webkit-scrollbar { display: none; }
     /* === PHOTO_SLIDER_CSS_END === */
   </style>
-  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
-  <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png" />
-  <link rel="manifest" href="./manifest.json" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="collector" />
-  <meta name="theme-color" content="#0B1F3F" />
   <!-- === PWA_APP_HEAD_START === -->
-  <link rel="manifest" href="./manifest.json">
-  <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
-  <meta name="theme-color" content="#0C2340">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="collector">
   <!-- === PWA_APP_HEAD_END === -->
+  <!-- === RW_BRAND_HEAD_START === -->
+  <meta name="theme-color" content="#0A192E" />
+  <meta name="apple-mobile-web-app-title" content="RonWick the Collector" />
+  <link rel="manifest" href="manifest.json?v=rw2026v2" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=rw2026v2" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=rw2026v2" />
+  <!-- === RW_BRAND_HEAD_END === -->
 </head>
 <body class="min-h-screen flex flex-col">
+  <!-- === RW_SPLASH_START === -->
+  <div id="rwSplashScreen" onclick="this.style.opacity='0'; setTimeout(()=>this.remove(), 300);"
+       style="position:fixed; inset:0; z-index:99999; background:#0A192F; display:flex; align-items:center; justify-content:center; transition:opacity 0.45s ease; cursor:pointer;">
+    <img src="splash-screen.png?v=rw2026v2" alt="RonWick the Collector"
+         style="width:100%; height:100%; max-width:520px; object-fit:contain; display:block;" />
+  </div>
+  <script>
+    (function () {
+      var hide = function () {
+        var el = document.getElementById('rwSplashScreen');
+        if (!el) return;
+        el.style.opacity = '0';
+        el.style.pointerEvents = 'none';
+        setTimeout(function () { if (el && el.parentNode) el.parentNode.removeChild(el); }, 480);
+      };
+      window.addEventListener('load', function () { setTimeout(hide, 1250); });
+      setTimeout(hide, 2600);
+    })();
+  </script>
+  <!-- === RW_SPLASH_END === -->
+
 
   <!-- PIN 잠금 화면 (비밀번호 설정 시 앱 진입 차단) -->
   <div id="lockScreen" class="hidden fixed inset-0 z-[80] bg-navy flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-card border-2 border-gulf rounded-2xl p-6 shadow-2xl space-y-4">
       <div class="text-center space-y-1">
         <div class="w-12 h-12 mx-auto rounded-2xl bg-navy text-white flex items-center justify-center border-2 border-gulf text-lg font-black">🔒</div>
-        <h2 class="text-lg font-black text-navy">컬렉터스 카드북 잠금</h2>
+        <h2 class="text-lg font-black text-navy">RonWick the Collector 잠금</h2>
         <p class="text-xs text-inkMuted">설정하신 비밀번호(PIN)를 입력해 주세요.</p>
       </div>
       <form id="lockForm" class="space-y-3">
@@ -409,7 +425,7 @@
               </svg>
             </div>
             <div class="min-w-0">
-              <h1 class="text-base sm:text-lg font-black text-navy truncate leading-tight">컬렉터스 카드북</h1>
+              <h1 class="text-base sm:text-lg font-black text-navy truncate leading-tight">RonWick the Collector</h1>
               <p class="text-[11px] text-inkMuted truncate">다이캐스트 · 피규어 트레이딩 카드 컬렉션 매니저</p>
             </div>
           </div>
