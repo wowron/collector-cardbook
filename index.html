@@ -358,6 +358,27 @@
     #photoModeSlider { scrollbar-width: none; -ms-overflow-style: none; }
     #photoModeSlider::-webkit-scrollbar { display: none; }
     /* === PHOTO_SLIDER_CSS_END === */
+  
+    /* === RW_SIGNBOARD_STYLE_START === */
+    .rw-signboard-title {
+      font-family: 'Lobster', cursive !important;
+      font-weight: 400 !important;
+      letter-spacing: 0 !important;
+      line-height: 1.15 !important;
+      font-size: 1.45rem !important;
+      color: #14213D !important;
+      text-shadow: 1.5px 1.5px 0 rgba(242, 101, 34, 0.28) !important;
+    }
+    .rw-signboard-title.rw-on-dark {
+      color: #F26522 !important;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
+    }
+    @media (min-width: 640px) {
+      .rw-signboard-title {
+        font-size: 1.75rem !important;
+      }
+    }
+    /* === RW_SIGNBOARD_STYLE_END === */
   </style>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <!-- === PWA_APP_HEAD_START === -->
@@ -366,18 +387,19 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- === PWA_APP_HEAD_END === -->
   <!-- === RW_BRAND_HEAD_START === -->
-  <meta name="theme-color" content="#0A192E" />
+  <meta name="theme-color" content="#14213D" />
   <meta name="apple-mobile-web-app-title" content="collector" />
-  <link rel="manifest" href="manifest.json?v=rw2026v5" />
-  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=rw2026v5" />
-  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=rw2026v5" />
+  <link rel="manifest" href="manifest.json?v=rw2026v6" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=rw2026v6" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=rw2026v6" />
   <!-- === RW_BRAND_HEAD_END === -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lobster&display=swap" />
 </head>
 <body class="min-h-screen flex flex-col">
   <!-- === RW_SPLASH_START === -->
   <div id="rwSplashScreen" onclick="this.style.opacity='0'; setTimeout(()=>this.remove(), 300);"
        style="position:fixed; inset:0; z-index:99999; background:#0A192F; display:flex; align-items:center; justify-content:center; transition:opacity 0.45s ease; cursor:pointer;">
-    <img src="splash-screen.png?v=rw2026v5" alt="RonWick the Collector"
+    <img src="splash-screen.png?v=rw2026v6" alt="RonWick the Collector"
          style="width:100%; height:100%; max-width:520px; object-fit:contain; display:block;" />
   </div>
   <script>
@@ -3113,8 +3135,8 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         const theme = getCardThemeStyle(item);
         const wmClass = currentView === 'list' ? 'card-wm-list' : 'card-wm';
         const priceDisplay = isMiniGtBrand(item.brand)
-          ? `${escapeHtml(item.packageType || '박스')} ${parseNumeric(item.marketKrw) > 0 ? formatKRW(item.marketKrw) : '확인 전'}`
-          : (parseNumeric(item.marketKrw) > 0 ? formatKRW(item.marketKrw) : '확인 전');
+          ? `${escapeHtml(item.packageType || '박스')} ${parseNumeric(item.marketKrw) > 0 ? formatKRW(item.marketKrw) : `출시가: ${formatKRW(item.releaseKrw)}`}`
+          : (parseNumeric(item.marketKrw) > 0 ? formatKRW(item.marketKrw) : `출시가: ${formatKRW(item.releaseKrw)}`);
         const cardImgs = (Array.isArray(item.images) && item.images.length) ? item.images : (item.image ? [item.image] : []);
         const deleteBtnHtml = `
           <button type="button" class="btn-card-delete w-7 h-7 rounded-lg bg-white/85 hover:bg-rose-50 text-inkMuted hover:text-rose-600 border border-line/80 inline-flex items-center justify-center shrink-0 transition" data-delete-id="${escapeHtml(item.id)}" title="카드 삭제" aria-label="카드 삭제">
@@ -5985,6 +6007,33 @@ JSON:
       }
     })();
     // === UNCONFIRMED_PRICE_GUARD_END ===
+
+  
+    // === RW_SIGNBOARD_INIT_START ===
+    (function applySignboardTitle() {
+      const run = () => {
+        const candidates = document.querySelectorAll('header h1, h1, .app-title');
+        candidates.forEach((el) => {
+          const txt = (el.textContent || '').trim();
+          if (/RonWick\s+the\s+Collector/i.test(txt)) {
+            el.textContent = 'RonWick the Collector';
+            el.classList.add('rw-signboard-title');
+            const header = el.closest('header');
+            if (header) {
+              const bg = getComputedStyle(header).backgroundColor || '';
+              const m = bg.match(/\d+/g);
+              if (m && m.length >= 3) {
+                const lum = (Number(m[0]) + Number(m[1]) + Number(m[2])) / 3;
+                if (lum < 110) el.classList.add('rw-on-dark');
+              }
+            }
+          }
+        });
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+      else run();
+    })();
+    // === RW_SIGNBOARD_INIT_END ===
 
   </script>
 </body>
