@@ -2373,9 +2373,10 @@ ${customHint ? `\n[사용자 수정 힌트]\n${customHint}\n` : ''}${backRaw ? '
 4. setType은 "단품", "풀세트", "파셜" 중 하나. 2대 이상 세트면 setItems 배열에 개별 차량/모델명을 담으세요. 단, 아예 2~5개 등이 한 포장으로 묶여 나오는 세트(2-Car Set, 5-Pack 등)는 내부 개수와 무관하게 기준 보유 수량(quantity)을 반드시 1로 설정하세요.
 4. mint는 사진 상태를 보고 "MISB"(미개봉), "MIB"(개봉 민트), "VNM", "Opened", "Loose" 중 하나.
 5. Mini GT인 경우 사진에서 박스인지 블리스터(카드)인지 판독하여 packageType에 "박스" 또는 "블리스터"를 넣고, 해당 패키지 기준 시세 하나만 marketKrw/marketUsd에 넣으세요.
-6. [시세 입력 규칙 - 허위 추정 금지]
-   - 사진만으로 실제 현재 거래 시세를 확인할 수 없으므로 marketKrw와 marketUsd는 절대 임의로 지어내지 말고 반드시 0으로 반환하세요.
-   - 출시가(releaseKrw/releaseUsd)도 확실한 공식 정가가 아니면 0으로 두고, priceNote는 빈 문자열("")로 반환하세요.
+6. [가격 입력 규칙 - 출시가 자동 입력 / 현재 시세 추정 금지]
+   - 출시가(releaseKrw/releaseUsd)는 해당 제조사·세부 라인업(예: Hot Wheels Mainline/Premium/RLC/Elite 64, Mini GT, Tomica, Tarmac Works 등)·스케일·구성(단품/멀티팩)의 공식 발매 정가(배송비 제외)를 기준으로 반드시 산정해 넣으세요. (releaseKrw는 원화 정수, releaseUsd는 달러 소수점 2자리, 환율 약 1,400~1,450원 기준 일관성 유지)
+   - 반면 현재 시세(marketKrw/marketUsd)는 사진만으로 실제 최근 중고 거래가를 확인할 수 없으므로 절대 임의로 지어내지 말고 반드시 0으로 반환하세요.
+   - priceNote는 빈 문자열("")로 반환하세요.
 7. cropBox는 사진 속 메인 제품(패키지 박스·블리스터·차체 본체)만 정확히 감싸는 [ymin, xmin, ymax, xmax] 좌표(0~1000 정수)로 반환하세요. 책상·바닥·손/스마트폰 그림자·빛 반사 여백은 반드시 제외하세요.
 8. significance(수집 의미/특징)와 realCar(실차 설명, 피규어면 빈 문자열)는 한국어로 간결하게 작성하세요.
 
@@ -2569,7 +2570,7 @@ JSON 스키마:
       el.aiConfirmPackageType.value = d.packageType === '블리스터' ? '블리스터' : '박스';
 
       const pkgPrefix = miniGt ? `[${el.aiConfirmPackageType.value}] ` : '';
-      el.aiConfirmPriceSummary.textContent = `${pkgPrefix}${formatKRW(d.marketKrw)} / ${formatUSD(d.marketUsd)} (출시가 ${formatKRW(d.releaseKrw)})`;
+      el.aiConfirmPriceSummary.textContent = `${pkgPrefix}${parseNumeric(d.marketKrw) > 0 ? `${formatKRW(d.marketKrw)} / ${formatUSD(d.marketUsd)}` : '확인 전'} (출시가 ${formatKRW(d.releaseKrw)})`;
       el.aiConfirmPriceNote.textContent = d.priceNote || '시장 거래가 기준 추정치입니다.';
       el.aiConfirmLowestLinkWrap.classList.add('hidden');
 
@@ -3080,7 +3081,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       if (el.statTotalCount) el.statTotalCount.textContent = `${items.length}개`;
       const brands = new Set(items.map(i => (i.brand || '').trim()).filter(Boolean));
       if (el.statBrandCount) el.statBrandCount.textContent = `${brands.size}개`;
-      const totalKrw = items.reduce((sum, i) => sum + parseNumeric(i.marketKrw) * Math.max(1, parseNumeric(i.quantity || 1)), 0);
+      const totalKrw = items.reduce((sum, i) => sum + (parseNumeric(i.marketKrw) > 0 ? parseNumeric(i.marketKrw) : parseNumeric(i.releaseKrw)) * Math.max(1, parseNumeric(i.quantity || 1)), 0);
       if (el.statTotalValue) el.statTotalValue.textContent = `${Math.round(totalKrw).toLocaleString('ko-KR')}원`;
 
       const filtered = items.filter(item => {
@@ -3096,7 +3097,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       filtered.sort((a, b) => {
         if (sortMode === 'brand') return String(a.brand || '').localeCompare(String(b.brand || ''));
         if (sortMode === 'year_desc') return parseNumeric(b.year) - parseNumeric(a.year);
-        if (sortMode === 'price_desc') return parseNumeric(b.marketKrw) - parseNumeric(a.marketKrw);
+        if (sortMode === 'price_desc') return (parseNumeric(b.marketKrw) || parseNumeric(b.releaseKrw)) - (parseNumeric(a.marketKrw) || parseNumeric(a.releaseKrw));
         return parseNumeric(b.createdAt) - parseNumeric(a.createdAt);
       });
 
@@ -3112,8 +3113,8 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         const theme = getCardThemeStyle(item);
         const wmClass = currentView === 'list' ? 'card-wm-list' : 'card-wm';
         const priceDisplay = isMiniGtBrand(item.brand)
-          ? `${escapeHtml(item.packageType || '박스')} ${formatKRW(item.marketKrw)}`
-          : formatKRW(item.marketKrw);
+          ? `${escapeHtml(item.packageType || '박스')} ${parseNumeric(item.marketKrw) > 0 ? formatKRW(item.marketKrw) : '확인 전'}`
+          : (parseNumeric(item.marketKrw) > 0 ? formatKRW(item.marketKrw) : '확인 전');
         const cardImgs = (Array.isArray(item.images) && item.images.length) ? item.images : (item.image ? [item.image] : []);
         const deleteBtnHtml = `
           <button type="button" class="btn-card-delete w-7 h-7 rounded-lg bg-white/85 hover:bg-rose-50 text-inkMuted hover:text-rose-600 border border-line/80 inline-flex items-center justify-center shrink-0 transition" data-delete-id="${escapeHtml(item.id)}" title="카드 삭제" aria-label="카드 삭제">
@@ -3346,7 +3347,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       el.detailReleasePrice.textContent = `${formatKRW(item.releaseKrw)} / ${formatUSD(item.releaseUsd)}`;
       const unitKrw = parseNumeric(item.marketKrw);
       const totalKrw = unitKrw * qty;
-      el.detailMarketPrice.textContent = `${formatKRW(unitKrw)} / ${formatKRW(totalKrw)}`;
+      el.detailMarketPrice.textContent = unitKrw > 0 ? `${formatKRW(unitKrw)} / ${formatKRW(totalKrw)}` : '확인 전';
 
       el.detailPriceTypeBadge.textContent = item.priceMeta?.type || '추정 시세';
       if (item.priceMeta?.note) {
@@ -5961,6 +5962,29 @@ JSON:
       }
     })();
     // === PHOTO_DUAL_SLIDER_END ===
+
+  
+    // === UNCONFIRMED_PRICE_GUARD_START ===
+    (function initUnconfirmedPriceGuard() {
+      ['fMarketKrw', 'aiConfirmMarketKrw'].forEach((id) => {
+        const inp = document.getElementById(id);
+        if (inp) inp.placeholder = '확인 전';
+      });
+      if (typeof openDetailModal === 'function' && !openDetailModal._unconfirmedWrapped) {
+        const _origDetail = openDetailModal;
+        openDetailModal = function (id) {
+          const res = _origDetail.apply(this, arguments);
+          const item = (typeof items !== 'undefined' ? items : []).find(i => String(i.id) === String(id));
+          const priceEl = document.getElementById('detailMarketPrice');
+          if (item && priceEl && parseNumeric(item.marketKrw) <= 0) {
+            priceEl.textContent = '확인 전';
+          }
+          return res;
+        };
+        openDetailModal._unconfirmedWrapped = true;
+      }
+    })();
+    // === UNCONFIRMED_PRICE_GUARD_END ===
 
   </script>
 </body>
