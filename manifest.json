@@ -1,7 +1,7 @@
 {
   "id": "./",
   "name": "RonWick the Collector",
-  "short_name": "RonWick",
+  "short_name": "collector",
   "description": "collector - 컬렉터스 카드북",
   "start_url": "./",
   "scope": "./",
