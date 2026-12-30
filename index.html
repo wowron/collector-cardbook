@@ -364,19 +364,16 @@
       font-family: 'Lobster', cursive !important;
       font-weight: 400 !important;
       letter-spacing: 0 !important;
-      line-height: 1.15 !important;
-      font-size: 1.45rem !important;
+      word-spacing: 0.04em !important;
+      line-height: 1.12 !important;
+      font-size: clamp(30px, 8.8vw, 48px) !important;
       color: #14213D !important;
-      text-shadow: 1.5px 1.5px 0 rgba(242, 101, 34, 0.28) !important;
+      text-shadow: 0 2px 4px rgba(20, 33, 61, 0.14) !important;
+      white-space: nowrap !important;
     }
     .rw-signboard-title.rw-on-dark {
       color: #F26522 !important;
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
-    }
-    @media (min-width: 640px) {
-      .rw-signboard-title {
-        font-size: 1.75rem !important;
-      }
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.28) !important;
     }
     /* === RW_SIGNBOARD_STYLE_END === */
   </style>
@@ -6012,13 +6009,29 @@ JSON:
     // === RW_SIGNBOARD_INIT_START ===
     (function applySignboardTitle() {
       const run = () => {
+        const header = document.querySelector('header');
         const candidates = document.querySelectorAll('header h1, h1, .app-title');
         candidates.forEach((el) => {
           const txt = (el.textContent || '').trim();
           if (/RonWick\s+the\s+Collector/i.test(txt)) {
             el.textContent = 'RonWick the Collector';
+            el.classList.remove('font-bold', 'font-extrabold', 'font-black');
             el.classList.add('rw-signboard-title');
-            const header = el.closest('header');
+
+            // 제목 바로 앞 이모지/로고 박스(형제 요소)가 있으면 숨김
+            const wrap = el.parentElement;
+            const prev1 = el.previousElementSibling;
+            if (prev1 && prev1.tagName !== 'H1' && (prev1.textContent || '').trim().length <= 4) {
+              prev1.style.display = 'none';
+            }
+            if (wrap && wrap.previousElementSibling && header && header.contains(wrap.previousElementSibling)) {
+              const prev2 = wrap.previousElementSibling;
+              const t2 = (prev2.textContent || '').trim();
+              if (!prev2.querySelector('button, input, a') && t2.length <= 4) {
+                prev2.style.display = 'none';
+              }
+            }
+
             if (header) {
               const bg = getComputedStyle(header).backgroundColor || '';
               const m = bg.match(/\d+/g);
@@ -6029,6 +6042,23 @@ JSON:
             }
           }
         });
+
+        if (header) {
+          // 제목 아래 '다이캐스트...' 서브 문구 숨김
+          header.querySelectorAll('p, span, div').forEach((node) => {
+            if (node.children.length === 0 && /다이캐스트/.test(node.textContent || '')) {
+              node.style.display = 'none';
+            }
+          });
+
+          // 상단 새로고침 버튼 숨김 (당겨서 새로고침 사용)
+          header.querySelectorAll('button').forEach((btn) => {
+            const meta = `${btn.id || ''} ${btn.title || ''} ${btn.getAttribute('aria-label') || ''} ${btn.textContent || ''}`;
+            if (/새로고침|refresh|reload/i.test(meta) && !/백업|동기화|구글|시트|sync/i.test(meta)) {
+              btn.style.display = 'none';
+            }
+          });
+        }
       };
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
       else run();
