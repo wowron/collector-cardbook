@@ -77,90 +77,96 @@ def parse_slot(tok):
     t = (tok or "").strip().lower()
     return int(t) if t.isdigit() else WORD_TO_NUM.get(t, 0)
 
-def extract_year_and_sets(plain_text, series_num):
+def extract_year(plain_text):
     cleaned = re.sub(r"\b20\d{2}-\d{2}-\d{2}\b", " ", plain_text)
-    m_yr = re.search(r"(?:released|in|year)[^0-9]{0,20}\b(20[1-3]\d)\b", cleaned, re.I) or re.search(r"\b(20[1-3]\d)\b", cleaned)
-    year = int(m_yr.group(1)) if m_yr else 0
+    m_yr = re.search(r"(?:released|from|in|year)[^0-9]{0,20}\b(20[1-3]\d)\b", cleaned, re.I) or re.search(r"\b(20[1-3]\d)\b", cleaned)
+    return int(m_yr.group(1)) if m_yr else 0
 
-    # 알려진 시리즈(1~30)는 공식 품번표 우선 사용
+def extract_year_and_sets(plain_text, series_num):
+    year = extract_year(plain_text)
     if series_num in KNOWN_SET_NUMS:
         return year, KNOWN_SET_NUMS[series_num][0], KNOWN_SET_NUMS[series_num][1]
-
-    # 향후 신작(31+)만 본문에서 4~5자리 품번 추출 (연도 2010~2039 제외)
+    cleaned = re.sub(r"\b20\d{2}-\d{2}-\d{2}\b", " ", plain_text)
     nums = [n for n in re.findall(r"\b(\d{4,5})\b", cleaned) if not (2010 <= int(n) <= 2039)]
-    boys_set = nums[0] if len(nums) >= 1 else ""
-    girls_set = nums[1] if len(nums) >= 2 else ""
-    return year, boys_set, girls_set
+    return year, (nums[0] if len(nums) >= 1 else ""), (nums[1] if len(nums) >= 2 else "")
 
 def parse_figure_link(text, boys_set, girls_set):
     t = re.sub(r"\s+", " ", text).strip()
-    # 패턴 1: Boys/Girls Series X [slot] Name
     m = re.match(rf"^(Boys?|Girls?)\s+Series\s+{SERIES_WORD_RE}[\s:\-,]+{SLOT_RE}?[\s:\-,]*(.+)$", t, re.I)
     if m:
-        g = "Boys" if m.group(1).lower().startswith("boy") else "Girls"
-        return g, parse_slot(m.group(2)), m.group(3).strip()
-    # 패턴 2: Series X Boys/Girls [slot] Name
+        return ("Boys" if m.group(1).lower().startswith("boy") else "Girls"), parse_slot(m.group(2)), m.group(3).strip()
     m = re.match(rf"^Series\s+{SERIES_WORD_RE}[\s:\-,]+(Boys?|Girls?)[\s:\-,]+{SLOT_RE}?[\s:\-,]*(.+)$", t, re.I)
     if m:
-        g = "Boys" if m.group(1).lower().startswith("boy") else "Girls"
-        return g, parse_slot(m.group(2)), m.group(3).strip()
-    # 패턴 3: Boys/Girls [slot] Name (초기 시즌 단축 표기)
+        return ("Boys" if m.group(1).lower().startswith("boy") else "Girls"), parse_slot(m.group(2)), m.group(3).strip()
     m = re.match(rf"^(Boys?|Girls?)[\s:\-,]+{SLOT_RE}[\s:\-,]+(.+)$", t, re.I)
     if m:
-        g = "Boys" if m.group(1).lower().startswith("boy") else "Girls"
-        return g, parse_slot(m.group(2)), m.group(3).strip()
-    # 패턴 4: 세트 품번(5203/5204 등)으로 시작하는 표기
+        return ("Boys" if m.group(1).lower().startswith("boy") else "Girls"), parse_slot(m.group(2)), m.group(3).strip()
     for g, s_no in (("Boys", boys_set), ("Girls", girls_set)):
         if s_no and re.match(rf"^{re.escape(s_no)}\b", t):
             rest = re.sub(rf"^{re.escape(s_no)}[\s:\-,]+", "", t)
             m_s = re.match(rf"^{SLOT_RE}[\s:\-,]+(.+)$", rest, re.I)
-            if m_s:
-                return g, parse_slot(m_s.group(1)), m_s.group(2).strip()
-            if rest:
-                return g, 0, rest.strip()
+            if m_s: return g, parse_slot(m_s.group(1)), m_s.group(2).strip()
+            if rest: return g, 0, rest.strip()
     return None
 
-def discover_series_pages():
-    series_pages, last_debug = {}, ""
+def parse_special_figure_link(text, fallback_slot):
+    t = re.sub(r"\s+", " ", text).strip()
+    m = re.match(r"^(?:.+?\s+)?#?(\d{1,2})\s+(.+)$", t)
+    if m:
+        return int(m.group(1)), m.group(2).strip(" -:")
+    return fallback_slot, t
+
+def discover_pages():
+    series_pages, special_pages, nav_urls, last_debug = {}, [], set(), ""
+    seen_sp = set()
     for start_url in START_URLS:
         try:
             final_url, html = fetch_html(start_url)
             p = LinkAndTextParser(); p.feed(html)
             for href, text in p.links:
-                if "special" in text.lower(): continue
-                m = re.search(r"Fi.?ures?\s+Series\s+(\d+)\b", text, re.I)
-                if m:
-                    s_num = int(m.group(1))
+                abs_url = urllib.parse.urljoin(final_url, href)
+                nav_urls.add(abs_url)
+                if "special" in text.lower():
+                    continue
+                m_reg = re.search(r"Fi.?ures?\s+Series\s+(\d+)\b", text, re.I)
+                if m_reg:
+                    s_num = int(m_reg.group(1))
                     if s_num not in series_pages:
-                        series_pages[s_num] = urllib.parse.urljoin(final_url, href)
-            if series_pages: return series_pages, ""
+                        series_pages[s_num] = abs_url
+                    continue
+                m_sp = re.match(r"^(\d{4,5})\s+(.+)$", text)
+                if m_sp and "multiplay" not in m_sp.group(2).lower():
+                    set_no, title = m_sp.group(1), m_sp.group(2).strip()
+                    if set_no not in seen_sp:
+                        seen_sp.add(set_no)
+                        special_pages.append((set_no, title, abs_url))
+            if series_pages:
+                return series_pages, special_pages, nav_urls, ""
             last_debug = f"URL={final_url} | links={len(p.links)}"
         except Exception as e:
             last_debug = f"URL={start_url} | err={e}"
-    return series_pages, last_debug
+    return series_pages, special_pages, nav_urls, last_debug
 
 def main():
-    series_pages, debug_info = discover_series_pages()
+    series_pages, special_pages, nav_urls, debug_info = discover_pages()
     if not series_pages:
         print(f"ERROR: 시리즈 목록을 찾지 못했습니다. ({debug_info})")
         sys.exit(1)
 
     all_items = []
+    # 1. 일반 미피 (Series 1~N)
     for s_num in sorted(series_pages.keys()):
         s_url = series_pages[s_num]
         try:
             final_url, page_html = fetch_html(s_url)
             p = LinkAndTextParser(); p.feed(page_html)
             year, boys_set, girls_set = extract_year_and_sets(" ".join(p.text_parts), s_num)
-            seen_urls, added, unmatched = set(), 0, []
+            seen_urls, added = set(), 0
             for href, text in p.links:
                 if re.search(r"Fi.?ures?\s+Series|Special Figures|Multiplay|Everdreamerz|Animoblog|Table of contents|By Year|Images|^Links$", text, re.I):
                     continue
                 parsed = parse_figure_link(text, boys_set, girls_set)
-                if not parsed:
-                    if ".html" in href and len(text) >= 4:
-                        unmatched.append(text)
-                    continue
+                if not parsed: continue
                 gender, slot, name = parsed
                 name = re.sub(r"\s+", " ", name).strip(" -:")
                 if not name: continue
@@ -169,21 +175,45 @@ def main():
                 seen_urls.add(abs_url)
                 all_items.append({"s": s_num, "g": gender, "set": boys_set if gender == "Boys" else girls_set, "n": slot, "m": name, "y": year, "u": abs_url})
                 added += 1
-            extra = f" | 미매칭샘플={unmatched[:3]}" if added < 20 and unmatched else ""
-            print(f"OK Series {s_num:02d} ({year or '-'} / B#{boys_set or '-'}, G#{girls_set or '-'}): {added}{extra}")
+            print(f"OK Series {s_num:02d} ({year or '-'}): {added}")
         except Exception as e:
             print(f"WARN Series {s_num:02d}: {e}")
-        time.sleep(0.25)
+        time.sleep(0.2)
+
+    # 2. 특별판 미피 (Playmobil Movie, Scooby-Doo, Novelmore, WWE 등)
+    for set_no, sp_title, sp_url in special_pages:
+        try:
+            final_url, page_html = fetch_html(sp_url)
+            p = LinkAndTextParser(); p.feed(page_html)
+            year = extract_year(" ".join(p.text_parts))
+            seen_urls, added = set(), 0
+            for href, text in p.links:
+                if ".html" not in href.lower(): continue
+                abs_url = urllib.parse.urljoin(final_url, href)
+                if abs_url in nav_urls or abs_url == final_url or abs_url in seen_urls: continue
+                if re.search(r"Table of contents|By Year|Images|^Links$|Fi.?ures?\s+Series|Special Figures|Multiplay|Everdreamerz|Animoblog", text, re.I):
+                    continue
+                slot, name = parse_special_figure_link(text, added + 1)
+                if not name: continue
+                seen_urls.add(abs_url)
+                all_items.append({"s": 0, "g": "Special", "sp": sp_title, "set": set_no, "n": slot, "m": name, "y": year, "u": abs_url})
+                added += 1
+            print(f"OK Special #{set_no} {sp_title} ({year or '-'}): {added}")
+        except Exception as e:
+            print(f"WARN Special #{set_no}: {e}")
+        time.sleep(0.2)
 
     if len(all_items) < 200:
         print(f"ERROR: 수집 건수 부족({len(all_items)}종) — 저장 취소")
         sys.exit(1)
 
-    all_items.sort(key=lambda x: (x["s"], 0 if x["g"] == "Boys" else 1, x["n"]))
+    all_items.sort(key=lambda x: (1 if x["g"] == "Special" else 0, x["s"], x.get("set", ""), 0 if x["g"] == "Boys" else 1, x["n"]))
     out = Path("playmobil-figures-db.json")
     out.write_text(json.dumps(all_items, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"\nDONE! {len(all_items):,}종 저장 -> {out.name} ({out.stat().st_size / 1024:.1f} KB)")
-    print("SAMPLE:", all_items[0], "\n       ", all_items[-1])
+    print(f"\nDONE! 총 {len(all_items):,}종 저장 -> {out.name} ({out.stat().st_size / 1024:.1f} KB)")
+    sp_samples = [x for x in all_items if x["g"] == "Special"]
+    if sp_samples:
+        print("SPECIAL SAMPLE:", sp_samples[0], "\n               ", sp_samples[-1])
 
 if __name__ == "__main__":
     main()

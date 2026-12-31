@@ -7217,7 +7217,9 @@ JSON:
                   setIndex.get(st).push(item);
                 }
                 item._nm = normText(item.m);
-                item._tok = item._nm ? item._nm.split(' ').filter((w) => w.length >= 2) : [];
+                item._sp = normText(item.sp || '');
+                const full = `${item._sp} ${item._nm}`.trim();
+                item._tok = full ? full.split(' ').filter((w) => w.length >= 2) : [];
               });
               return dbList;
             })
@@ -7230,23 +7232,26 @@ JSON:
         return dbPromise;
       };
 
-      setTimeout(() => { loadDb(); }, 800);
+      setTimeout(() => { loadDb(); }, 600);
 
       const isPlaymobilContext = (brand, name, extra) =>
-        /playmobil|플레이모빌|fi\?ures|미피/i.test(`${brand || ''} ${name || ''} ${extra || ''}`);
+        /playmobil|플레이모빌|fi\?ures|미피|scooby|novelmore/i.test(`${brand || ''} ${name || ''} ${extra || ''}`);
 
       const formatItemName = (it) =>
-        `Figures Series ${it.s} ${it.g} - #${it.set} - ${it.m}`;
+        it.sp
+          ? `${it.sp} - #${it.set} - ${it.m}`
+          : `Figures Series ${it.s} ${it.g} - #${it.set} - ${it.m}`;
 
       const buildFactLine = (it) =>
-        `[플레이모빌 미피 DB] Series ${it.s} ${it.g} (#${it.set} · ${it.n}번 · ${it.y || '-'}년) · ${it.m}`;
+        it.sp
+          ? `[플레이모빌 미피 DB] ${it.sp} (#${it.set} · ${it.n}번 · ${it.y || '-'}년) · ${it.m}`
+          : `[플레이모빌 미피 DB] Series ${it.s} ${it.g} (#${it.set} · ${it.n}번 · ${it.y || '-'}년) · ${it.m}`;
 
       const findCandidates = (brand, name, year, extra = '') => {
         if (!dbList || !dbList.length) return { candidates: [], confidentSingle: false };
         const rawAll = `${brand || ''} ${name || ''} ${extra || ''}`;
         const yearNum = parseInt(String(year || '').replace(/\D/g, '').slice(0, 4), 10) || 0;
 
-        // 품번(4~5자리) 직접 탐지
         const setNums = (rawAll.match(/\b\d{4,5}\b/g) || []).filter((n) => setIndex?.has(n));
         let pool = dbList;
         let matchedSet = '';
@@ -7266,10 +7271,9 @@ JSON:
         const qNorm = normText(name);
         const qToks = qNorm ? qNorm.split(' ').filter((w) => w.length >= 2) : [];
 
-        // 품번만 입력했고 캐릭터명이 비어 있으면 해당 세트 12종 중 상위 4개 반환
         if (matchedSet && !qToks.length) {
           return {
-            candidates: pool.slice(0, 4).map((item) => ({ item, score: 0.75, reason: `품번 #${matchedSet}` })),
+            candidates: pool.slice(0, 6).map((item) => ({ item, score: 0.75, reason: `품번 #${matchedSet}` })),
             confidentSingle: false,
           };
         }
@@ -7279,12 +7283,13 @@ JSON:
         const scored = [];
         for (const item of pool) {
           if (!item._nm) continue;
+          const fullNorm = `${item._sp} ${item._nm}`.trim();
           let score = 0;
-          if (item._nm === qNorm) {
+          if (item._nm === qNorm || fullNorm === qNorm) {
             score = 1.0;
           } else if (qNorm.includes(item._nm) && item._nm.length >= 4) {
             score = 0.88;
-          } else if (item._nm.includes(qNorm) && qNorm.length >= 4) {
+          } else if ((item._nm.includes(qNorm) || fullNorm.includes(qNorm)) && qNorm.length >= 3) {
             score = 0.82;
           } else {
             const iSet = new Set(item._tok);
@@ -7303,17 +7308,17 @@ JSON:
           if (genderHint && item.g === genderHint) score += 0.06;
           if (yearNum && Number(item.y) === yearNum) score += 0.12;
 
-          if (score >= 0.62) {
+          if (score >= 0.52) {
             scored.push({
               item,
               score,
-              reason: matchedSet ? `품번 #${matchedSet}` : (yearNum && Number(item.y) === yearNum ? '이름+연도' : '이름 매칭'),
+              reason: matchedSet ? `품번 #${matchedSet}` : (item.sp ? '특별판' : (yearNum && Number(item.y) === yearNum ? '이름+연도' : '이름 매칭')),
             });
           }
         }
 
         scored.sort((a, b) => b.score - a.score || b.item.s - a.item.s);
-        const top = scored.slice(0, 4);
+        const top = scored.slice(0, 5);
         const confidentSingle =
           top.length > 0 &&
           top[0].score >= 0.92 &&
@@ -7367,16 +7372,21 @@ JSON:
 
         const rowsHtml = result.candidates.map((c, idx) => {
           const it = c.item;
-          const badge = it.g === 'Girls'
-            ? '<span class="px-1.5 py-0.5 rounded bg-pink-100 text-pink-700 text-[10px] font-bold">Girls</span>'
-            : '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold">Boys</span>';
+          const badge = it.g === 'Special'
+            ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">Special</span>'
+            : it.g === 'Girls'
+              ? '<span class="px-1.5 py-0.5 rounded bg-pink-100 text-pink-700 text-[10px] font-bold">Girls</span>'
+              : '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold">Boys</span>';
+          const titleLabel = it.sp
+            ? `${it.sp} · #${it.set} · ${it.m}`
+            : `S${it.s} · #${it.set} · ${it.m}`;
           const photoLink = it.u
             ? `<a href="${it.u}" target="_blank" rel="noopener noreferrer" class="shrink-0 px-2 h-6 inline-flex items-center rounded-md border border-slate-300 bg-white text-[11px] font-bold text-navy hover:border-gulf">사진 ↗</a>`
             : '';
           return `
             <div class="flex items-center justify-between gap-2 pt-1 border-t border-sky-200/70 first:border-t-0 first:pt-0">
               <div class="min-w-0 leading-snug">
-                <div class="font-bold text-navy truncate">${badge} S${it.s} · #${it.set} · ${it.m}</div>
+                <div class="font-bold text-navy truncate">${badge} ${titleLabel}</div>
                 <div class="text-[10px] text-slate-500">${it.y || '-'}년 · ${it.n}번 (${c.reason})</div>
               </div>
               <div class="flex items-center gap-1 shrink-0">
@@ -7396,12 +7406,11 @@ JSON:
             if (!picked) return;
             applyToFields(picked, targetMode);
             renderBannerInto(container, bannerId, { candidates: [{ item: picked, score: 1, reason: '선택됨' }], confidentSingle: true }, targetMode, true);
-            if (typeof showToast === 'function') showToast(`플레이모빌 미피 S${picked.s} #${picked.set} 반영 완료`);
+            if (typeof showToast === 'function') showToast(`플레이모빌 미피 #${picked.set} 반영 완료`);
           });
         });
       };
 
-      // openAiConfirmModal 래핑: 단독 확정 시 자동 보정 + 후보 배너 표시
       if (typeof openAiConfirmModal === 'function' && !openAiConfirmModal._pmDbWrapped) {
         const _origOpenConfirm = openAiConfirmModal;
         openAiConfirmModal = function (d) {
@@ -7443,10 +7452,9 @@ JSON:
         openAiConfirmModal._pmDbWrapped = true;
       }
 
-      // 확인 모달 + 카드 등록/수정 폼에서 실시간 미피 DB 검색
       const bindLiveSearch = (ids, getContainer, bannerId, mode) => {
         let timer = null;
-        const onInput = () => {
+        const triggerSearch = (delay = 180) => {
           clearTimeout(timer);
           timer = setTimeout(async () => {
             await loadDb();
@@ -7455,19 +7463,34 @@ JSON:
             const yVal = document.getElementById(ids[2])?.value || '';
             const res = findCandidates(bVal, nVal, yVal, '');
             renderBannerInto(getContainer(), bannerId, res, mode, false);
-          }, 250);
+          }, delay);
         };
         ids.forEach((id) => {
           const elNode = document.getElementById(id);
           if (elNode && !elNode.dataset.pmDbBound) {
             elNode.dataset.pmDbBound = '1';
-            elNode.addEventListener('input', onInput);
+            elNode.addEventListener('input', () => triggerSearch(200));
+            elNode.addEventListener('focus', () => triggerSearch(50));
+            elNode.addEventListener('click', () => triggerSearch(50));
           }
         });
+        return triggerSearch;
       };
 
       bindLiveSearch(['aiConfirmBrand', 'aiConfirmName', 'aiConfirmYear'], () => document.getElementById('aiConfirmScroll'), 'pmDbModalBanner', 'modal');
-      bindLiveSearch(['fBrand', 'fName', 'fYear'], () => document.getElementById('fName'), 'pmDbFormBanner', 'form');
+      const triggerFormSearch = bindLiveSearch(['fBrand', 'fName', 'fYear'], () => document.getElementById('fName'), 'pmDbFormBanner', 'form');
+
+      // [수정] 모달이 열릴 때 글자를 건드리지 않아도 즉시 후보 표시
+      const formModal = document.getElementById('formModal') || document.getElementById('cardModal') || document.getElementById('fName')?.closest('.fixed');
+      if (formModal && !formModal.dataset.pmModalObserved) {
+        formModal.dataset.pmModalObserved = '1';
+        const mo = new MutationObserver(() => {
+          if (!formModal.classList.contains('hidden')) {
+            triggerFormSearch(120);
+          }
+        });
+        mo.observe(formModal, { attributes: true, attributeFilter: ['class'] });
+      }
     })();
     // === RW_PLAYMOBIL_DB_END ===
 
