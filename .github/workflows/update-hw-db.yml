@@ -1,0 +1,37 @@
+name: Update Hot Wheels DB Weekly
+
+on:
+  schedule:
+    # 매주 월요일 새벽 03:00 (한국시간 기준 / UTC 일요일 18:00)
+    - cron: '0 18 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-db:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Fetch latest Hot Wheels Wiki DB
+        run: python3 scripts/update_hotwheels_db.py
+
+      - name: Commit and push if updated
+        run: |
+          if git diff --quiet hotwheels-db.json; then
+            echo "변경된 핫휠 데이터가 없어 커밋을 건너뜁니다."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add hotwheels-db.json
+            git commit -m "chore: 주간 핫휠 위키 DB 자동 업데이트"
+            git push
+          fi
