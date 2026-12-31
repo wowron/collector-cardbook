@@ -6512,6 +6512,274 @@ JSON:
     })();
     // === RW_IDB_PERSIST_END ===
 
+  
+    // === RW_HOTWHEELS_DB_START ===
+    (function initHotWheelsWikiDb() {
+      let dbPromise = null;
+      let dbList = null;
+      let toyIndex = null;
+
+      const normText = (s) => String(s || '')
+        .toLowerCase()
+        .replace(/\b(hot\s*wheels?|핫\s*휠|mattel|마텔|1\s*:\s*64|1\/64|diecast|다이캐스트)\b/gi, ' ')
+        .replace(/\(\s*\d+(?:st|nd|rd|th)\s+color\s*\)/gi, ' ')
+        .replace(/[^a-z0-9가-힣]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      const loadDb = async () => {
+        if (dbList) return dbList;
+        if (!dbPromise) {
+          dbPromise = fetch('./hotwheels-db.json', { cache: 'no-cache' })
+            .then((r) => (r.ok ? r.json() : []))
+            .then((arr) => {
+              dbList = Array.isArray(arr) ? arr : [];
+              toyIndex = new Map();
+              dbList.forEach((item) => {
+                const t = String(item.t || '').trim().toUpperCase();
+                if (t) {
+                  if (!toyIndex.has(t)) toyIndex.set(t, []);
+                  toyIndex.get(t).push(item);
+                }
+                item._nm = normText(item.m);
+                item._tok = item._nm ? item._nm.split(' ').filter((w) => w.length >= 2) : [];
+              });
+              return dbList;
+            })
+            .catch(() => {
+              dbList = [];
+              toyIndex = new Map();
+              return dbList;
+            });
+        }
+        return dbPromise;
+      };
+
+      // 앱 시작 시 백그라운드로 조용히 프리로드
+      setTimeout(() => { loadDb(); }, 600);
+
+      const isHotWheelsCandidate = (brand, name, extra) => {
+        const all = `${brand || ''} ${name || ''} ${extra || ''}`;
+        if (/hot\s*wheels?|핫\s*휠/i.test(all)) return true;
+        return false;
+      };
+
+      const findMatch = (brand, name, year, extra = '') => {
+        if (!dbList || !dbList.length) return null;
+        const combined = `${name || ''} ${extra || ''}`.toUpperCase();
+        const yearNum = parseInt(String(year || '').replace(/\D/g, '').slice(0, 4), 10) || 0;
+
+        // 1순위: 품번(Toy #, 5자리 영문+숫자 코드) 정확 매칭
+        const codeMatches = combined.match(/\b[A-Z]{1,3}\d{2,4}\b/g) || [];
+        for (const code of codeMatches) {
+          const hits = toyIndex?.get(code);
+          if (hits && hits.length) {
+            const best = (yearNum && hits.find((h) => Number(h.y) === yearNum)) || hits[hits.length - 1];
+            return { item: best, method: '품번 일치', score: 1.0 };
+          }
+        }
+
+        // 핫휠 브랜드가 아니면 모델명 유사도 매칭은 건너뜀 (타 브랜드 오매칭 방지)
+        if (!isHotWheelsCandidate(brand, name, extra)) return null;
+
+        // 2순위: 모델명 + 연도 정밀 매칭
+        const qNorm = normText(name);
+        if (!qNorm || qNorm.length < 3) return null;
+        const qToks = qNorm.split(' ').filter((w) => w.length >= 2);
+        if (!qToks.length) return null;
+
+        let bestItem = null;
+        let bestScore = 0;
+
+        for (const item of dbList) {
+          if (!item._nm) continue;
+          let score = 0;
+          if (item._nm === qNorm) {
+            score = 0.96;
+          } else if (qNorm.includes(item._nm) && item._nm.length >= 5) {
+            score = 0.84;
+          } else if (item._nm.includes(qNorm) && qNorm.length >= 5) {
+            score = 0.80;
+          } else {
+            const iSet = new Set(item._tok);
+            let overlap = 0;
+            for (const w of qToks) {
+              if (iSet.has(w)) overlap++;
+            }
+            if (overlap === 0) continue;
+            const union = new Set([...qToks, ...item._tok]).size || 1;
+            const jaccard = overlap / union;
+            const recall = overlap / Math.max(1, item._tok.length);
+            score = jaccard * 0.65 + recall * 0.35;
+          }
+
+          if (yearNum && Number(item.y) === yearNum) score += 0.14;
+          else if (yearNum && Math.abs(Number(item.y) - yearNum) === 1) score += 0.04;
+
+          if (score > bestScore) {
+            bestScore = score;
+            bestItem = item;
+          }
+        }
+
+        if (bestItem && bestScore >= 0.78) {
+          return { item: bestItem, method: yearNum && Number(bestItem.y) === yearNum ? '모델명+연도 일치' : '모델명 일치', score: bestScore };
+        }
+        return null;
+      };
+
+      const buildFactLine = (it) => {
+        const parts = [`${it.y}년`];
+        if (it.s) parts.push(it.sn ? `${it.s} (${it.sn})` : it.s);
+        if (it.c) parts.push(`콜렉터 #${it.c}`);
+        if (it.t) parts.push(`품번 ${it.t}`);
+        if (it.th === 'STH') parts.push('★ Super Treasure Hunt (STH)');
+        else if (it.th === 'TH') parts.push('★ Treasure Hunt (TH)');
+        return `[핫휠 위키 DB] ${parts.join(' · ')}`;
+      };
+
+      const ensureBanner = () => {
+        const scroll = document.getElementById('aiConfirmScroll');
+        if (!scroll) return null;
+        let box = document.getElementById('hwDbFactBanner');
+        if (!box) {
+          box = document.createElement('div');
+          box.id = 'hwDbFactBanner';
+          box.className = 'hidden rounded-xl border border-emerald-300 bg-emerald-50/90 px-3 py-2 text-xs text-navy flex items-center justify-between gap-2';
+          scroll.prepend(box);
+        }
+        return box;
+      };
+
+      const applyMatchToModalInputs = (match, autoFill = false) => {
+        if (!match || !match.item) return;
+        const it = match.item;
+        const factLine = buildFactLine(it);
+
+        const yearEl = document.getElementById('aiConfirmYear') || document.getElementById('fYear');
+        if (autoFill && yearEl && it.y) {
+          yearEl.value = String(it.y);
+        }
+
+        const sigEl = document.getElementById('aiConfirmSignificance') || document.getElementById('fSignificance');
+        if (autoFill && sigEl) {
+          const cur = (sigEl.value || '').trim();
+          const cleaned = cur.replace(/\[핫휠 위키 DB\][^\n]*/g, '').trim();
+          sigEl.value = cleaned ? `${factLine}\n${cleaned}` : factLine;
+        }
+      };
+
+      const renderBanner = (match, applied = false) => {
+        const box = ensureBanner();
+        if (!box) return;
+        if (!match || !match.item) {
+          box.classList.add('hidden');
+          box.innerHTML = '';
+          return;
+        }
+        const it = match.item;
+        const badgeTh = it.th === 'STH'
+          ? ' <span class="px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px] font-black">STH</span>'
+          : it.th === 'TH'
+            ? ' <span class="px-1.5 py-0.5 rounded bg-gulf text-white text-[10px] font-black">TH</span>'
+            : '';
+
+        box.classList.remove('hidden');
+        box.innerHTML = `
+          <div class="min-w-0 leading-snug">
+            <div class="font-extrabold text-emerald-800">✅ 핫휠 위키 DB 팩트 ${applied ? '자동 반영됨' : '발견'} (${match.method})${badgeTh}</div>
+            <div class="text-[11px] text-navy/90 truncate">${it.y}년 · ${it.m} · ${it.s || '-'}${it.sn ? ' (' + it.sn + ')' : ''} · #${it.c || '-'} · ${it.t || '-'}</div>
+          </div>
+          ${applied ? '' : '<button id="btnApplyHwDbFact" type="button" class="shrink-0 px-2.5 h-7 rounded-lg bg-navy text-white text-[11px] font-bold hover:opacity-90">팩트 적용</button>'}
+        `;
+
+        const btn = box.querySelector('#btnApplyHwDbFact');
+        if (btn) {
+          btn.addEventListener('click', () => {
+            const nameEl = document.getElementById('aiConfirmName');
+            if (nameEl && it.m) nameEl.value = it.m;
+            applyMatchToModalInputs(match, true);
+            renderBanner(match, true);
+            if (typeof showToast === 'function') showToast('핫휠 위키 DB 팩트를 반영했습니다.');
+          });
+        }
+      };
+
+      // openAiConfirmModal 래핑: 열릴 때 자동으로 DB 매칭 및 팩트 보정
+      if (typeof openAiConfirmModal === 'function' && !openAiConfirmModal._hwDbWrapped) {
+        const _origOpenConfirm = openAiConfirmModal;
+        openAiConfirmModal = function (d) {
+          const runMatch = (dataObj) => {
+            const brand = dataObj?.brand || '';
+            const name = dataObj?.name || '';
+            const year = dataObj?.year || dataObj?.releaseYear || '';
+            const extra = `${dataObj?.significance || ''} ${dataObj?.realCar || ''} ${dataObj?.toyNumber || ''}`;
+            const match = findMatch(brand, name, year, extra);
+            if (match && match.item) {
+              const it = match.item;
+              if (it.y) dataObj.year = String(it.y);
+              const factLine = buildFactLine(it);
+              const curSig = String(dataObj.significance || '').replace(/\[핫휠 위키 DB\][^\n]*/g, '').trim();
+              dataObj.significance = curSig ? `${factLine}\n${curSig}` : factLine;
+              return match;
+            }
+            return null;
+          };
+
+          let preMatch = null;
+          if (dbList && d) {
+            preMatch = runMatch(d);
+          }
+
+          const res = _origOpenConfirm.apply(this, arguments);
+
+          if (preMatch) {
+            applyMatchToModalInputs(preMatch, true);
+            renderBanner(preMatch, true);
+          } else {
+            renderBanner(null, false);
+            // 아직 DB가 로딩 중이었다면 로드 완료 직후 비동기 보정
+            loadDb().then(() => {
+              const bVal = document.getElementById('aiConfirmBrand')?.value || d?.brand || '';
+              const nVal = document.getElementById('aiConfirmName')?.value || d?.name || '';
+              const yVal = document.getElementById('aiConfirmYear')?.value || d?.year || '';
+              const sVal = document.getElementById('aiConfirmSignificance')?.value || d?.significance || '';
+              const lateMatch = findMatch(bVal, nVal, yVal, sVal);
+              if (lateMatch) {
+                applyMatchToModalInputs(lateMatch, true);
+                renderBanner(lateMatch, true);
+              }
+            });
+          }
+          return res;
+        };
+        openAiConfirmModal._hwDbWrapped = true;
+      }
+
+      // 확인 모달에서 제품명/품번/연도를 직접 수정할 때도 실시간 위키 DB 조회
+      let _inputTimer = null;
+      const onManualEdit = () => {
+        clearTimeout(_inputTimer);
+        _inputTimer = setTimeout(async () => {
+          await loadDb();
+          const bVal = document.getElementById('aiConfirmBrand')?.value || '';
+          const nVal = document.getElementById('aiConfirmName')?.value || '';
+          const yVal = document.getElementById('aiConfirmYear')?.value || '';
+          const match = findMatch(bVal, nVal, yVal, '');
+          renderBanner(match, false);
+        }, 250);
+      };
+
+      ['aiConfirmBrand', 'aiConfirmName', 'aiConfirmYear'].forEach((id) => {
+        const node = document.getElementById(id);
+        if (node && !node._hwDbInputBound) {
+          node.addEventListener('input', onManualEdit);
+          node._hwDbInputBound = true;
+        }
+      });
+    })();
+    // === RW_HOTWHEELS_DB_END ===
+
   </script>
 </body>
 </html>
