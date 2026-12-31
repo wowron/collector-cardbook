@@ -560,6 +560,39 @@
     }
     /* === RW_FILTER_UI_CSS_END === */
   </style>
+  <style id="rwMobileCatScrollOverride">
+    /* === RW_MOBILE_CAT_SCROLL_CSS_START === */
+    @media (max-width: 767px) {
+      .rw-cat-scroll-container {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        gap: 6px !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        padding-bottom: 2px;
+      }
+      .rw-cat-scroll-container::-webkit-scrollbar {
+        display: none;
+      }
+      .rw-cat-scroll-container.rw-has-more-right {
+        -webkit-mask-image: linear-gradient(to right, #000 0%, #000 88%, transparent 100%);
+        mask-image: linear-gradient(to right, #000 0%, #000 88%, transparent 100%);
+      }
+      .rw-cat-scroll-inner {
+        display: contents !important;
+      }
+      .rw-cat-scroll-container button,
+      .rw-cat-scroll-container .cat-tab {
+        flex: 0 0 auto !important;
+        white-space: nowrap !important;
+      }
+    }
+    /* === RW_MOBILE_CAT_SCROLL_CSS_END === */
+  </style>
 </head>
 <body class="min-h-screen flex flex-col">
   <!-- === RW_SPLASH_START === -->
@@ -7100,6 +7133,59 @@ JSON:
       setTimeout(setupFilterPanel, 150);
     })();
     // === RW_FILTER_UI_END ===
+
+  
+    // === RW_MOBILE_CAT_SCROLL_START ===
+    (function initMobileCategoryScroll() {
+      const setup = () => {
+        const firstTab = document.querySelector('.cat-tab');
+        if (!firstTab) return;
+
+        const tabParent = firstTab.parentElement;
+        if (!tabParent) return;
+
+        // '분류' 버튼이 같은 부모에 있는지, 한 단계 위 부모에 있는지 확인
+        const isManageBtn = (btn) =>
+          btn && !btn.classList.contains('cat-tab') && /분류|카테고리/i.test((btn.textContent || '') + ' ' + (btn.id || ''));
+
+        let container = tabParent;
+        const hasManageInside = Array.from(tabParent.querySelectorAll('button')).some(isManageBtn);
+
+        if (!hasManageInside && tabParent.parentElement && tabParent.parentElement !== document.body) {
+          const outer = tabParent.parentElement;
+          const hasManageInOuter = Array.from(outer.querySelectorAll('button')).some(isManageBtn);
+          if (hasManageInOuter) {
+            container = outer;
+            tabParent.classList.add('rw-cat-scroll-inner');
+          }
+        }
+
+        container.classList.add('rw-cat-scroll-container');
+
+        const updateFade = () => {
+          const canScrollRight = container.scrollWidth - container.clientWidth - container.scrollLeft > 4;
+          container.classList.toggle('rw-has-more-right', canScrollRight);
+        };
+
+        if (!container.dataset.rwCatScrollBound) {
+          container.dataset.rwCatScrollBound = '1';
+          container.addEventListener('scroll', updateFade, { passive: true });
+          window.addEventListener('resize', updateFade, { passive: true });
+          const mo = new MutationObserver(() => requestAnimationFrame(updateFade));
+          mo.observe(container, { childList: true, subtree: true });
+        }
+
+        requestAnimationFrame(updateFade);
+      };
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', setup);
+      } else {
+        setup();
+      }
+      setTimeout(setup, 200);
+    })();
+    // === RW_MOBILE_CAT_SCROLL_END ===
 
   </script>
 </body>
