@@ -6755,6 +6755,7 @@ JSON:
                 item._nm = normText(item.m);
                 item._tok = item._nm ? item._nm.split(' ').filter((w) => w.length >= 2) : [];
               });
+              window.__pmFigureSetNums = setIndex;
               return dbList;
             })
             .catch(() => {
@@ -7281,7 +7282,7 @@ JSON:
       setTimeout(() => { loadDb(); }, 600);
 
       const isPlaymobilContext = (brand, name, extra) =>
-        /playmobil|플레이모빌|fi\?ures|미피|scooby|novelmore/i.test(`${brand || ''} ${name || ''} ${extra || ''}`);
+        /playmobil|플레이모빌|플모|fi\?ures|figures|미피|scooby|novelmore/i.test(`${brand || ''} ${name || ''} ${extra || ''}`);
 
       const formatItemName = (it) =>
         it.sp
@@ -7296,6 +7297,59 @@ JSON:
       const findCandidates = (brand, name, year, extra = '') => {
         if (!dbList || !dbList.length) return { candidates: [], confidentSingle: false };
         const rawAll = `${brand || ''} ${name || ''} ${extra || ''}`;
+
+        // [RW_PM_SERIES_FASTPATH] 시리즈 번호(예: 시리즈 27, Series 27, 27탄) 또는 봉투 품번(71760) 검색 시 개별 피규어 차트 우선 표시
+        const _nameStr = String(name || '').trim();
+        const _nameLow = _nameStr.toLowerCase();
+        const _stopWords = new Set(['playmobil', '플레이모빌', '플모', 'figures', 'fi?ures', 'figure', 'series', '시리즈', '미피', 'boys', 'girls', '보이즈', '걸즈', '남아', '여아', '남자', '여자', '탄', '번', 'set', 'pack']);
+        const _extraToks = _nameLow
+          .replace(/[#\-_/.,()]/g, ' ')
+          .split(/\s+/)
+          .filter((t) => t.length >= 2 && !_stopWords.has(t) && !/^\d+$/.test(t) && !/^s\d{1,2}$/.test(t) && !/^\d{1,2}탄$/.test(t));
+
+        const _setNumsInName = (_nameStr.match(/\b\d{4,5}\b/g) || []).filter((num) => setIndex && setIndex.has(num));
+        if (_setNumsInName.length > 0 && _extraToks.length === 0) {
+          const _list = [];
+          const _seen = new Set();
+          for (const sn of _setNumsInName) {
+            for (const it of (setIndex.get(sn) || [])) {
+              const key = `${it.set}-${it.n}-${it.m}`;
+              if (!_seen.has(key)) { _seen.add(key); _list.push(it); }
+            }
+          }
+          _list.sort((a, b) => (a.g === b.g ? (a.n || 0) - (b.n || 0) : (a.g === 'Boys' ? -1 : 1)));
+          if (_list.length > 0) {
+            return {
+              candidates: _list.map((item) => ({ item, score: 0.99, reason: `봉투 품번 #${item.set}` })),
+              confidentSingle: false,
+            };
+          }
+        }
+
+        const _serMatch =
+          _nameLow.match(/(?:series|시리즈|미피|figures|fi\?ures|\bs)\s*#?\s*(\d{1,2})\b/i) ||
+          _nameLow.match(/\b(\d{1,2})\s*(?:탄|시리즈)/i) ||
+          (/playmobil|플레이모빌|플모/i.test(String(brand || '')) ? _nameLow.match(/^#?(\d{1,2})$/) : null);
+        if (_serMatch && _extraToks.length === 0) {
+          const _sNum = Number(_serMatch[1]);
+          if (_sNum >= 1 && _sNum <= 40) {
+            const _wantBoys = /boys|보이즈|남아|남자/i.test(_nameLow);
+            const _wantGirls = /girls|걸즈|여아|여자/i.test(_nameLow);
+            const _list = dbList.filter((it) => {
+              if (Number(it.s) !== _sNum) return false;
+              if (_wantBoys && !_wantGirls) return it.g === 'Boys';
+              if (_wantGirls && !_wantBoys) return it.g === 'Girls';
+              return true;
+            });
+            _list.sort((a, b) => (a.g === b.g ? (a.n || 0) - (b.n || 0) : (a.g === 'Boys' ? -1 : 1)));
+            if (_list.length > 0) {
+              return {
+                candidates: _list.map((item) => ({ item, score: 0.98, reason: `Series ${_sNum} ${item.g}` })),
+                confidentSingle: false,
+              };
+            }
+          }
+        }
         const yearNum = parseInt(String(year || '').replace(/\D/g, '').slice(0, 4), 10) || 0;
 
         const setNums = (rawAll.match(/\b\d{4,5}\b/g) || []).filter((n) => setIndex?.has(n));
@@ -7473,8 +7527,8 @@ JSON:
         }
 
         const headerText = autoApplied
-          ? '✅ 플레이모빌 미피 DB 팩트 반영됨'
-          : `🔎 플레이모빌 미피 사진 차트 (${result.candidates.length}종 · 사진 터치 시 즉시 적용)`;
+          ? '플레이모빌 미피 DB 팩트 반영됨'
+          : `플레이모빌 미피 사진 차트 (${result.candidates.length}종 · 사진 터치 시 즉시 적용)`;
 
         const toThumb = (u) => u ? `https://wsrv.nl/?url=${encodeURIComponent(u)}&w=240&output=webp` : '';
 
@@ -8267,6 +8321,10 @@ JSON:
         const n = String(name || '').toLowerCase();
         const all = `${b} ${n} ${String(extra || '').toLowerCase()}`;
         if (/lego|레고|hot\s*wheels|핫휠|tomica|토미카|mini\s*gt|미니지티/.test(b)) return false;
+        // 미피 시리즈 또는 미피 봉투 품번이면 전종 세트 DB(봉투 이미지) 배너 생략
+        if (/figures\s*series|fi\?ures|미피|시리즈\s*\d{1,2}|\b\d{1,2}\s*탄/i.test(all)) return false;
+        const _pmNums = (all.match(/\b\d{4,5}\b/g) || []);
+        if (window.__pmFigureSetNums && _pmNums.some((num) => window.__pmFigureSetNums.has(num))) return false;
         if (/playmobil|플레이모빌|플모/.test(all)) return true;
         // 브랜드 미입력 + 4~5자리 숫자 품번 직접 입력 시
         if (!b.trim() && /^#?\d{4,5}[a-z]?$/.test(n.trim())) return true;
