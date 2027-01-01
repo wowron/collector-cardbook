@@ -1258,7 +1258,7 @@
       <div class="px-4 py-3 border-t border-line bg-ivory/70 grid grid-cols-3 gap-2 shrink-0">
         <button id="btnAiConfirmCancel" type="button" class="u-btn bg-white text-navy border border-line">취소</button>
         <button id="btnAiConfirmReanalyze" type="button" class="hidden u-btn bg-navy text-white">수정 후 재분석</button>
-        <button id="btnAiConfirmApply" type="button" class="u-btn bg-gulf hover:bg-[#d95619] text-white">최종 저장</button>
+        <button id="btnAiConfirmApply" type="button" class="col-start-3 u-btn bg-gulf hover:bg-[#d95619] text-white">최종 저장</button>
       </div>
     </div>
   </div>
@@ -9010,6 +9010,11 @@ JSON:
         const next = [v, ...readRecentLocs().filter((x) => x !== v)].slice(0, 12);
         try { localStorage.setItem(RECENT_LOC_KEY, JSON.stringify(next)); } catch (_) {}
       };
+      const toTs = (v) => {
+        if (typeof v === 'number' && Number.isFinite(v)) return v;
+        const parsed = Date.parse(String(v || ''));
+        return Number.isFinite(parsed) ? parsed : 0;
+      };
       const getOrderedLocations = () => {
         const ordered = [];
         const seen = new Set();
@@ -9020,7 +9025,7 @@ JSON:
         readRecentLocs().forEach(pushLoc);
         if (typeof items !== 'undefined' && Array.isArray(items)) {
           const sortedItems = [...items].sort((a, b) =>
-            Number(b?.updatedAt || b?.createdAt || 0) - Number(a?.updatedAt || a?.createdAt || 0)
+            Math.max(toTs(b?.updatedAt), toTs(b?.createdAt)) - Math.max(toTs(a?.updatedAt), toTs(a?.createdAt))
           );
           sortedItems.forEach((it) => pushLoc(it?.location));
         }
@@ -9030,10 +9035,13 @@ JSON:
         const inp = document.getElementById(inputId);
         if (!inp) return;
         if (!inp._recentLocBound) {
-          inp.addEventListener('change', () => {
-            bumpRecentLoc(inp.value);
+          const saveAndRefresh = () => {
+            if (inp.value.trim()) bumpRecentLoc(inp.value);
             syncLocationDatalist();
-          });
+          };
+          inp.addEventListener('change', saveAndRefresh);
+          inp.addEventListener('blur', saveAndRefresh);
+          inp.addEventListener('focus', () => syncLocationDatalist());
           inp._recentLocBound = true;
         }
         let box = document.getElementById(chipBoxId);
@@ -9116,6 +9124,24 @@ JSON:
         };
         openAiConfirmModal._storageLocWrapped = true;
       }
+
+      if (typeof openFormModal === 'function' && !openFormModal._storageLocWrapped) {
+        const _origOpenForm = openFormModal;
+        openFormModal = function () {
+          const ret = _origOpenForm.apply(this, arguments);
+          setTimeout(syncLocationDatalist, 0);
+          return ret;
+        };
+        openFormModal._storageLocWrapped = true;
+      }
+      document.getElementById('btnAiConfirmApply')?.addEventListener('click', () => {
+        const v = (document.getElementById('aiConfirmLocation')?.value || document.getElementById('fLocation')?.value || '').trim();
+        if (v) bumpRecentLoc(v);
+      }, true);
+      document.getElementById('itemForm')?.addEventListener('submit', () => {
+        const v = (document.getElementById('fLocation')?.value || '').trim();
+        if (v) bumpRecentLoc(v);
+      }, true);
 
       const runInit = () => {
         syncLocationDatalist();
