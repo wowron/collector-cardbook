@@ -7380,7 +7380,7 @@ JSON:
         if (!box) {
           box = document.createElement('div');
           box.id = bannerId;
-          box.className = 'rounded-xl border border-sky-300 bg-sky-50/90 px-3 py-2 text-xs text-navy space-y-1.5 my-1.5 max-h-64 overflow-y-auto';
+          box.className = 'rounded-xl border border-sky-300 bg-sky-50/90 px-2.5 py-2 text-xs text-navy space-y-2 my-1.5 max-h-96 overflow-y-auto';
           if (targetMode === 'modal') {
             container.prepend(box);
           } else {
@@ -7389,42 +7389,71 @@ JSON:
         }
 
         const headerText = autoApplied
-          ? '✅ 플레이모빌 미피 DB 팩트 자동 반영됨'
-          : `🔎 플레이모빌 미피 DB 후보 (${result.candidates.length}건 · 사진 대조 후 선택)`;
+          ? '✅ 플레이모빌 미피 DB 팩트 반영됨'
+          : `🔎 플레이모빌 미피 사진 차트 (${result.candidates.length}종 · 사진 터치 시 즉시 적용)`;
 
-        const rowsHtml = result.candidates.map((c, idx) => {
-          const it = c.item;
-          const badge = it.g === 'Special'
-            ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">Special</span>'
-            : it.g === 'Girls'
-              ? '<span class="px-1.5 py-0.5 rounded bg-pink-100 text-pink-700 text-[10px] font-bold">Girls</span>'
-              : '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold">Boys</span>';
-          const titleLabel = it.sp
-            ? `${it.sp} · #${it.set} · ${it.m}`
-            : `S${it.s} · #${it.set} · ${it.m}`;
-          const photoLink = it.u
-            ? `<a href="${it.u}" target="_blank" rel="noopener noreferrer" class="shrink-0 px-2 h-6 inline-flex items-center rounded-md border border-slate-300 bg-white text-[11px] font-bold text-navy hover:border-gulf">사진 ↗</a>`
-            : '';
-          return `
-            <div class="flex items-center justify-between gap-2 pt-1 border-t border-sky-200/70 first:border-t-0 first:pt-0">
-              <div class="min-w-0 leading-snug">
-                <div class="font-bold text-navy truncate">${badge} ${titleLabel}</div>
-                <div class="text-[10px] text-slate-500">${it.y || '-'}년 · ${it.n}번 (${c.reason})</div>
+        const toThumb = (u) => u ? `https://wsrv.nl/?url=${encodeURIComponent(u)}&w=240&output=webp` : '';
+
+        const makeBadge = (it) => it.g === 'Special'
+          ? '<span class="px-1 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">Special</span>'
+          : it.g === 'Girls'
+            ? '<span class="px-1 py-0.5 rounded bg-pink-100 text-pink-700 text-[9px] font-bold">Girls</span>'
+            : '<span class="px-1 py-0.5 rounded bg-sky-100 text-sky-800 text-[9px] font-bold">Boys</span>';
+
+        let bodyHtml = '';
+        if (autoApplied && result.candidates.length === 1) {
+          const it = result.candidates[0].item;
+          const thumb = toThumb(it.img);
+          const subLabel = it.sp ? `${it.sp} · #${it.set}` : `S${it.s} · #${it.set} · ${it.n}번`;
+          bodyHtml = `
+            <div class="flex items-center gap-2.5 bg-white rounded-xl border border-sky-200 p-2">
+              <div class="w-12 h-14 shrink-0 rounded-lg bg-slate-50 border border-slate-200 overflow-hidden flex items-center justify-center">
+                ${thumb
+                  ? `<img src="${thumb}" alt="" loading="lazy" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" /><span style="display:none" class="text-[9px] text-slate-400">사진없음</span>`
+                  : `<span class="text-[9px] text-slate-400">사진없음</span>`}
               </div>
-              <div class="flex items-center gap-1 shrink-0">
-                ${photoLink}
-                <button type="button" data-pm-pick="${idx}" class="px-2 h-6 rounded-md bg-navy text-white text-[11px] font-bold hover:opacity-90">적용</button>
+              <div class="min-w-0 flex-1 leading-snug">
+                <div class="flex items-center gap-1 flex-wrap">${makeBadge(it)} <span class="text-[10px] text-slate-500 font-semibold">${subLabel}</span></div>
+                <div class="font-bold text-navy truncate mt-0.5">${it.m}</div>
+                <div class="text-[10px] text-slate-500">${it.y || '-'}년</div>
               </div>
+              ${it.u ? `<a href="${it.u}" target="_blank" rel="noopener noreferrer" class="shrink-0 px-2 h-7 inline-flex items-center rounded-lg border border-slate-300 bg-white text-[11px] font-bold text-navy hover:border-gulf">상세 ↗</a>` : ''}
             </div>
           `;
-        }).join('');
+        } else {
+          const cardsHtml = result.candidates.map((c, idx) => {
+            const it = c.item;
+            const thumb = toThumb(it.img);
+            const seriesTag = it.sp ? it.sp : `S${it.s}`;
+            return `
+              <div data-pm-pick="${idx}" role="button" tabindex="0" class="group relative flex flex-col bg-white rounded-xl border border-sky-200 hover:border-gulf hover:shadow-md transition p-1.5 cursor-pointer text-left">
+                ${it.u ? `<a href="${it.u}" target="_blank" rel="noopener noreferrer" title="Animobil 파츠 상세 보기" onclick="event.stopPropagation()" class="absolute top-1.5 right-1.5 z-10 w-5 h-5 rounded-full bg-white/90 border border-slate-300 text-[10px] font-bold text-navy flex items-center justify-center hover:bg-navy hover:text-white">↗</a>` : ''}
+                <div class="aspect-[3/4] w-full rounded-lg bg-slate-50 overflow-hidden flex items-center justify-center p-1">
+                  ${thumb
+                    ? `<img src="${thumb}" alt="${it.m}" loading="lazy" class="w-full h-full object-contain group-hover:scale-105 transition" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" /><span style="display:none" class="text-[10px] text-slate-400">사진 없음</span>`
+                    : `<span class="text-[10px] text-slate-400">사진 없음</span>`}
+                </div>
+                <div class="mt-1.5 space-y-0.5 leading-tight">
+                  <div class="flex items-center gap-1 flex-wrap">
+                    ${makeBadge(it)}
+                    <span class="text-[10px] font-bold text-slate-600 truncate">${seriesTag} #${it.set}</span>
+                  </div>
+                  <div class="text-[11px] font-extrabold text-navy line-clamp-2">${it.m}</div>
+                  <div class="text-[9px] text-slate-400">${it.y || '-'}년 · ${it.n}번</div>
+                </div>
+              </div>
+            `;
+          }).join('');
+          bodyHtml = `<div class="grid grid-cols-3 sm:grid-cols-4 gap-1.5">${cardsHtml}</div>`;
+        }
 
         box.classList.remove('hidden');
-        box.innerHTML = `<div class="font-extrabold text-sky-900">${headerText}</div>${rowsHtml}`;
+        box.innerHTML = `<div class="font-extrabold text-sky-900 sticky top-0 bg-sky-50/95 py-0.5 z-20">${headerText}</div>${bodyHtml}`;
 
-        box.querySelectorAll('button[data-pm-pick]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const picked = result.candidates[Number(btn.dataset.pmPick)]?.item;
+        box.querySelectorAll('[data-pm-pick]').forEach((card) => {
+          card.addEventListener('click', (e) => {
+            if (e.target && e.target.closest('a')) return;
+            const picked = result.candidates[Number(card.dataset.pmPick)]?.item;
             if (!picked) return;
             applyToFields(picked, targetMode);
             renderBannerInto(container, bannerId, { candidates: [{ item: picked, score: 1, reason: '선택됨' }], confidentSingle: true }, targetMode, true);
