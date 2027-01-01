@@ -791,15 +791,6 @@
         <div class="space-y-1.5">
           <div id="photoModeSlider" class="flex w-full overflow-x-auto snap-x snap-mandatory scroll-smooth rounded-2xl">
             <!-- 슬라이드 1: 앞면 이미지 추가 (기본) -->
-            <div id="photoDropZone" tabindex="0" class="relative w-full shrink-0 snap-center h-56 sm:h-64 rounded-2xl border-2 border-dashed border-line bg-ivory flex flex-col items-center justify-center overflow-hidden cursor-pointer transition-all outline-none">
-              <div id="photoPreviewWrap" class="w-full h-full hidden relative"></div>
-              <div id="photoPlaceholder" class="text-center px-4 pointer-events-none">
-                <p class="text-[14px] sm:text-base font-extrabold text-navy whitespace-nowrap">앞면 이미지 추가</p>
-              </div>
-              <span id="pasteFocusBadge" class="hidden absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-gulf text-white text-[10px] font-black shadow">붙여넣기 대기 중</span>
-            </div>
-
-            <!-- 슬라이드 2: 앞면 + 뒷면(추가 정보) 2장 한 번에 선택 -->
             <div id="dualPhotoZone" class="relative w-full shrink-0 snap-center h-56 sm:h-64 rounded-2xl border-2 border-dashed border-line bg-ivory p-2.5 flex flex-col gap-2 overflow-hidden">
               <div class="flex items-center justify-between gap-1.5 px-0.5 shrink-0">
                 <span class="text-[12px] font-extrabold text-navy truncate">앞면 + 뒷면(추가 정보)</span>
@@ -822,6 +813,15 @@
                 </div>
               </div>
               <input id="dualMultiInput" type="file" accept="image/*" multiple class="hidden" />
+            </div>
+
+            <!-- 슬라이드 2: 앞면 + 뒷면(추가 정보) 2장 한 번에 선택 -->
+            <div id="photoDropZone" tabindex="0" class="relative w-full shrink-0 snap-center h-56 sm:h-64 rounded-2xl border-2 border-dashed border-line bg-ivory flex flex-col items-center justify-center overflow-hidden cursor-pointer transition-all outline-none">
+              <div id="photoPreviewWrap" class="w-full h-full hidden relative"></div>
+              <div id="photoPlaceholder" class="text-center px-4 pointer-events-none">
+                <p class="text-[14px] sm:text-base font-extrabold text-navy whitespace-nowrap">앞면 이미지 추가</p>
+              </div>
+              <span id="pasteFocusBadge" class="hidden absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-gulf text-white text-[10px] font-black shadow">붙여넣기 대기 중</span>
             </div>
           </div>
 
@@ -6157,7 +6157,7 @@ JSON:
         clearTimeout(_scrollTimer);
         _scrollTimer = setTimeout(() => {
           const half = slider.clientWidth / 2;
-          updateDots(slider.scrollLeft >= half ? 'dual' : 'single');
+          updateDots(slider.scrollLeft >= half ? 'single' : 'dual');
         }, 60);
       });
 
@@ -7197,7 +7197,7 @@ JSON:
       const normText = (s) => String(s || '')
         .toLowerCase()
         .replace(/\b(playmobil|플레이모빌|fi\??ures?|figures?|series|시리즈|boys?|girls?|미피|피규어|figure|minifigure)\b/gi, ' ')
-        .replace(/#\d{4,5}\b/g, ' ')
+        .replace(/#?\b\d{4,5}\b/g, ' ')
         .replace(/[^a-z0-9가-힣]+/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
@@ -7273,7 +7273,7 @@ JSON:
 
         if (matchedSet && !qToks.length) {
           return {
-            candidates: pool.slice(0, 6).map((item) => ({ item, score: 0.75, reason: `품번 #${matchedSet}` })),
+            candidates: pool.map((item) => ({ item, score: 0.75, reason: `품번 #${matchedSet}` })),
             confidentSingle: false,
           };
         }
@@ -7308,7 +7308,7 @@ JSON:
           if (genderHint && item.g === genderHint) score += 0.06;
           if (yearNum && Number(item.y) === yearNum) score += 0.12;
 
-          if (score >= 0.52) {
+          if (score >= (matchedSet ? 0.25 : 0.52)) {
             scored.push({
               item,
               score,
@@ -7318,7 +7318,7 @@ JSON:
         }
 
         scored.sort((a, b) => b.score - a.score || b.item.s - a.item.s);
-        const top = scored.slice(0, 5);
+        const top = scored.slice(0, matchedSet ? 12 : 5);
         const confidentSingle =
           top.length > 0 &&
           top[0].score >= 0.92 &&
@@ -7358,7 +7358,7 @@ JSON:
         if (!box) {
           box = document.createElement('div');
           box.id = bannerId;
-          box.className = 'rounded-xl border border-sky-300 bg-sky-50/90 px-3 py-2 text-xs text-navy space-y-1.5 my-1.5';
+          box.className = 'rounded-xl border border-sky-300 bg-sky-50/90 px-3 py-2 text-xs text-navy space-y-1.5 my-1.5 max-h-64 overflow-y-auto';
           if (targetMode === 'modal') {
             container.prepend(box);
           } else {
