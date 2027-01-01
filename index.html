@@ -793,12 +793,19 @@
             <!-- 슬라이드 1: 앞면 이미지 추가 (기본) -->
             <div id="dualPhotoZone" class="relative w-full shrink-0 snap-center h-56 sm:h-64 rounded-2xl border-2 border-dashed border-line bg-ivory p-2.5 flex flex-col gap-2 overflow-hidden">
               <div class="flex items-center justify-between gap-1.5 px-0.5 shrink-0">
-                <span class="text-[12px] font-extrabold text-navy truncate">앞면 + 뒷면(추가 정보)</span>
+                <span class="text-[12px] font-extrabold text-navy truncate">사진 등록 <span class="text-[10px] font-semibold text-inkMuted">(1번 대표만 저장 · 나머지 AI 판독용)</span></span>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <button id="btnRunDualAnalyze" type="button" class="px-2.5 h-6 rounded-lg bg-navy text-white text-[10px] font-bold hover:opacity-90 whitespace-nowrap">동시 분석</button>
+                  <button id="btnRunDualAnalyze" type="button" class="px-2.5 h-6 rounded-lg bg-navy text-white text-[10px] font-bold hover:opacity-90 whitespace-nowrap">AI 분석</button>
                 </div>
               </div>
-              <div class="grid grid-cols-2 gap-2 flex-1 min-h-0">
+              <div id="rwMultiPhotoWrap" class="flex-1 min-h-0 flex flex-col justify-center overflow-y-auto">
+                <div id="rwMultiEmpty" class="h-full rounded-xl border border-dashed border-line bg-white/80 flex flex-col items-center justify-center gap-1 cursor-pointer hover:border-gulf transition-colors px-3 text-center">
+                  <span class="text-[13px] font-extrabold text-navy">사진 여러 장 한 번에 선택</span>
+                  <span class="text-[11px] text-inkMuted">1장만 올려도 되고, 앞·뒤·바닥 등 여러 장 올려도 OK (1번만 저장)</span>
+                </div>
+                <div id="rwMultiGrid" class="hidden grid grid-cols-3 sm:grid-cols-4 gap-2 h-full content-start"></div>
+              </div>
+              <div class="hidden grid grid-cols-2 gap-2 flex-1 min-h-0">
                 <div id="dualFrontSlot" class="relative rounded-xl border border-dashed border-line bg-white/80 flex flex-col items-center justify-center overflow-hidden cursor-pointer hover:border-gulf transition-colors">
                   <img id="dualFrontImg" src="" alt="" class="hidden w-full h-full object-contain" />
                   <span id="dualFrontPlaceholder" class="text-[12px] font-bold text-navy text-center px-2">1. 앞면</span>
@@ -815,8 +822,8 @@
               <input id="dualMultiInput" type="file" accept="image/*" multiple class="hidden" />
             </div>
 
-            <!-- 슬라이드 2: 앞면 + 뒷면(추가 정보) 2장 한 번에 선택 -->
-            <div id="photoDropZone" tabindex="0" class="relative w-full shrink-0 snap-center h-56 sm:h-64 rounded-2xl border-2 border-dashed border-line bg-ivory flex flex-col items-center justify-center overflow-hidden cursor-pointer transition-all outline-none">
+            <!-- 슬라이드 2: 사진 등록 <span class="text-[10px] font-semibold text-inkMuted">(1번 대표만 저장 · 나머지 AI 판독용)</span> 2장 한 번에 선택 -->
+            <div id="photoDropZone" tabindex="0" class="hidden relative w-full shrink-0 snap-center h-56 sm:h-64 rounded-2xl border-2 border-dashed border-line bg-ivory flex flex-col items-center justify-center overflow-hidden cursor-pointer transition-all outline-none">
               <div id="photoPreviewWrap" class="w-full h-full hidden relative"></div>
               <div id="photoPlaceholder" class="text-center px-4 pointer-events-none">
                 <p class="text-[14px] sm:text-base font-extrabold text-navy whitespace-nowrap">앞면 이미지 추가</p>
@@ -826,7 +833,7 @@
           </div>
 
           <!-- 슬라이드 인디케이터 (스와이프 또는 탭으로 전환) -->
-          <div id="photoSliderDots" class="flex items-center justify-center gap-3 text-[11px] font-bold">
+          <div id="photoSliderDots" class="hidden flex items-center justify-center gap-3 text-[11px] font-bold">
             <button id="dotPhotoSingle" type="button" class="flex items-center gap-1 text-navy transition-opacity">
               <span class="w-2 h-2 rounded-full bg-gulf inline-block"></span>
               <span>앞면 (1장)</span>
@@ -2572,19 +2579,25 @@
 
       try {
         const parts = [];
-        const fastImg = imgs[0] ? await compressImageDataUrl(imgs[0], window._forceGooglePrecisionSearch ? 1280 : 800, 0.76) : '';
-        const imgPart = dataUrlToInlinePart(fastImg);
-        if (imgPart) parts.push(imgPart);
-        const backRaw = imgs[1] || (typeof formPhotoPool !== 'undefined' ? formPhotoPool.extras?.[0] : '');
-        if (backRaw) {
-          const backImg = await compressImageDataUrl(backRaw, window._forceGooglePrecisionSearch ? 1280 : 960, 0.76);
-          const backPart = dataUrlToInlinePart(backImg);
-          if (backPart) parts.push(backPart);
+        const _allRawImgs = [];
+        const _pushUnique = (u) => { if (u && !_allRawImgs.includes(u)) _allRawImgs.push(u); };
+        if (typeof formPhotoPool !== 'undefined' && formPhotoPool) {
+          _pushUnique(formPhotoPool.original);
+          (formPhotoPool.extras || []).forEach(_pushUnique);
         }
+        imgs.forEach(_pushUnique);
+        const _sendImgs = _allRawImgs.slice(0, 5);
+        for (let _i = 0; _i < _sendImgs.length; _i++) {
+          const _maxW = window._forceGooglePrecisionSearch ? 1280 : (_i === 0 ? 800 : 960);
+          const _comp = await compressImageDataUrl(_sendImgs[_i], _maxW, 0.76);
+          const _part = dataUrlToInlinePart(_comp);
+          if (_part) parts.push(_part);
+        }
+        const backRaw = _sendImgs.length > 1 ? _sendImgs[1] : '';
 
         const prompt = `당신은 다이캐스트(Hot Wheels, Mini GT, Tomica, Tarmac Works 등) 및 피규어(Bandai, Good Smile 등) 전문 감정사입니다.
 첨부된 사진(및 사용자 힌트)을 정밀 분석하여 반드시 순수 JSON 객체 하나만 반환하세요.
-${customHint ? `\n[사용자 수정 힌트]\n${customHint}\n` : ''}${backRaw ? '\n[뒷면/품번 사진 동봉]\n2번째 사진은 뒷면 또는 바닥 품번(SKU) 사진입니다. 앞면과 뒷면의 품번·시리즈·출시 연도를 함께 대조해 정확히 판독하세요.\n' : ''}
+${customHint ? `\n[사용자 수정 힌트]\n${customHint}\n` : ''}${backRaw ? '\n[뒷면/품번 사진 동봉]\n1번째 사진은 대표(앞면) 사진이며, 2번째 이후 사진들은 뒷면·바닥 품번(SKU)·박스·디테일 추가 정보 사진입니다. 모든 사진을 종합 대조해 정확히 판독하세요.\n' : ''}
 규칙:
 1. brand는 제조사 공식 영어 표기 기준(예: "Hot Wheels", "Mini GT", "Tomica", "LEGO", "Playmobil").
 1-1. name에는 브랜드명을 중복 기재하지 말고, 반드시 "시리즈 - #번호 - 제품명" 순서로 기재하세요(해당 사항이 없거나 사진에서 확인되지 않는 항목은 생략하고 절대 추측해 지어내지 마세요).
@@ -7517,6 +7530,208 @@ JSON:
 
     })();
     // === RW_PLAYMOBIL_DB_END ===
+
+  
+    // === RW_MULTI_PHOTO_START ===
+    (function initRwMultiPhoto() {
+      const multiInput = document.getElementById('dualMultiInput');
+      const emptyBox = document.getElementById('rwMultiEmpty');
+      const gridBox = document.getElementById('rwMultiGrid');
+      const btnUpload = document.getElementById('btnUpload');
+      const btnRunAnalyze = document.getElementById('btnRunDualAnalyze');
+      const slider = document.getElementById('photoModeSlider');
+      if (!multiInput || !emptyBox || !gridBox) return;
+
+      multiInput.setAttribute('multiple', 'multiple');
+      if (slider) {
+        slider.style.overflowX = 'hidden';
+        slider.scrollLeft = 0;
+      }
+
+      const getOrderedPhotos = () => {
+        if (typeof formPhotoPool === 'undefined' || !formPhotoPool) return [];
+        const list = [];
+        if (formPhotoPool.original) list.push(formPhotoPool.original);
+        if (Array.isArray(formPhotoPool.extras)) {
+          formPhotoPool.extras.forEach((u) => {
+            if (u && !list.includes(u)) list.push(u);
+          });
+        }
+        return list;
+      };
+
+      const syncPoolKeys = () => {
+        if (typeof formSelectedKeys !== 'undefined' && Array.isArray(formSelectedKeys)) {
+          formSelectedKeys.length = 0;
+          if (formPhotoPool?.original) formSelectedKeys.push('original');
+        }
+      };
+
+      const renderMultiGrid = () => {
+        const list = getOrderedPhotos();
+        if (!list.length) {
+          emptyBox.classList.remove('hidden');
+          gridBox.classList.add('hidden');
+          gridBox.innerHTML = '';
+          return;
+        }
+        emptyBox.classList.add('hidden');
+        gridBox.classList.remove('hidden');
+
+        const cardsHtml = list.map((src, idx) => {
+          const isMain = idx === 0;
+          const borderCls = isMain ? 'border-2 border-gulf ring-1 ring-gulf/30' : 'border border-line hover:border-gulf';
+          const badgeHtml = isMain
+            ? '<span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-gulf text-white text-[9px] font-black shadow">★ 1. 대표(저장)</span>'
+            : `<span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-navy/80 text-white text-[9px] font-bold">${idx + 1}. 판독용</span>`;
+          const titleTip = isMain ? '대표 사진 (카드에 저장됨)' : '클릭하면 1번 대표 사진으로 교체';
+          return `
+            <div data-rw-idx="${idx}" title="${titleTip}" class="relative aspect-square rounded-xl ${borderCls} bg-white overflow-hidden cursor-pointer group">
+              <img src="${src}" alt="사진 ${idx + 1}" class="w-full h-full object-contain" />
+              ${badgeHtml}
+              <button type="button" data-rw-del="${idx}" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-navy/85 text-white text-[10px] font-bold flex items-center justify-center hover:bg-red-600">✕</button>
+            </div>
+          `;
+        }).join('');
+
+        const addTileHtml = `
+          <button type="button" id="rwMultiAddTile" class="aspect-square rounded-xl border border-dashed border-line bg-white/70 hover:border-gulf hover:bg-white flex flex-col items-center justify-center text-navy transition-colors">
+            <span class="text-lg font-black leading-none">+</span>
+            <span class="text-[10px] font-bold mt-0.5">추가</span>
+          </button>
+        `;
+
+        gridBox.innerHTML = cardsHtml + addTileHtml;
+
+        gridBox.querySelectorAll('[data-rw-del]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const delIdx = Number(btn.dataset.rwDel);
+            const cur = getOrderedPhotos();
+            cur.splice(delIdx, 1);
+            formPhotoPool.original = cur[0] || '';
+            formPhotoPool.extras = cur.slice(1);
+            syncPoolKeys();
+            renderMultiGrid();
+          });
+        });
+
+        gridBox.querySelectorAll('[data-rw-idx]').forEach((card) => {
+          card.addEventListener('click', () => {
+            const pickIdx = Number(card.dataset.rwIdx);
+            if (pickIdx === 0) return;
+            const cur = getOrderedPhotos();
+            const [picked] = cur.splice(pickIdx, 1);
+            cur.unshift(picked);
+            formPhotoPool.original = cur[0] || '';
+            formPhotoPool.extras = cur.slice(1);
+            syncPoolKeys();
+            renderMultiGrid();
+            if (typeof showToast === 'function') showToast('1번 대표 사진으로 변경했습니다. (저장 대상)');
+          });
+        });
+
+        const addTile = document.getElementById('rwMultiAddTile');
+        if (addTile) {
+          addTile.addEventListener('click', () => {
+            multiInput.value = '';
+            multiInput.click();
+          });
+        }
+      };
+
+      const readFilesAsDataUrls = async (fileList) => {
+        const files = Array.from(fileList || []).filter((f) => f && f.type && f.type.startsWith('image/'));
+        if (!files.length) return [];
+        const results = [];
+        for (const f of files) {
+          const dataUrl = await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ''));
+            reader.onerror = () => resolve('');
+            reader.readAsDataURL(f);
+          });
+          if (dataUrl) {
+            if (typeof compressImageDataUrl === 'function') {
+              results.push(await compressImageDataUrl(dataUrl, 1280, 0.82));
+            } else {
+              results.push(dataUrl);
+            }
+          }
+        }
+        return results;
+      };
+
+      const handleMultiFiles = async (fileList) => {
+        const urls = await readFilesAsDataUrls(fileList);
+        if (!urls.length) return;
+        if (!Array.isArray(formPhotoPool.extras)) formPhotoPool.extras = [];
+        const cur = getOrderedPhotos();
+        urls.forEach((u) => {
+          if (!cur.includes(u)) cur.push(u);
+        });
+        formPhotoPool.original = cur[0] || '';
+        formPhotoPool.extras = cur.slice(1);
+        syncPoolKeys();
+        renderMultiGrid();
+        if (typeof showToast === 'function') {
+          showToast(
+            cur.length === 1
+              ? '사진 1장 등록 완료! AI 분석을 시작합니다...'
+              : `총 ${cur.length}장 등록 완료 (1번 대표 · 나머지 판독용)! AI 분석을 시작합니다...`
+          );
+        }
+        if (typeof runAiAnalyze === 'function') {
+          setTimeout(() => runAiAnalyze(''), 150);
+        }
+      };
+
+      emptyBox.addEventListener('click', () => {
+        multiInput.value = '';
+        multiInput.click();
+      });
+
+      // 기존 업로드 버튼(btnUpload)도 한 번에 여러 장 선택 가능하도록 연결
+      if (btnUpload) {
+        btnUpload.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          multiInput.value = '';
+          multiInput.click();
+        }, true);
+      }
+
+      // 파일 선택 이벤트 가로채서 멀티 처리
+      multiInput.addEventListener('change', (e) => {
+        e.stopImmediatePropagation();
+        if (multiInput.files && multiInput.files.length) {
+          handleMultiFiles(multiInput.files);
+        }
+      }, true);
+
+      // AI 분석 버튼
+      if (btnRunAnalyze) {
+        btnRunAnalyze.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (typeof runAiAnalyze === 'function') runAiAnalyze('');
+        }, true);
+      }
+
+      // 촬영(btnCamera) · 붙여넣기(btnPaste) · 기존 카드 [수정] 열기 시에도 썸네일 자동 동기화
+      let lastSig = '';
+      setInterval(() => {
+        const cur = getOrderedPhotos();
+        const sig = `${cur.length}|${(cur[0] || '').slice(0, 40)}|${(cur[cur.length - 1] || '').slice(0, 40)}`;
+        if (sig !== lastSig) {
+          lastSig = sig;
+          renderMultiGrid();
+        }
+      }, 300);
+
+      renderMultiGrid();
+    })();
+    // === RW_MULTI_PHOTO_END ===
 
   </script>
 </body>
