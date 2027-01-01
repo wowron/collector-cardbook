@@ -2871,14 +2871,20 @@ JSON 스키마:
           }
         }
 
-        // 세트 구성품 안의 개별 차량/모델명과도 대조
-        if (score === 0 && Array.isArray(item.setItems) && item.setItems.length) {
+        // 세트 구성품 대조: 신규 제품이 '단품'일 때만 기존 세트 구성품과 같은 브랜드 기준으로 대조 (2팩/세트 간 오탐 방지)
+        const activeSetType = (typeof el !== 'undefined' && el.aiConfirmModal && !el.aiConfirmModal.classList.contains('hidden'))
+          ? (el.aiConfirmSetType?.value || '단품')
+          : ((typeof el !== 'undefined' && el.fSetType?.value) || '단품');
+        const isTargetMulti = activeSetType !== '단품' ||
+          /\b(?:2|3|4|5|6|8|10|20)[-\s]?(?:pack|car\s*set|cars)\b|box\s*set|collector\s*set|diorama|team\s*transport|bundle|풀세트|세트/i.test(targetName);
+        if (score === 0 && brandMatch && !isTargetMulti && Array.isArray(item.setItems) && item.setItems.length) {
           for (const sub of item.setItems) {
             const subName = String(sub?.name || '').trim();
             if (!subName) continue;
             const normSub = normalizeForSearch(subName);
-            const subOverlap = calcOverlap(targetTokens, tokenize(subName));
-            if ((normTargetName && normTargetName === normSub) || subOverlap >= 0.75) {
+            const subTokens = tokenize(subName);
+            const subOverlap = calcOverlap(targetTokens, subTokens);
+            if ((normTargetName && normTargetName === normSub) || (subTokens.length >= 2 && subOverlap >= 0.8)) {
               score = Math.max(0.75, subOverlap);
               viaSet = subName;
               break;
