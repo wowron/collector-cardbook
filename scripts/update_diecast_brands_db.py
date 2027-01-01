@@ -350,42 +350,78 @@ def scrape_tomica():
 def scrape_kyosho():
     records = {}
     seed_urls = [
-        "https://dc.kyosho.com/en/",
+        "https://dc.kyosho.com/en/banner/diecast-model.html",
+        "https://dc.kyosho.com/en/samurai-series-pickup-model.html",
+        "https://dc.kyosho.com/en/search_scale",
         "https://dc.kyosho.com/en/newitem.html",
-        "https://dc.kyosho.com/en/product.html",
-        "https://dc.kyosho.com/en/product.html?p=2",
-        "https://dc.kyosho.com/en/product.html?p=3",
-        "https://dc.kyosho.com/en/product.html?p=4",
-        "https://dc.kyosho.com/en/product.html?p=5",
     ]
+    list_urls = list(seed_urls)
+    seen_list = set(seed_urls)
+
+    # 1) 시드 페이지에서 스케일/시리즈 카테고리 링크 자동 발견
+    cat_re = re.compile(r'href="(https://dc\.kyosho\.com/en/(?!wishlist|video-catalog|cart|customer|checkout)[^"#?]+)"', re.I)
     prod_re = re.compile(
-        r'href="(https://dc\.kyosho\.com/en/(k[sa]?\d{5}[a-z0-9-]*?)\.html)"[^>]*>(.*?)</a>',
+        r'href="(https://dc\.kyosho\.com/en/(k[sa]?[a-z0-9]{4,12})\.html)"[^>]*>(.*?)</a>',
         re.I | re.S,
     )
-    for url in seed_urls:
+    def fetch_html(url):
+        req = urllib.request.Request(url, headers=HEADERS)
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return r.read().decode("utf-8", errors="ignore")
+
+    for s_url in seed_urls:
         try:
-            req = urllib.request.Request(url, headers=HEADERS)
-            with urllib.request.urlopen(req, timeout=20) as r:
-                html = r.read().decode("utf-8", errors="ignore")
+            html = fetch_html(s_url)
         except Exception:
             continue
-        for _, slug, inner in prod_re.findall(html):
-            code = slug.upper()
-            label = clean_text(re.sub(r"<[^>]+>", " ", inner))
-            if not label or len(label) < 4 or label.lower() in ("view", "more", "details", "new"):
-                continue
-            scale = ""
-            m_sc = re.search(r"(1\s*/\s*(?:12|18|43|64))", label)
-            if m_sc:
-                scale = m_sc.group(1).replace(" ", "")
-            series = f"Kyosho {scale}" if scale else "Kyosho Diecast"
-            rec = make_rec("kyosho", code, label, 0, series, "")
-            prev = records.get(code)
-            if not prev or len(rec["m"]) > len(prev["m"]):
-                records[code] = rec
-        time.sleep(0.2)
+        for href in cat_re.findall(html):
+            hl = href.lower()
+            if any(k in hl for k in ("scale", "1-64", "164", "1-43", "1-18", "1-12", "kyosho-original", "samurai", "cvs", "beads", "catalogsearch", "model")):
+                if href not in seen_list and not re.search(r"/k[sa]?\d{4}", hl):
+                    seen_list.add(href)
+                    list_urls.append(href)
+        time.sleep(0.15)
+
+    # 2) 발견한 목록 페이지들을 페이지네이션(?p=1..20)으로 순회
+    for base_url in list_urls[:25]:
+        sep = "&" if "?" in base_url else "?"
+        empty_streak = 0
+        for page_num in range(1, 21):
+            url = base_url if page_num == 1 else f"{base_url}{sep}p={page_num}"
+            try:
+                html = fetch_html(url)
+            except Exception:
+                break
+            added_here = 0
+            for _, slug, inner in prod_re.findall(html):
+                code = slug.upper()
+                label = clean_text(re.sub(r"<[^>]+>", " ", inner))
+                if not label or len(label) < 4 or label.lower() in ("view", "more", "details", "new"):
+                    continue
+                # HTML 엔티티(&amp; 등) 정리
+                label = label.replace("&amp;", "&").replace("&quot;", '"').replace("&#39;", "'")
+                scale = ""
+                m_sc = re.search(r"(1\s*/\s*(?:12|18|43|64))", label)
+                if m_sc:
+                    scale = m_sc.group(1).replace(" ", "")
+                series = f"Kyosho {scale}" if scale else ("Samurai Series" if "samurai" in base_url.lower() else "Kyosho Diecast")
+                rec = make_rec("kyosho", code, label, 0, series, "")
+                prev = records.get(code)
+                if not prev:
+                    records[code] = rec
+                    added_here += 1
+                elif len(rec["m"]) > len(prev["m"]):
+                    records[code] = rec
+            if added_here == 0:
+                empty_streak += 1
+                if empty_streak >= 1:
+                    break
+            else:
+                empty_streak = 0
+            time.sleep(0.12)
+
     out = list(records.values())
-    print(f"✅ Kyosho (dc.kyosho.com/en): {len(out):,}종")
+    print(f"✅ Kyosho (dc.kyosho.com/en 전체): {len(out):,}종")
     return out
 
 def main():
