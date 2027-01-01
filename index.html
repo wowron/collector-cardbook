@@ -2742,7 +2742,8 @@ JSON 스키마:
           timeoutMs: 14000
         });
 
-        const parsed = parseJsonFromGeminiText(extractTextFromGemini(data));
+        let parsed = parseJsonFromGeminiText(extractTextFromGemini(data));
+        if (typeof crossValidateHotWheelsSet === 'function') parsed = await crossValidateHotWheelsSet(parsed);
         pendingAiData = parsed;
         formAiCropBox = normalizeCropBox(parsed.cropBox);
         openAiConfirmModal(parsed);
@@ -2875,6 +2876,57 @@ JSON 스키마:
         `;
       }).join('');
       el.aiConfirmDupWrap.classList.remove('hidden');
+    }
+
+    
+    // Hot Wheels Car Culture 등 동명 반복 세트: setItems 개별 차량명으로 hotwheels-db.json 교차 검증하여 정확한 연도 산출
+    async function crossValidateHotWheelsSet(parsed) {
+      try {
+        if (!parsed || !/hot\s*wheels/i.test(String(parsed.brand || ''))) return parsed;
+        const setList = Array.isArray(parsed.setItems) ? parsed.setItems.map(s => String(s?.name || '').trim()).filter(Boolean) : [];
+        if (setList.length < 2) return parsed;
+        if (typeof loadHotWheelsDb !== 'function') return parsed;
+        const db = await loadHotWheelsDb();
+        if (!Array.isArray(db) || !db.length) return parsed;
+
+        const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const targetNames = setList.map(norm).filter(x => x.length >= 4);
+        if (targetNames.length < 2) return parsed;
+
+        const yearHits = {};
+        const seriesWord = norm(String(parsed.name || '').replace(/hot\s*wheels|car\s*culture|\d+\s*-?\s*car\s*set|\([^)]*\)/gi, ''));
+
+        for (const row of db) {
+          const rm = norm(row.m || row.name || '');
+          const rs = norm(row.s || row.series || '');
+          const ry = parseInt(row.y || row.year || 0, 10);
+          if (!ry || !rm) continue;
+          if (seriesWord && seriesWord.length >= 4 && rs && !rs.includes(seriesWord) && !seriesWord.includes(rs)) {
+            continue;
+          }
+          for (const tn of targetNames) {
+            if (rm.includes(tn) || tn.includes(rm)) {
+              yearHits[ry] = (yearHits[ry] || 0) + 1;
+            }
+          }
+        }
+
+        const ranked = Object.entries(yearHits).sort((a, b) => b[1] - a[1]);
+        if (ranked.length && ranked[0][1] >= 2) {
+          const bestYear = parseInt(ranked[0][0], 10);
+          if (bestYear && bestYear !== parseInt(parsed.year || 0, 10)) {
+            parsed.year = bestYear;
+          }
+          if (parsed.priceNote && !String(parsed.priceNote).includes('교차검증')) {
+            parsed.priceNote = `${parsed.priceNote} (DB 개별 모델 ${ranked[0][1]}종 교차검증: ${bestYear}년)`;
+          } else if (!parsed.priceNote) {
+            parsed.priceNote = `DB 개별 모델 ${ranked[0][1]}종 교차검증 완료 (${bestYear}년)`;
+          }
+        }
+      } catch (e) {
+        console.warn('HW 세트 교차검증 건너뜀:', e);
+      }
+      return parsed;
     }
 
     function openAiConfirmModal(d) {
