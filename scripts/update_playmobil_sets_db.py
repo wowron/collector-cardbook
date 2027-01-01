@@ -1,113 +1,113 @@
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 import html as html_lib
-import json
-import re
-import sys
-import urllib.parse
-import urllib.request
+import json, re, sys, time, urllib.parse, urllib.request
 
 BASE_URL = "https://playmodb.org/cgi-bin/sets.pl"
+OUT_FILE = Path("playmobil-sets-db.json")
 HEADERS = {
-    "User-Agent": (
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-    )
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
 }
+SET_ROW_RE = re.compile(r'<a\s+href=["\']?showinv\.pl\?set=([^"\'>\s]+)["\']?[^>]*>[^<]*</a>\s*([^<\r\n]+)', re.I)
+NEXT_LINK_RE = re.compile(r'<a[^>]+href=["\']([^"\']*sets\.pl[^"\']*)["\'][^>]*>\s*Next(?:\s|&gt;|>)*</a>', re.I)
 
+def fetch_text(url, retries=3, timeout=25):
+    last_err = None
+    for attempt in range(1, retries + 1):
+        try:
+            req = urllib.request.Request(url, headers=HEADERS)
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                raw = resp.read()
+            try:
+                return raw.decode("utf-8")
+            except UnicodeDecodeError:
+                return raw.decode("latin-1", errors="ignore")
+        except Exception as exc:
+            last_err = exc
+            if attempt < retries:
+                time.sleep(0.8 * attempt)
+    raise RuntimeError(f"URL 요청 실패 ({url}): {last_err}")
 
-def fetch_text(url):
-    req = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(req, timeout=25) as resp:
-        raw = resp.read()
+def parse_sets(page_html, theme):
+    items = []
+    clean_theme = "" if theme in ("(new)", "(Unknown)") else theme
+    for m in SET_ROW_RE.finditer(page_html):
+        set_num = html_lib.unescape(m.group(1)).strip()
+        raw_desc = html_lib.unescape(m.group(2)).strip()
+        if not set_num or not raw_desc:
+            continue
+        year = 0
+        my = re.search(r"(?:Released|Year)\s*=\s*['\"]?((?:19|20)\d{2})", raw_desc, re.I) or re.search(r"\(((?:19|20)\d{2})\)", raw_desc)
+        if my:
+            year = int(my.group(1))
+        clean_name = re.sub(r"\s*\((?:Focus|Released|Year)=[^)]*\)", "", raw_desc, flags=re.I)
+        clean_name = re.sub(r"\s+", " ", clean_name).strip(" -")
+        if clean_name:
+            items.append({"n": set_num, "m": clean_name, "t": clean_theme, "y": year})
+    return items
+
+def fetch_theme_sets(theme, max_pages=80):
+    cur_url = f"{BASE_URL}?{urllib.parse.urlencode({'theme': theme, 'sortby': 'released', 'focus': 'all'})}"
+    visited, out, pages = set(), [], 0
     try:
-        return raw.decode("utf-8")
-    except UnicodeDecodeError:
-        return raw.decode("latin-1", errors="ignore")
+        while cur_url and cur_url not in visited and pages < max_pages:
+            visited.add(cur_url)
+            page_html = fetch_text(cur_url)
+            pages += 1
+            out.extend(parse_sets(page_html, theme))
+            m_next = NEXT_LINK_RE.search(page_html)
+            if not m_next:
+                break
+            next_url = urllib.parse.urljoin(BASE_URL, html_lib.unescape(m_next.group(1)).strip())
+            if next_url in visited:
+                break
+            cur_url = next_url
+            time.sleep(0.12)
+    except Exception as exc:
+        print(f"  ⚠️ 테마 '{theme}' 오류 ({pages}p): {exc}")
+    return theme, pages, out
 
-
-def fetch_theme_sets(theme):
-    qs = urllib.parse.urlencode({"theme": theme, "sortby": "released", "focus": "all"})
-    url = f"{BASE_URL}?{qs}"
-    out = []
-    try:
-        page = fetch_text(url)
-        pat = re.compile(
-            r'<a\s+href=["\']?showinv\.pl\?set=([^"\'>\s]+)["\']?[^>]*>[^<]*</a>\s*([^<\r\n]+)',
-            re.I,
-        )
-        for m in pat.finditer(page):
-            set_num = html_lib.unescape(m.group(1)).strip()
-            raw_desc = html_lib.unescape(m.group(2)).strip()
-            if not set_num or not raw_desc:
-                continue
-
-            year = 0
-            my = re.search(r"(?:Released|Year)\s*=\s*['\"]?((?:19|20)\d{2})", raw_desc, re.I)
-            if my:
-                year = int(my.group(1))
-            else:
-                my2 = re.search(r"\(((?:19|20)\d{2})\)", raw_desc)
-                if my2:
-                    year = int(my2.group(1))
-
-            clean_name = re.sub(r"\s*\((?:Focus|Released|Year)=[^)]*\)", "", raw_desc, flags=re.I)
-            clean_name = re.sub(r"\s+", " ", clean_name).strip(" -")
-            if not clean_name:
-                continue
-
-            out.append({
-                "n": set_num,
-                "m": clean_name,
-                "t": "" if theme in ("(new)", "(Unknown)") else theme,
-                "y": year,
-            })
-    except Exception:
-        pass
-    return theme, out
-
+def set_sort_key(rec):
+    s = str(rec.get("n", ""))
+    m = re.match(r"^(\d+)(.*)$", s)
+    return (0, int(m.group(1)), m.group(2).lower()) if m else (1, 0, s.lower())
 
 def main():
-    print("🔎 PlaymoDB 전체 테마 목록 조회 중...")
-    index_html = fetch_text(BASE_URL)
-    themes = sorted(set(re.findall(r'name="theme"\s+value=[\'"]([^\'"]+)[\'"]', index_html, re.I)))
-    if not themes:
-        print("❌ PlaymoDB 테마 목록을 찾지 못했습니다.")
-        sys.exit(1)
-
-    print(f"📦 총 {len(themes)}개 테마 병렬 수집 시작...")
+    print("🔎 PlaymoDB 전체 테마 조회 중...")
+    themes = sorted(set(re.findall(r'name="theme"\s+value=[\'"]([^\'"]+)[\'"]', fetch_text(BASE_URL), re.I)))
     by_num = {}
-    done = 0
-    with ThreadPoolExecutor(max_workers=6) as ex:
-        futs = [ex.submit(fetch_theme_sets, th) for th in themes]
-        for fut in as_completed(futs):
-            _, rows = fut.result()
-            for r in rows:
-                k = r["n"].lower()
-                prev = by_num.get(k)
-                if not prev:
-                    by_num[k] = r
-                else:
-                    if not prev.get("t") and r.get("t"):
-                        prev["t"] = r["t"]
-                    if not prev.get("y") and r.get("y"):
-                        prev["y"] = r["y"]
+    if OUT_FILE.exists():
+        try:
+            for rec in json.loads(OUT_FILE.read_text(encoding="utf-8")):
+                if rec.get("n"):
+                    by_num[str(rec["n"]).strip()] = rec
+        except Exception:
+            pass
+
+    print(f"📦 총 {len(themes)}개 테마 전체 페이지 수집 시작...")
+    done, total_pages = 0, 0
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        for fut in as_completed([ex.submit(fetch_theme_sets, th) for th in themes]):
+            _, p_cnt, rows = fut.result()
             done += 1
-            if done % 20 == 0 or done == len(themes):
-                print(f"   진행: {done}/{len(themes)} 테마 (누적 {len(by_num):,}종)")
+            total_pages += p_cnt
+            for rec in rows:
+                n = rec["n"]
+                prev = by_num.get(n)
+                if not prev:
+                    by_num[n] = rec
+                else:
+                    if not prev.get("y") and rec.get("y"): prev["y"] = rec["y"]
+                    if not prev.get("t") and rec.get("t"): prev["t"] = rec["t"]
+                    if len(rec.get("m", "")) > len(prev.get("m", "")): prev["m"] = rec["m"]
+            if done % 10 == 0 or done == len(themes):
+                print(f"  진행률: {done}/{len(themes)} 테마 ({total_pages}p) | 누적 {len(by_num):,}건")
 
-    items = list(by_num.values())
-    if len(items) < 2500:
-        print(f"❌ 수집 건수가 너무 적음({len(items)}종) — 기존 DB 보호를 위해 저장을 취소합니다.")
-        sys.exit(1)
-
-    items.sort(key=lambda x: (-x["y"], x["n"]))
-    out_path = Path("playmobil-sets-db.json")
-    out_path.write_text(json.dumps(items, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"🎉 완료! 총 {len(items):,}종 저장 -> {out_path.name} ({out_path.stat().st_size / 1024:.1f} KB)")
-    sample = next((x for x in items if x["n"] == "70069"), items[0])
-    print("🔎 샘플:", sample)
-
+    final_list = sorted(by_num.values(), key=set_sort_key)
+    OUT_FILE.write_text(json.dumps(final_list, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    s45 = sum(1 for x in final_list if str(x.get("n", "")).startswith("45"))
+    print(f"\n🎉 완료! 총 {len(final_list):,}건 저장 (45xx대: {s45:,}건 | 4577: {by_num.get('4577')})")
 
 if __name__ == "__main__":
     main()
