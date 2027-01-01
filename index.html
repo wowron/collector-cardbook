@@ -875,6 +875,12 @@
         <input id="galleryInput" type="file" accept="image/*" class="hidden" />
         <input id="extraPhotoInput" type="file" accept="image/*" class="hidden" />
 
+        <!-- 보관 위치 (수동 입력 최상단) -->
+        <div>
+          <label class="block text-[11px] font-extrabold text-navy mb-1">보관 위치</label>
+          <input id="fLocation" type="text" autocomplete="off" placeholder="예: 거실 장식장 2단, 서재 박스 A-3" class="u-input" />
+        </div>
+
         <!-- 기본 정보 -->
         <div class="grid grid-cols-2 gap-2">
           <div>
@@ -928,13 +934,6 @@
               <button id="btnFormQtyPlus" type="button" class="w-9 h-10 rounded-xl bg-white hover:bg-ivory border border-line text-navy font-black shrink-0">+</button>
             </div>
           </div>
-        </div>
-
-        <!-- 보관 위치 -->
-        <div>
-          <label class="block text-[11px] font-extrabold text-navy mb-1">보관 위치</label>
-          <input id="fLocation" type="text" list="storageLocationList" placeholder="예: 거실 장식장 2단, 서재 박스 A-3" class="u-input" />
-          <datalist id="storageLocationList"></datalist>
         </div>
 
         <!-- 가격 정보 (천 단위 쉼표 · 달러 소수점 둘째 자리) -->
@@ -1190,7 +1189,7 @@
         <!-- 보관 위치 -->
         <div>
           <label class="block text-[11px] font-extrabold text-navy mb-1">보관 위치</label>
-          <input id="aiConfirmLocation" type="text" list="storageLocationList" placeholder="예: 거실 장식장 2단, 서재 박스 A-3" class="u-input" />
+          <input id="aiConfirmLocation" type="text" autocomplete="off" placeholder="예: 거실 장식장 2단, 서재 박스 A-3" class="u-input" />
         </div>
 
         <!-- 조회된 시세 요약 -->
@@ -2731,7 +2730,8 @@ JSON 스키마:
       
       const _langRule = "\n- [언어 필수 규칙] significance(상품 특징 및 수집 의미)와 realCar(실차 설명)는 반드시 자연스러운 한국어와 필요한 영문 표기(모델명/코드 등)만 사용하세요. 일본어(히라가나/가타카나)나 중국어(한자)를 절대 섞지 마세요. (예: 소アラ -> 소아라)";
       const _yearRule = "\n- [출시 연도 필수 규칙] 카드 뒷면·하단·차체 바닥의 저작권/금형 연도(©2018, ©2020 등)는 실제 출시 연도가 아니므로 절대 year에 넣지 마세요. 반드시 해당 시리즈·번호(#122 등)와 뒷면 5자리 고유 품번(Toy#) 기준의 실제 발매 연도를 적으세요.";
-      parts.push({ text: prompt + _pmHint + _setSeriesRule + _langRule + _yearRule });
+      const _orientRule = "\n- [사진 방향 자동 보정] 첫 번째 대표 사진(1번)의 글자·로고·차량이 옆으로 누워 있거나 거꾸로 뒤집혀 있으면, 정방향으로 세우기 위해 시계 방향으로 몇 도 회전해야 하는지 rotateDeg 필드에 0, 90, 180, 270 중 숫자 하나로 반드시 반환하세요. 이미 정방향이면 0을 반환하세요.";
+      parts.push({ text: prompt + _pmHint + _setSeriesRule + _langRule + _yearRule + _orientRule });
 
         const { data, model } = await callGeminiWithFallback({
           apiKey,
@@ -2775,6 +2775,16 @@ JSON 스키마:
           }
         }
 
+        const _autoRotDeg = Number(parsed?.rotateDeg || 0);
+        if ([90, 180, 270].includes(_autoRotDeg) && typeof rotatePhotoDataUrl === 'function' && formPhotoPool?.original) {
+          try {
+            formPhotoPool.original = await rotatePhotoDataUrl(formPhotoPool.original, _autoRotDeg);
+            parsed.cropBox = null;
+            window.dispatchEvent(new CustomEvent('rw-photo-rotated'));
+          } catch (rotErr) {
+            console.warn('auto rotate skipped:', rotErr);
+          }
+        }
         pendingAiData = parsed;
         formAiCropBox = normalizeCropBox(parsed.cropBox);
         openAiConfirmModal(parsed);
@@ -8048,6 +8058,10 @@ JSON:
         }
         return list;
       };
+
+      window.addEventListener('rw-photo-rotated', () => {
+        if (typeof renderMultiGrid === 'function') renderMultiGrid();
+      });
 
       const syncPoolKeys = () => {
         if (typeof formSelectedKeys !== 'undefined' && Array.isArray(formSelectedKeys)) {
