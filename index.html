@@ -2625,7 +2625,8 @@ JSON 스키마:
   "realCar": "",
   "cropBox": [0, 0, 1000, 1000]
 }`;
-        parts.push({ text: prompt });
+        const _pmHint = (typeof window.getPlaymobilPromptHint === 'function') ? await window.getPlaymobilPromptHint() : '';
+      parts.push({ text: prompt + _pmHint });
 
         const { data, model } = await callGeminiWithFallback({
           apiKey,
@@ -5157,7 +5158,8 @@ JSON:
   "realCar": "실차 또는 원작 캐릭터/시리즈 설명 (한국어)"
 }`;
 
-          const parts = [{ text: prompt }];
+          const _pmHint = (typeof window.getPlaymobilPromptHint === 'function') ? await window.getPlaymobilPromptHint() : '';
+      const parts = [{ text: prompt + _pmHint }];
           if (mainImgData) parts.push({ inlineData: mainImgData });
           parts.push({ inlineData: infoImgData });
 
@@ -7491,6 +7493,28 @@ JSON:
         });
         mo.observe(formModal, { attributes: true, attributeFilter: ['class'] });
       }
+      // AI 프롬프트에 함께 넘길 압축 공식 목록 생성 (일반판 + 특별판 전체)
+      window.getPlaymobilPromptHint = async function () {
+        try {
+          const list = await loadDb();
+          if (!list || !list.length) return '';
+          const lines = list.map((it) => {
+            const tag = it.sp ? `[SP:${it.sp}]` : `S${it.s}${it.g === 'Girls' ? 'G' : 'B'}`;
+            return `${tag}|#${it.set}|${it.y || ''}|${it.m}`;
+          });
+          return [
+            '',
+            '[플레이모빌 미피 공식 DB 목록 - 사진이 Playmobil Figures/미피일 때만 참고]',
+            '만약 사진 속 제품이 플레이모빌 피규어(미피)라면 이름을 임의로 지어내지 말고,',
+            '반드시 아래 목록에서 외형·복장·소품이 가장 일치하는 항목을 찾아 name 필드에 "#세트품번 영문이름" 형식으로 적고, brand는 "Playmobil", year는 해당 연도로 응답하세요.',
+            '목록 형식: 시리즈|세트품번|연도|공식영문명',
+            lines.join('\n')
+          ].join('\n');
+        } catch (e) {
+          return '';
+        }
+      };
+
     })();
     // === RW_PLAYMOBIL_DB_END ===
 
