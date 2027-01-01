@@ -744,8 +744,11 @@
     </section>
 
     <!-- 결과 개수 -->
-    <div id="resultBar" class="flex items-center justify-between px-1">
-      <p id="resultCountText" class="text-xs font-bold text-inkMuted">총 0개의 카드</p>
+    <div id="resultBar" class="flex items-center justify-between gap-2 px-1">
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="btnUndoDelete" type="button" class="hidden px-2.5 py-1 rounded-lg bg-white hover:bg-ivory border border-line text-[11px] font-extrabold text-navy whitespace-nowrap transition">삭제 취소</button>
+        <p id="resultCountText" class="text-xs font-bold text-inkMuted whitespace-nowrap">총 0개의 카드</p>
+      </div>
       <span id="gsAutoStatusBadge" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">☁️ Supabase 동기화 ON</span>
     </div>
 
@@ -1001,12 +1004,12 @@
           <textarea id="fRealCar" rows="2" placeholder="실제 차량의 제원, 역사, 레이싱 헤리티지 등" class="w-full rounded-xl border border-line bg-white p-2.5 text-xs focus:outline-none focus:border-gulfBlue"></textarea>
         </div>
 
-        <!-- 하단 버튼 (4등분 균등 너비, 36px 콤팩트 1줄) -->
-        <div class="grid grid-cols-4 gap-1.5 pt-2 border-t border-line">
-          <button id="btnFormInfoPhoto" type="button" class="h-9 px-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold flex items-center justify-center whitespace-nowrap transition">정보 추가</button>
-          <button id="btnFormGoogleSearch" type="button" class="h-9 px-1 rounded-xl bg-navy hover:bg-navy/90 text-white text-xs font-extrabold flex items-center justify-center whitespace-nowrap transition">구글 검색</button>
-          <button type="submit" class="h-9 px-1 rounded-xl bg-gulf hover:bg-[#d95619] text-white text-xs font-extrabold flex items-center justify-center whitespace-nowrap transition">저장</button>
-          <button id="btnCancelForm" type="button" class="h-9 px-1 rounded-xl bg-white hover:bg-ivory text-navy border border-line text-xs font-extrabold flex items-center justify-center whitespace-nowrap transition">취소</button>
+        <!-- 하단 버튼 (보이는 버튼 전체 폭 균등 확장) -->
+        <div class="flex items-center gap-2 w-full pt-2.5 border-t border-line">
+          <button id="btnFormInfoPhoto" type="button" class="flex-1 min-w-0 h-10 px-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold flex items-center justify-center whitespace-nowrap transition">정보 추가</button>
+          <button id="btnFormGoogleSearch" type="button" class="flex-1 min-w-0 h-10 px-2 rounded-xl bg-navy hover:bg-navy/90 text-white text-xs font-extrabold flex items-center justify-center whitespace-nowrap transition">구글 검색</button>
+          <button type="submit" class="flex-1 min-w-0 h-10 px-2 rounded-xl bg-gulf hover:bg-[#d95619] text-white text-xs font-extrabold flex items-center justify-center whitespace-nowrap transition">저장</button>
+          <button id="btnCancelForm" type="button" class="flex-1 min-w-0 h-10 px-2 rounded-xl bg-white hover:bg-ivory text-navy border border-line text-xs font-extrabold flex items-center justify-center whitespace-nowrap transition">취소</button>
         </div>
       </form>
     </div>
@@ -4288,8 +4291,16 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       el.btnConfirmDelete?.addEventListener('click', () => {
         if (!deletingId) return;
         const removedId = deletingId;
+        const _undoIdx = items.findIndex(i => i.id === removedId);
+        const _undoItem = _undoIdx >= 0 ? JSON.parse(JSON.stringify(items[_undoIdx])) : null;
         items = items.filter(i => i.id !== deletingId);
         deletingId = null;
+        if (_undoItem) {
+          window._deletedUndoStack = window._deletedUndoStack || [];
+          window._deletedUndoStack.push({ item: _undoItem, index: _undoIdx });
+          const _undoBtn = document.getElementById('btnUndoDelete');
+          if (_undoBtn) _undoBtn.classList.remove('hidden');
+        }
         deleteItemFromSupabase(removedId);
         saveItems();
         el.confirmModal.classList.add('hidden');
@@ -7451,7 +7462,7 @@ JSON:
         if (realCarEl) {
           realCarEl.value = it.sp
             ? `${it.sp} - ${it.m}`
-            : `Playmobil Fi?ures Series ${it.s} (${it.g}) - ${it.m}`;
+            : `Playmobil Figures Series ${it.s} (${it.g}) - ${it.m}`;
         }
         selectOptionByRegex(catEl, /피규어|플레이모빌|playmobil|figure|토이|완구/i);
         selectOptionByRegex(setTypeEl, /단품|싱글|single|개별/i);
@@ -7462,7 +7473,7 @@ JSON:
             // 수동으로 다른 미피를 골랐을 때는 틀린 AI 설명을 완전히 덮어씀
             const fullDesc = it.sp
               ? `${factLine}\n공식 시리즈: Playmobil ${it.sp} · 품번 #${it.set} · ${it.n}번 ${it.m} (${it.y || '-'}년 출시)`
-              : `${factLine}\n공식 시리즈: Playmobil Fi?ures Series ${it.s} (${it.g}) · 품번 #${it.set} · ${it.n}번 ${it.m} (${it.y || '-'}년 출시)`;
+              : `${factLine}\n공식 시리즈: Playmobil Figures Series ${it.s} (${it.g}) · 품번 #${it.set} · ${it.n}번 ${it.m} (${it.y || '-'}년 출시)`;
             sigEl.value = fullDesc;
           } else {
             const cleaned = (sigEl.value || '').replace(/\[플레이모빌 미피 DB\][^\n]*/g, '').trim();
@@ -8693,6 +8704,60 @@ JSON:
       setTimeout(runInit, 400);
     })();
     // === RW_STORAGE_LOCATION_END ===
+
+  
+    // === RW_UNDO_DELETE_START ===
+    (function initUndoDeleteButton() {
+      const btn = document.getElementById('btnUndoDelete');
+      if (!btn || btn._undoBound) return;
+      btn._undoBound = true;
+      btn.addEventListener('click', async () => {
+        const stack = window._deletedUndoStack || [];
+        if (!stack.length) {
+          btn.classList.add('hidden');
+          return;
+        }
+        const entry = stack.pop();
+        const restored = entry && entry.item ? entry.item : null;
+        if (!stack.length) btn.classList.add('hidden');
+        if (!restored) return;
+
+        // 로컬/클라우드 삭제 기록에서 제거해 재동기화 시 다시 지워지지 않게 처리
+        const targetId = String(restored.id || '');
+        if (typeof getLocalDeletedIds === 'function' && typeof saveLocalDeletedIds === 'function') {
+          const nextDeleted = getLocalDeletedIds().filter((id) => String(id) !== targetId);
+          saveLocalDeletedIds(nextDeleted);
+          if (typeof sbClient !== 'undefined' && sbClient && typeof DELETED_META_ID !== 'undefined') {
+            try {
+              await sbClient.from('cardbook_items').upsert({
+                id: DELETED_META_ID,
+                data: { id: DELETED_META_ID, ids: nextDeleted, updatedAt: Date.now() },
+                updated_at: new Date().toISOString()
+              });
+            } catch (e) {
+              console.warn('삭제 취소 메타 동기화 실패:', e);
+            }
+          }
+        }
+
+        if (Array.isArray(items) && !items.some((i) => String(i.id) === targetId)) {
+          const idx = typeof entry.index === 'number' && entry.index >= 0 && entry.index <= items.length
+            ? entry.index
+            : 0;
+          items.splice(idx, 0, restored);
+        }
+
+        if (typeof saveItems === 'function') saveItems();
+        if (typeof renderAll === 'function') renderAll();
+        if (typeof syncItemToSupabase === 'function') {
+          try { await syncItemToSupabase(restored); } catch (e) { console.warn('복구 카드 클라우드 동기화 실패:', e); }
+        }
+        if (typeof showToast === 'function') {
+          showToast(`"${restored.name || '카드'}" 삭제를 취소하고 복구했습니다.`);
+        }
+      });
+    })();
+    // === RW_UNDO_DELETE_END ===
 
   </script>
 </body>
