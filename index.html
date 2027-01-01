@@ -7340,7 +7340,7 @@ JSON:
         }
 
         scored.sort((a, b) => b.score - a.score || b.item.s - a.item.s);
-        const top = scored.slice(0, matchedSet ? 24 : 24);
+        const top = scored;
         const confidentSingle =
           top.length > 0 &&
           top[0].score >= 0.92 &&
