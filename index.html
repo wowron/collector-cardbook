@@ -8179,6 +8179,327 @@ JSON:
     })();
     // === RW_LEGO_DB_END ===
 
+  
+    // === RW_PM_SETS_DB_START ===
+    (function initPlaymobilSetsDbChart() {
+      let pmSetsList = null;
+      let pmSetsByNum = null;
+      let pmSetsPromise = null;
+
+      const loadPmSetsDb = () => {
+        if (pmSetsList) return Promise.resolve(pmSetsList);
+        if (!pmSetsPromise) {
+          pmSetsPromise = fetch('./playmobil-sets-db.json', { cache: 'no-cache' })
+            .then((r) => (r.ok ? r.json() : []))
+            .then((arr) => {
+              pmSetsList = Array.isArray(arr) ? arr : [];
+              pmSetsByNum = new Map();
+              for (const it of pmSetsList) {
+                if (!it || !it.n) continue;
+                const k = String(it.n).toLowerCase();
+                if (!pmSetsByNum.has(k)) pmSetsByNum.set(k, it);
+              }
+              return pmSetsList;
+            })
+            .catch(() => {
+              pmSetsList = [];
+              pmSetsByNum = new Map();
+              return [];
+            });
+        }
+        return pmSetsPromise;
+      };
+
+      const isPmSetsContext = (brand, name, extra = '') => {
+        const b = String(brand || '').toLowerCase();
+        const n = String(name || '').toLowerCase();
+        const all = `${b} ${n} ${String(extra || '').toLowerCase()}`;
+        if (/lego|레고|hot\s*wheels|핫휠|tomica|토미카|mini\s*gt|미니지티/.test(b)) return false;
+        if (/playmobil|플레이모빌|플모/.test(all)) return true;
+        // 브랜드 미입력 + 4~5자리 숫자 품번 직접 입력 시
+        if (!b.trim() && /^#?\d{4,5}[a-z]?$/.test(n.trim())) return true;
+        return false;
+      };
+
+      const formatPmSetName = (it) => {
+        const theme = it.t ? `${it.t} - ` : '';
+        return `${theme}#${it.n} - ${it.m}`;
+      };
+
+      const buildPmSetFactLine = (it) =>
+        `[플레이모빌 세트 DB] #${it.n} ${it.m} (${it.y ? `${it.y}년 · ` : ''}${it.t || 'Playmobil'})`;
+
+      const searchPmSets = (brand, name, year, extra = '') => {
+        if (!pmSetsList || !pmSetsList.length) return { candidates: [], total: 0, confidentSingle: false };
+        const rawAll = `${name || ''} ${extra || ''}`;
+        const nums = (rawAll.match(/\b\d{4,5}[a-z]?\b/gi) || []).map((x) => x.toLowerCase());
+        const exactHits = [];
+        const seen = new Set();
+
+        for (const num of nums) {
+          const hit = pmSetsByNum?.get(num);
+          if (hit && !seen.has(hit.n)) {
+            seen.add(hit.n);
+            exactHits.push({ item: hit, score: 1.0, reason: `품번 #${hit.n}` });
+          }
+        }
+        if (exactHits.length === 1 && /playmobil|플레이모빌|플모/i.test(`${brand || ''} ${rawAll}`)) {
+          return { candidates: exactHits, total: 1, confidentSingle: true };
+        }
+        if (exactHits.length > 0 && /^#?\d{4,5}[a-z]?$/i.test(String(name || '').trim())) {
+          return { candidates: exactHits, total: exactHits.length, confidentSingle: exactHits.length === 1 };
+        }
+
+        const stop = new Set(['playmobil', '플레이모빌', '플모', 'set', 'the', 'and', 'with', 'for', 'series', 'boys', 'girls']);
+        const tokens = String(name || '')
+          .toLowerCase()
+          .replace(/[#\-_/.,()]/g, ' ')
+          .split(/\s+/)
+          .filter((t) => t.length >= 2 && !stop.has(t));
+
+        if (!tokens.length && !exactHits.length) return { candidates: [], total: 0, confidentSingle: false };
+
+        const yrNum = Number(String(year || '').replace(/\D/g, '')) || 0;
+        const scored = [...exactHits];
+
+        if (tokens.length) {
+          for (const it of pmSetsList) {
+            if (seen.has(it.n)) continue;
+            const hay = `${it.n} ${it.m} ${it.t || ''}`.toLowerCase();
+            let matched = 0;
+            for (const tk of tokens) {
+              if (hay.includes(tk)) matched++;
+            }
+            if (!matched) continue;
+            if (tokens.length >= 2 && matched < Math.min(2, tokens.length)) continue;
+            let score = matched / tokens.length;
+            if (String(it.m || '').toLowerCase().includes(tokens.join(' '))) score += 0.25;
+            if (yrNum && Number(it.y) === yrNum) score += 0.12;
+            scored.push({
+              item: it,
+              score,
+              reason: matched === tokens.length ? '이름/테마 일치' : '부분 일치',
+            });
+          }
+        }
+
+        scored.sort((a, b) => b.score - a.score || (b.item.y || 0) - (a.item.y || 0));
+        const total = scored.length;
+        const top = scored.slice(0, 60);
+        const confidentSingle =
+          exactHits.length === 1 &&
+          /playmobil|플레이모빌|플모/i.test(`${brand || ''} ${name || ''}`);
+
+        return { candidates: top, total, confidentSingle };
+      };
+
+      const applyPmSetToFields = (it, targetMode, isManualPick = false) => {
+        const isModal = targetMode === 'modal';
+        const getEl = (mId, fId) => document.getElementById(isModal ? mId : fId);
+        const brandEl = getEl('aiConfirmBrand', 'fBrand');
+        const nameEl = getEl('aiConfirmName', 'fName');
+        const yearEl = getEl('aiConfirmYear', 'fYear');
+        const realCarEl = getEl('aiConfirmRealCar', 'fRealCar');
+        const sigEl = getEl('aiConfirmSignificance', 'fSignificance');
+        const catEl = getEl('aiConfirmCategory', 'fCategory');
+
+        if (brandEl) brandEl.value = 'Playmobil';
+        if (nameEl) nameEl.value = formatPmSetName(it);
+        if (yearEl && it.y) yearEl.value = String(it.y);
+        else if (yearEl && isManualPick) yearEl.value = '';
+        if (realCarEl) realCarEl.value = `Playmobil ${it.t || 'Set'} - #${it.n}`;
+        if (catEl && catEl.tagName === 'SELECT') {
+          const opt = Array.from(catEl.options).find((o) => /플레이모빌|playmobil|피규어|figure|토이|완구/i.test(`${o.value} ${o.textContent}`));
+          if (opt) catEl.value = opt.value;
+        }
+
+        const factLine = buildPmSetFactLine(it);
+        if (sigEl) {
+          if (isManualPick) {
+            sigEl.value = `${factLine}\n공식 테마: ${it.t || 'Playmobil'} · 세트 품번 #${it.n}${it.y ? ` (${it.y}년 출시)` : ''}`;
+          } else {
+            const cleaned = (sigEl.value || '').replace(/\[플레이모빌 세트 DB\][^\n]*/g, '').trim();
+            sigEl.value = cleaned ? `${factLine}\n${cleaned}` : factLine;
+          }
+        }
+
+        if (isManualPick) {
+          [
+            ['aiConfirmReleaseKrw', 'fReleaseKrw'],
+            ['aiConfirmReleaseUsd', 'fReleaseUsd'],
+            ['aiConfirmMarketKrw', 'fMarketKrw'],
+            ['aiConfirmMarketUsd', 'fMarketUsd'],
+          ].forEach(([mId, fId]) => {
+            const el = getEl(mId, fId);
+            if (el) el.value = '';
+          });
+          if (isModal) {
+            const noteEl = document.getElementById('aiConfirmPriceNote');
+            if (noteEl) noteEl.value = 'DB에서 선택한 공식 플레이모빌 세트로 교체되어 기존 AI 추정 시세를 초기화했습니다.';
+            const sumEl = document.getElementById('aiConfirmPriceSummary');
+            if (sumEl) sumEl.textContent = '공식 플레이모빌 세트 교체됨 · 시세는 필요 시 직접 입력하거나 조회해 주세요.';
+          }
+        }
+      };
+
+      const renderPmSetsBanner = (container, bannerId, result, targetMode, autoApplied = false) => {
+        if (!container) return;
+        let box = document.getElementById(bannerId);
+        if (!result || !result.candidates.length) {
+          if (box) {
+            box.classList.add('hidden');
+            box.innerHTML = '';
+          }
+          return;
+        }
+
+        if (!box) {
+          box = document.createElement('div');
+          box.id = bannerId;
+          box.className = 'rounded-xl border border-emerald-300 bg-emerald-50/90 px-2.5 py-2 text-xs text-navy space-y-2 my-1.5 max-h-96 overflow-y-auto';
+          if (targetMode === 'modal') container.prepend(box);
+          else container.insertAdjacentElement('afterend', box);
+        }
+
+        const countText = result.total > result.candidates.length
+          ? `${result.total.toLocaleString()}종 중 상위 ${result.candidates.length}종`
+          : `${result.candidates.length}종`;
+        const headerText = autoApplied
+          ? '✅ 플레이모빌 전종 세트 DB 팩트 반영됨'
+          : `📦 플레이모빌 전종 세트 사진 차트 (${countText} · 사진 터치 시 즉시 적용)`;
+
+        const toRawImg = (n) => `https://media.playmobil.com/i/playmobil/${encodeURIComponent(String(n).replace(/[^0-9a-z]/gi, ''))}_product_detail`;
+        const toThumb = (n) => `https://wsrv.nl/?url=${encodeURIComponent(toRawImg(n))}&w=240&output=webp`;
+        const toPlaymoDbUrl = (n) => `https://playmodb.org/cgi-bin/showinv.pl?set=${encodeURIComponent(n)}`;
+
+        let bodyHtml = '';
+        if (autoApplied && result.candidates.length === 1) {
+          const it = result.candidates[0].item;
+          const thumb = toThumb(it.n);
+          const rawImg = toRawImg(it.n);
+          bodyHtml = `
+            <div class="flex items-center gap-2.5 bg-white rounded-xl border border-emerald-200 p-2">
+              <div class="w-14 h-14 shrink-0 rounded-lg bg-slate-50 border border-slate-200 overflow-hidden flex items-center justify-center p-0.5">
+                <img src="${thumb}" alt="" loading="lazy" class="w-full h-full object-contain" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${rawImg}';}else{this.style.display='none';this.nextElementSibling.style.display='flex';}" />
+                <span style="display:none" class="text-[9px] text-slate-400 text-center leading-tight">공식사진<br/>없음</span>
+              </div>
+              <div class="min-w-0 flex-1 leading-snug">
+                <div class="flex items-center gap-1 flex-wrap">
+                  <span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-extrabold">PM SET</span>
+                  <span class="text-[10px] text-slate-600 font-bold">#${it.n}${it.t ? ` · ${it.t}` : ''}</span>
+                </div>
+                <div class="font-bold text-navy truncate mt-0.5">${it.m}</div>
+                <div class="text-[10px] text-slate-500">${it.y ? `${it.y}년` : '연도 미상'}</div>
+              </div>
+              <a href="${toPlaymoDbUrl(it.n)}" target="_blank" rel="noopener noreferrer" class="shrink-0 px-2 h-7 inline-flex items-center rounded-lg border border-slate-300 bg-white text-[11px] font-bold text-navy hover:border-gulf">상세 ↗</a>
+            </div>
+          `;
+        } else {
+          const cardsHtml = result.candidates.map((c, idx) => {
+            const it = c.item;
+            const thumb = toThumb(it.n);
+            const rawImg = toRawImg(it.n);
+            return `
+              <div data-pmset-pick="${idx}" role="button" tabindex="0" class="group relative flex flex-col bg-white rounded-xl border border-emerald-200 hover:border-gulf hover:shadow-md transition p-1.5 cursor-pointer text-left">
+                <a href="${toPlaymoDbUrl(it.n)}" target="_blank" rel="noopener noreferrer" title="PlaymoDB 상세 보기" onclick="event.stopPropagation()" class="absolute top-1.5 right-1.5 z-10 w-5 h-5 rounded-full bg-white/90 border border-slate-300 text-[10px] font-bold text-navy flex items-center justify-center hover:bg-navy hover:text-white">↗</a>
+                <div class="aspect-square w-full rounded-lg bg-slate-50 overflow-hidden flex items-center justify-center p-1">
+                  <img src="${thumb}" alt="${it.m}" loading="lazy" class="w-full h-full object-contain group-hover:scale-105 transition" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${rawImg}';}else{this.style.display='none';this.nextElementSibling.style.display='flex';}" />
+                  <span style="display:none" class="text-[10px] text-slate-400 text-center leading-tight">#${it.n}<br/>사진없음</span>
+                </div>
+                <div class="mt-1.5 space-y-0.5 leading-tight">
+                  <div class="flex items-center gap-1 flex-wrap">
+                    <span class="px-1 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-extrabold">SET</span>
+                    <span class="text-[10px] font-bold text-slate-700">#${it.n}</span>
+                  </div>
+                  <div class="text-[11px] font-extrabold text-navy line-clamp-2">${it.m}</div>
+                  <div class="text-[9px] text-slate-500 truncate">${it.t || 'Playmobil'}${it.y ? ` · ${it.y}년` : ''}</div>
+                </div>
+              </div>
+            `;
+          }).join('');
+          bodyHtml = `<div class="grid grid-cols-3 sm:grid-cols-4 gap-1.5">${cardsHtml}</div>`;
+        }
+
+        box.classList.remove('hidden');
+        box.innerHTML = `<div class="font-extrabold text-emerald-900 sticky top-0 bg-emerald-50/95 py-0.5 z-20">${headerText}</div>${bodyHtml}`;
+
+        box.querySelectorAll('[data-pmset-pick]').forEach((card) => {
+          card.addEventListener('click', (e) => {
+            if (e.target && e.target.closest('a')) return;
+            const picked = result.candidates[Number(card.dataset.pmsetPick)]?.item;
+            if (!picked) return;
+            applyPmSetToFields(picked, targetMode, true);
+            renderPmSetsBanner(container, bannerId, { candidates: [{ item: picked, score: 1, reason: '선택됨' }], total: 1, confidentSingle: true }, targetMode, true);
+            if (typeof showToast === 'function') showToast(`플레이모빌 세트 #${picked.n} 반영 완료`);
+          });
+        });
+      };
+
+      if (typeof openAiConfirmModal === 'function' && !openAiConfirmModal._pmSetsDbWrapped) {
+        const _origOpen = openAiConfirmModal;
+        openAiConfirmModal = function (d) {
+          const ret = _origOpen.apply(this, arguments);
+          if (d && isPmSetsContext(d.brand, d.name, `${d.significance || ''} ${d.realCar || ''}`)) {
+            loadPmSetsDb().then(() => {
+              const res = searchPmSets(d.brand, d.name, d.year, `${d.significance || ''} ${d.realCar || ''}`);
+              const host = document.getElementById('aiConfirmScroll') || document.getElementById('aiConfirmModal');
+              if (res.confidentSingle) {
+                applyPmSetToFields(res.candidates[0].item, 'modal', false);
+                renderPmSetsBanner(host, 'pmSetsDbModalBanner', { candidates: [res.candidates[0]], total: 1, confidentSingle: true }, 'modal', true);
+              } else {
+                renderPmSetsBanner(host, 'pmSetsDbModalBanner', res, 'modal', false);
+              }
+            });
+          } else {
+            const old = document.getElementById('pmSetsDbModalBanner');
+            if (old) { old.classList.add('hidden'); old.innerHTML = ''; }
+          }
+          return ret;
+        };
+        openAiConfirmModal._pmSetsDbWrapped = true;
+      }
+
+      let timer = null;
+      const bindPmSetsInputs = (brandId, nameId, yearId, hostId, bannerId, mode) => {
+        const bEl = document.getElementById(brandId);
+        const nEl = document.getElementById(nameId);
+        const yEl = document.getElementById(yearId);
+        const trigger = () => {
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            const b = bEl?.value || '';
+            const n = nEl?.value || '';
+            const y = yEl?.value || '';
+            const host = document.getElementById(hostId) || nEl?.parentElement;
+            if (!n.trim() || !isPmSetsContext(b, n)) {
+              const old = document.getElementById(bannerId);
+              if (old) { old.classList.add('hidden'); old.innerHTML = ''; }
+              return;
+            }
+            loadPmSetsDb().then(() => {
+              const res = searchPmSets(b, n, y);
+              renderPmSetsBanner(host, bannerId, res, mode, false);
+            });
+          }, 260);
+        };
+        [bEl, nEl, yEl].forEach((el) => {
+          if (el && !el._pmSetsDbBound) {
+            el.addEventListener('input', trigger);
+            el._pmSetsDbBound = true;
+          }
+        });
+      };
+
+      const initBindings = () => {
+        bindPmSetsInputs('fBrand', 'fName', 'fYear', 'fName', 'pmSetsDbFormBanner', 'form');
+        bindPmSetsInputs('aiConfirmBrand', 'aiConfirmName', 'aiConfirmYear', 'aiConfirmScroll', 'pmSetsDbModalBanner', 'modal');
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initBindings);
+      else initBindings();
+      setTimeout(initBindings, 400);
+    })();
+    // === RW_PM_SETS_DB_END ===
+
   </script>
 </body>
 </html>
