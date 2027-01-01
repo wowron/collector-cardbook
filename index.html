@@ -2743,7 +2743,19 @@ JSON 스키마:
         });
 
         let parsed = parseJsonFromGeminiText(extractTextFromGemini(data));
-        if (typeof crossValidateHotWheelsSet === 'function') parsed = await crossValidateHotWheelsSet(parsed);
+        if (!parsed || (!parsed.name && !parsed.brand)) {
+          throw new Error('AI가 제품 정보를 비워서 응답했습니다. 사진 각도나 조명을 조절해 다시 시도해 주세요.');
+        }
+        try {
+          if (typeof crossValidateHotWheelsSet === 'function') {
+            parsed = await Promise.race([
+              crossValidateHotWheelsSet(parsed),
+              new Promise(r => setTimeout(() => r(parsed), 2500))
+            ]) || parsed;
+          }
+        } catch (e) {
+          console.warn('crossValidateHotWheelsSet skipped:', e);
+        }
         pendingAiData = parsed;
         formAiCropBox = normalizeCropBox(parsed.cropBox);
         openAiConfirmModal(parsed);
