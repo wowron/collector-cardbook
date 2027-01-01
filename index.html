@@ -7349,20 +7349,66 @@ JSON:
         return { candidates: top, confidentSingle };
       };
 
-      const applyToFields = (it, targetMode) => {
+      const applyToFields = (it, targetMode, isManualPick = false) => {
         const isModal = targetMode === 'modal';
-        const brandEl = document.getElementById(isModal ? 'aiConfirmBrand' : 'fBrand');
-        const nameEl = document.getElementById(isModal ? 'aiConfirmName' : 'fName');
-        const yearEl = document.getElementById(isModal ? 'aiConfirmYear' : 'fYear');
-        const sigEl = document.getElementById(isModal ? 'aiConfirmSignificance' : 'fSignificance');
+        const getEl = (mId, fId) => document.getElementById(isModal ? mId : fId);
+        const brandEl = getEl('aiConfirmBrand', 'fBrand');
+        const nameEl = getEl('aiConfirmName', 'fName');
+        const yearEl = getEl('aiConfirmYear', 'fYear');
+        const realCarEl = getEl('aiConfirmRealCar', 'fRealCar');
+        const sigEl = getEl('aiConfirmSignificance', 'fSignificance');
+        const catEl = getEl('aiConfirmCategory', 'fCategory');
+        const setTypeEl = getEl('aiConfirmSetType', 'fSetType');
 
-        if (brandEl && !brandEl.value.trim()) brandEl.value = 'Playmobil';
+        const selectOptionByRegex = (sel, regex) => {
+          if (!sel || sel.tagName !== 'SELECT') return;
+          const opt = Array.from(sel.options).find((o) => regex.test(`${o.value} ${o.textContent}`));
+          if (opt) sel.value = opt.value;
+        };
+
+        // 브랜드·제품명·연도·특징 강제 갱신
+        if (brandEl) brandEl.value = 'Playmobil';
         if (nameEl) nameEl.value = formatItemName(it);
-        if (yearEl && it.y) yearEl.value = String(it.y);
+        if (yearEl) yearEl.value = it.y ? String(it.y) : '';
+        if (realCarEl) {
+          realCarEl.value = it.sp
+            ? `${it.sp} - ${it.m}`
+            : `Playmobil Fi?ures Series ${it.s} (${it.g}) - ${it.m}`;
+        }
+        selectOptionByRegex(catEl, /피규어|플레이모빌|playmobil|figure|토이|완구/i);
+        selectOptionByRegex(setTypeEl, /단품|싱글|single|개별/i);
+
+        const factLine = buildFactLine(it);
         if (sigEl) {
-          const factLine = buildFactLine(it);
-          const cleaned = (sigEl.value || '').replace(/\[플레이모빌 미피 DB\][^\n]*/g, '').trim();
-          sigEl.value = cleaned ? `${factLine}\n${cleaned}` : factLine;
+          if (isManualPick) {
+            // 수동으로 다른 미피를 골랐을 때는 틀린 AI 설명을 완전히 덮어씀
+            const fullDesc = it.sp
+              ? `${factLine}\n공식 시리즈: Playmobil ${it.sp} · 품번 #${it.set} · ${it.n}번 ${it.m} (${it.y || '-'}년 출시)`
+              : `${factLine}\n공식 시리즈: Playmobil Fi?ures Series ${it.s} (${it.g}) · 품번 #${it.set} · ${it.n}번 ${it.m} (${it.y || '-'}년 출시)`;
+            sigEl.value = fullDesc;
+          } else {
+            const cleaned = (sigEl.value || '').replace(/\[플레이모빌 미피 DB\][^\n]*/g, '').trim();
+            sigEl.value = cleaned ? `${factLine}\n${cleaned}` : factLine;
+          }
+        }
+
+        // 수동 교체 시 틀린 제품 기준으로 채워졌던 가격/시세 오정보 초기화
+        if (isManualPick) {
+          [
+            ['aiConfirmReleaseKrw', 'fReleaseKrw'],
+            ['aiConfirmReleaseUsd', 'fReleaseUsd'],
+            ['aiConfirmMarketKrw', 'fMarketKrw'],
+            ['aiConfirmMarketUsd', 'fMarketUsd'],
+          ].forEach(([mId, fId]) => {
+            const el = getEl(mId, fId);
+            if (el) el.value = '';
+          });
+          if (isModal) {
+            const noteEl = document.getElementById('aiConfirmPriceNote');
+            if (noteEl) noteEl.value = 'DB에서 선택한 공식 미피로 교체되어 기존 AI 추정 시세를 초기화했습니다.';
+            const sumEl = document.getElementById('aiConfirmPriceSummary');
+            if (sumEl) sumEl.textContent = '공식 미피 교체됨 · 시세는 필요 시 직접 입력하거나 조회해 주세요.';
+          }
         }
       };
 
@@ -7455,7 +7501,7 @@ JSON:
             if (e.target && e.target.closest('a')) return;
             const picked = result.candidates[Number(card.dataset.pmPick)]?.item;
             if (!picked) return;
-            applyToFields(picked, targetMode);
+            applyToFields(picked, targetMode, true);
             renderBannerInto(container, bannerId, { candidates: [{ item: picked, score: 1, reason: '선택됨' }], confidentSingle: true }, targetMode, true);
             if (typeof showToast === 'function') showToast(`플레이모빌 미피 #${picked.set} 반영 완료`);
           });
@@ -7802,6 +7848,336 @@ JSON:
       renderMultiGrid();
     })();
     // === RW_MULTI_PHOTO_END ===
+
+  
+    // === RW_LEGO_DB_START ===
+    (function initLegoDbChart() {
+      let legoList = null;
+      let legoByNum = null;
+      let legoPromise = null;
+
+      const loadLegoDb = () => {
+        if (legoList) return Promise.resolve(legoList);
+        if (!legoPromise) {
+          legoPromise = fetch('./lego-db.json', { cache: 'no-cache' })
+            .then((r) => (r.ok ? r.json() : []))
+            .then((arr) => {
+              legoList = Array.isArray(arr) ? arr : [];
+              legoByNum = new Map();
+              for (const it of legoList) {
+                if (!it || !it.n) continue;
+                const k = String(it.n).toLowerCase();
+                if (!legoByNum.has(k)) legoByNum.set(k, it);
+                const base = k.split('-')[0];
+                if (base && !legoByNum.has(base)) legoByNum.set(base, it);
+              }
+              return legoList;
+            })
+            .catch(() => {
+              legoList = [];
+              legoByNum = new Map();
+              return [];
+            });
+        }
+        return legoPromise;
+      };
+
+      const isLegoContext = (brand, name, extra = '') => {
+        const b = String(brand || '').toLowerCase();
+        const n = String(name || '').toLowerCase();
+        const all = `${b} ${n} ${String(extra || '').toLowerCase()}`;
+        if (/playmobil|플레이모빌|hot\s*wheels|핫휠|tomica|토미카|mini\s*gt|미니지티/.test(b)) return false;
+        if (/lego|레고|speed\s*champions|technic|ninjago|bionicle|duplo|brickheadz|creator\s*expert|lego\s*icons/.test(all)) return true;
+        // 브랜드가 비어 있고 4~6자리 숫자 품번을 직접 입력한 경우(예: 76917)
+        if (!b.trim() && /\b\d{4,6}(?:-\d)?\b/.test(n) && !/playmobil|플레이모빌|hot\s*wheels|핫휠/.test(all)) return true;
+        return false;
+      };
+
+      const formatLegoName = (it) => {
+        const theme = it.t ? `${it.t} - ` : '';
+        return `${theme}#${it.n} - ${it.m}`;
+      };
+
+      const buildLegoFactLine = (it) =>
+        `[레고 공식 DB] #${it.n} ${it.m} (${it.y || '-'}년 · ${it.t || 'LEGO'}${it.p ? ` · ${Number(it.p).toLocaleString()} pcs` : ''})`;
+
+      const searchLego = (brand, name, year, extra = '') => {
+        if (!legoList || !legoList.length) return { candidates: [], total: 0, confidentSingle: false };
+        const rawAll = `${name || ''} ${extra || ''}`;
+        const nums = (rawAll.match(/\b\d{4,6}(?:-\d)?\b/g) || []).map((x) => x.toLowerCase());
+        const exactHits = [];
+        const seen = new Set();
+
+        // 1순위: 품번 정확 매칭
+        for (const num of nums) {
+          const hit = legoByNum?.get(num);
+          if (hit && !seen.has(hit.n)) {
+            seen.add(hit.n);
+            exactHits.push({ item: hit, score: 1.0, reason: `품번 #${hit.n}` });
+          }
+        }
+        if (exactHits.length === 1 && /lego|레고/i.test(`${brand || ''} ${rawAll}`)) {
+          return { candidates: exactHits, total: 1, confidentSingle: true };
+        }
+        if (exactHits.length > 0 && String(name || '').trim().match(/^#?\d{4,6}(?:-\d)?$/)) {
+          return { candidates: exactHits, total: exactHits.length, confidentSingle: exactHits.length === 1 };
+        }
+
+        // 2순위: 키워드 검색 (제품명 + 테마 + 품번)
+        const stop = new Set(['lego', '레고', 'set', 'sets', 'the', 'and', 'for', 'with', 'series', 'edition', 'new']);
+        const tokens = String(name || '')
+          .toLowerCase()
+          .replace(/[#\-_/.,()]/g, ' ')
+          .split(/\s+/)
+          .filter((t) => t.length >= 2 && !stop.has(t));
+
+        if (!tokens.length && !exactHits.length) return { candidates: [], total: 0, confidentSingle: false };
+
+        const yrNum = Number(String(year || '').replace(/\D/g, '')) || 0;
+        const scored = [...exactHits];
+
+        if (tokens.length) {
+          for (const it of legoList) {
+            if (seen.has(it.n)) continue;
+            const hay = `${it.n} ${it.m} ${it.t || ''}`.toLowerCase();
+            let matched = 0;
+            for (const tk of tokens) {
+              if (hay.includes(tk)) matched++;
+            }
+            if (!matched) continue;
+            if (tokens.length >= 2 && matched < Math.min(2, tokens.length)) continue;
+            let score = matched / tokens.length;
+            if (String(it.m || '').toLowerCase().includes(tokens.join(' '))) score += 0.25;
+            if (yrNum && Number(it.y) === yrNum) score += 0.12;
+            scored.push({
+              item: it,
+              score,
+              reason: matched === tokens.length ? '이름/테마 일치' : '부분 일치',
+            });
+          }
+        }
+
+        scored.sort((a, b) => b.score - a.score || (b.item.y || 0) - (a.item.y || 0));
+        const total = scored.length;
+        const top = scored.slice(0, 60);
+        const confidentSingle =
+          exactHits.length === 1 &&
+          /lego|레고/i.test(`${brand || ''} ${name || ''}`);
+
+        return { candidates: top, total, confidentSingle };
+      };
+
+      const applyLegoToFields = (it, targetMode, isManualPick = false) => {
+        const isModal = targetMode === 'modal';
+        const getEl = (mId, fId) => document.getElementById(isModal ? mId : fId);
+        const brandEl = getEl('aiConfirmBrand', 'fBrand');
+        const nameEl = getEl('aiConfirmName', 'fName');
+        const yearEl = getEl('aiConfirmYear', 'fYear');
+        const realCarEl = getEl('aiConfirmRealCar', 'fRealCar');
+        const sigEl = getEl('aiConfirmSignificance', 'fSignificance');
+        const catEl = getEl('aiConfirmCategory', 'fCategory');
+
+        if (brandEl) brandEl.value = 'LEGO';
+        if (nameEl) nameEl.value = formatLegoName(it);
+        if (yearEl) yearEl.value = it.y ? String(it.y) : '';
+        if (realCarEl) {
+          realCarEl.value = `LEGO ${it.t || 'System'}${it.p ? ` · ${Number(it.p).toLocaleString()} pcs` : ''}`;
+        }
+        if (catEl && catEl.tagName === 'SELECT') {
+          const opt = Array.from(catEl.options).find((o) => /레고|lego|블록|브릭|brick/i.test(`${o.value} ${o.textContent}`));
+          if (opt) catEl.value = opt.value;
+        }
+
+        const factLine = buildLegoFactLine(it);
+        if (sigEl) {
+          if (isManualPick) {
+            sigEl.value = `${factLine}\n공식 테마: ${it.t || 'LEGO'} · 세트 품번 #${it.n} · 브릭 수: ${it.p ? Number(it.p).toLocaleString() + ' pcs' : '-'} (${it.y || '-'}년 출시)`;
+          } else {
+            const cleaned = (sigEl.value || '').replace(/\[레고 공식 DB\][^\n]*/g, '').trim();
+            sigEl.value = cleaned ? `${factLine}\n${cleaned}` : factLine;
+          }
+        }
+
+        if (isManualPick) {
+          [
+            ['aiConfirmReleaseKrw', 'fReleaseKrw'],
+            ['aiConfirmReleaseUsd', 'fReleaseUsd'],
+            ['aiConfirmMarketKrw', 'fMarketKrw'],
+            ['aiConfirmMarketUsd', 'fMarketUsd'],
+          ].forEach(([mId, fId]) => {
+            const el = getEl(mId, fId);
+            if (el) el.value = '';
+          });
+          if (isModal) {
+            const noteEl = document.getElementById('aiConfirmPriceNote');
+            if (noteEl) noteEl.value = 'DB에서 선택한 공식 레고 세트로 교체되어 기존 AI 추정 시세를 초기화했습니다.';
+            const sumEl = document.getElementById('aiConfirmPriceSummary');
+            if (sumEl) sumEl.textContent = '공식 레고 세트 교체됨 · 시세는 필요 시 직접 입력하거나 조회해 주세요.';
+          }
+        }
+      };
+
+      const renderLegoBanner = (container, bannerId, result, targetMode, autoApplied = false) => {
+        if (!container) return;
+        let box = document.getElementById(bannerId);
+        if (!result || !result.candidates.length) {
+          if (box) {
+            box.classList.add('hidden');
+            box.innerHTML = '';
+          }
+          return;
+        }
+
+        if (!box) {
+          box = document.createElement('div');
+          box.id = bannerId;
+          box.className = 'rounded-xl border border-amber-300 bg-amber-50/90 px-2.5 py-2 text-xs text-navy space-y-2 my-1.5 max-h-96 overflow-y-auto';
+          if (targetMode === 'modal') container.prepend(box);
+          else container.insertAdjacentElement('afterend', box);
+        }
+
+        const countText = result.total > result.candidates.length
+          ? `${result.total.toLocaleString()}종 중 상위 ${result.candidates.length}종`
+          : `${result.candidates.length}종`;
+        const headerText = autoApplied
+          ? '✅ 레고 공식 DB 팩트 반영됨'
+          : `🧱 레고 공식 DB 사진 차트 (${countText} · 사진 터치 시 즉시 적용)`;
+
+        const toRawImg = (img) => img ? `https://cdn.rebrickable.com/media/${img}` : '';
+        const toThumb = (img) => img ? `https://wsrv.nl/?url=${encodeURIComponent(toRawImg(img))}&w=240&output=webp` : '';
+        const toRebrickUrl = (n) => `https://rebrickable.com/sets/${String(n).includes('-') ? n : `${n}-1`}/`;
+
+        let bodyHtml = '';
+        if (autoApplied && result.candidates.length === 1) {
+          const it = result.candidates[0].item;
+          const thumb = toThumb(it.img);
+          const rawImg = toRawImg(it.img);
+          bodyHtml = `
+            <div class="flex items-center gap-2.5 bg-white rounded-xl border border-amber-200 p-2">
+              <div class="w-14 h-14 shrink-0 rounded-lg bg-slate-50 border border-slate-200 overflow-hidden flex items-center justify-center p-0.5">
+                ${thumb
+                  ? `<img src="${thumb}" alt="" loading="lazy" class="w-full h-full object-contain" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${rawImg}';}else{this.style.display='none';}" />`
+                  : `<span class="text-[9px] text-slate-400">사진없음</span>`}
+              </div>
+              <div class="min-w-0 flex-1 leading-snug">
+                <div class="flex items-center gap-1 flex-wrap">
+                  <span class="px-1.5 py-0.5 rounded bg-red-600 text-white text-[9px] font-extrabold">LEGO</span>
+                  <span class="text-[10px] text-slate-600 font-bold">#${it.n} · ${it.t || ''}</span>
+                </div>
+                <div class="font-bold text-navy truncate mt-0.5">${it.m}</div>
+                <div class="text-[10px] text-slate-500">${it.y || '-'}년 · ${it.p ? Number(it.p).toLocaleString() + ' pcs' : '-'}</div>
+              </div>
+              <a href="${toRebrickUrl(it.n)}" target="_blank" rel="noopener noreferrer" class="shrink-0 px-2 h-7 inline-flex items-center rounded-lg border border-slate-300 bg-white text-[11px] font-bold text-navy hover:border-gulf">상세 ↗</a>
+            </div>
+          `;
+        } else {
+          const cardsHtml = result.candidates.map((c, idx) => {
+            const it = c.item;
+            const thumb = toThumb(it.img);
+            const rawImg = toRawImg(it.img);
+            return `
+              <div data-lego-pick="${idx}" role="button" tabindex="0" class="group relative flex flex-col bg-white rounded-xl border border-amber-200 hover:border-gulf hover:shadow-md transition p-1.5 cursor-pointer text-left">
+                <a href="${toRebrickUrl(it.n)}" target="_blank" rel="noopener noreferrer" title="Rebrickable 상세 보기" onclick="event.stopPropagation()" class="absolute top-1.5 right-1.5 z-10 w-5 h-5 rounded-full bg-white/90 border border-slate-300 text-[10px] font-bold text-navy flex items-center justify-center hover:bg-navy hover:text-white">↗</a>
+                <div class="aspect-square w-full rounded-lg bg-slate-50 overflow-hidden flex items-center justify-center p-1">
+                  ${thumb
+                    ? `<img src="${thumb}" alt="${it.m}" loading="lazy" class="w-full h-full object-contain group-hover:scale-105 transition" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${rawImg}';}else{this.style.display='none';}" />`
+                    : `<span class="text-[10px] text-slate-400">사진 없음</span>`}
+                </div>
+                <div class="mt-1.5 space-y-0.5 leading-tight">
+                  <div class="flex items-center gap-1 flex-wrap">
+                    <span class="px-1 py-0.5 rounded bg-red-600 text-white text-[9px] font-extrabold">LEGO</span>
+                    <span class="text-[10px] font-bold text-slate-700">#${it.n}</span>
+                  </div>
+                  <div class="text-[11px] font-extrabold text-navy line-clamp-2">${it.m}</div>
+                  <div class="text-[9px] text-slate-500 truncate">${it.y || '-'}년 · ${it.p ? it.p + 'pcs' : '-'}</div>
+                </div>
+              </div>
+            `;
+          }).join('');
+          bodyHtml = `<div class="grid grid-cols-3 sm:grid-cols-4 gap-1.5">${cardsHtml}</div>`;
+        }
+
+        box.classList.remove('hidden');
+        box.innerHTML = `<div class="font-extrabold text-amber-900 sticky top-0 bg-amber-50/95 py-0.5 z-20">${headerText}</div>${bodyHtml}`;
+
+        box.querySelectorAll('[data-lego-pick]').forEach((card) => {
+          card.addEventListener('click', (e) => {
+            if (e.target && e.target.closest('a')) return;
+            const picked = result.candidates[Number(card.dataset.legoPick)]?.item;
+            if (!picked) return;
+            applyLegoToFields(picked, targetMode, true);
+            renderLegoBanner(container, bannerId, { candidates: [{ item: picked, score: 1, reason: '선택됨' }], total: 1, confidentSingle: true }, targetMode, true);
+            if (typeof showToast === 'function') showToast(`레고 #${picked.n} 공식 정보 반영 완료`);
+          });
+        });
+      };
+
+      // AI 확인 모달 후킹
+      if (typeof openAiConfirmModal === 'function' && !openAiConfirmModal._legoDbWrapped) {
+        const _origOpen = openAiConfirmModal;
+        openAiConfirmModal = function (d) {
+          const ret = _origOpen.apply(this, arguments);
+          if (d && isLegoContext(d.brand, d.name, `${d.significance || ''} ${d.realCar || ''}`)) {
+            loadLegoDb().then(() => {
+              const res = searchLego(d.brand, d.name, d.year, `${d.significance || ''} ${d.realCar || ''}`);
+              const host = document.getElementById('aiConfirmScroll') || document.getElementById('aiConfirmModal');
+              if (res.confidentSingle) {
+                applyLegoToFields(res.candidates[0].item, 'modal', false);
+                renderLegoBanner(host, 'legoDbModalBanner', { candidates: [res.candidates[0]], total: 1, confidentSingle: true }, 'modal', true);
+              } else {
+                renderLegoBanner(host, 'legoDbModalBanner', res, 'modal', false);
+              }
+            });
+          } else {
+            const old = document.getElementById('legoDbModalBanner');
+            if (old) { old.classList.add('hidden'); old.innerHTML = ''; }
+          }
+          return ret;
+        };
+        openAiConfirmModal._legoDbWrapped = true;
+      }
+
+      // 수동 입력창 / 확인 모달 입력 실시간 검색 바인딩
+      let timer = null;
+      const bindLegoInputs = (brandId, nameId, yearId, hostId, bannerId, mode) => {
+        const bEl = document.getElementById(brandId);
+        const nEl = document.getElementById(nameId);
+        const yEl = document.getElementById(yearId);
+        const trigger = () => {
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            const b = bEl?.value || '';
+            const n = nEl?.value || '';
+            const y = yEl?.value || '';
+            const host = document.getElementById(hostId) || nEl?.parentElement;
+            if (!n.trim() || !isLegoContext(b, n)) {
+              const old = document.getElementById(bannerId);
+              if (old) { old.classList.add('hidden'); old.innerHTML = ''; }
+              return;
+            }
+            loadLegoDb().then(() => {
+              const res = searchLego(b, n, y);
+              renderLegoBanner(host, bannerId, res, mode, false);
+            });
+          }, 260);
+        };
+        [bEl, nEl, yEl].forEach((el) => {
+          if (el && !el._legoDbBound) {
+            el.addEventListener('input', trigger);
+            el._legoDbBound = true;
+          }
+        });
+      };
+
+      const initBindings = () => {
+        bindLegoInputs('fBrand', 'fName', 'fYear', 'fName', 'legoDbFormBanner', 'form');
+        bindLegoInputs('aiConfirmBrand', 'aiConfirmName', 'aiConfirmYear', 'aiConfirmScroll', 'legoDbModalBanner', 'modal');
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initBindings);
+      else initBindings();
+      setTimeout(initBindings, 400);
+    })();
+    // === RW_LEGO_DB_END ===
 
   </script>
 </body>
