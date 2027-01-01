@@ -6781,13 +6781,15 @@ JSON:
       setTimeout(() => { loadDb(); }, 600);
 
       const isHotWheelsCandidate = (brand, name, extra) => {
-        const all = `${brand || ''} ${name || ''} ${extra || ''}`;
-        if (/hot\s*wheels?|핫\s*휠/i.test(all)) return true;
-        return false;
+        const b = String(brand || '').trim().toLowerCase();
+        if (b) return /hot\s*wheels?|핫\s*휠|mattel|마텔/.test(b);
+        return /hot\s*wheels?|핫\s*휠/i.test(`${name || ''} ${extra || ''}`);
       };
 
       const findMatch = (brand, name, year, extra = '') => {
         if (!dbList || !dbList.length) return null;
+        const bTrim = String(brand || '').trim().toLowerCase();
+        if (bTrim && !/hot\s*wheels?|핫\s*휠|mattel|마텔/.test(bTrim)) return null;
         const combined = `${name || ''} ${extra || ''}`.toUpperCase();
         const yearNum = parseInt(String(year || '').replace(/\D/g, '').slice(0, 4), 10) || 0;
 
@@ -6804,10 +6806,14 @@ JSON:
         // 핫휠 브랜드가 아니면 모델명 유사도 매칭은 건너뜀 (타 브랜드 오매칭 방지)
         if (!isHotWheelsCandidate(brand, name, extra)) return null;
 
-        // 2순위: 모델명 + 연도 정밀 매칭
-        const qNorm = normText(name);
+        // 2순위: 모델명 + 연도 정밀 매칭 (시리즈 수식어·임시 번호 제거 후 순수 차명 비교)
+        const _hwNoise = new Set(['hot', 'wheels', 'wheel', 'premium', 'car', 'culture', 'team', 'transport', 'boulevard', 'mainline', 'real', 'riders', 'metal', 'diecast', 'set', 'pack', 'series', 'no', 'flf56', 'asst']);
+        const _wantTT = /team\s*transport/i.test(`${name || ''} ${extra || ''}`);
+        const qNorm = normText(String(name || '').replace(/#\d+/g, ' '));
         if (!qNorm || qNorm.length < 3) return null;
-        const qToks = qNorm.split(' ').filter((w) => w.length >= 2);
+        const _rawToks = qNorm.split(' ').filter((w) => w.length >= 2);
+        const _cleanToks = _rawToks.filter((w) => !_hwNoise.has(w));
+        const qToks = _cleanToks.length >= 2 ? _cleanToks : _rawToks;
         if (!qToks.length) return null;
 
         let bestItem = null;
@@ -6835,6 +6841,7 @@ JSON:
             score = jaccard * 0.65 + recall * 0.35;
           }
 
+          if (_wantTT && /team\s*transport/i.test(String(item.s || ''))) score += 0.12;
           if (yearNum && Number(item.y) === yearNum) score += 0.14;
           else if (yearNum && Math.abs(Number(item.y) - yearNum) === 1) score += 0.04;
 
@@ -6886,8 +6893,8 @@ JSON:
         const officialSn = String(it.sn || '').trim();
         if (autoFill && nameEl && nameEl.value && /^#\d+$/.test(officialSn)) {
           let curName = nameEl.value;
-          if (/team\s*transport/i.test(String(it.s || '')) && /team\s*transport\s*#?\s*\d+/i.test(curName)) {
-            curName = curName.replace(/(team\s*transport\s*)#?\s*\d+/i, `$1${officialSn}`);
+          if (/team\s*transport/i.test(String(it.s || '')) && /team\s*transport\s*[-–·(]?\s*#?\s*\d+/i.test(curName)) {
+            curName = curName.replace(/(team\s*transport\s*[-–·(]?\s*)#?\s*\d+/i, `$1${officialSn}`);
           } else if (/#\d+/.test(curName) && !curName.includes(officialSn)) {
             curName = curName.replace(/#\d+/, (m) => (String(it.m || '').includes(m) ? m : officialSn));
           }
@@ -7306,8 +7313,11 @@ JSON:
 
       setTimeout(() => { loadDb(); }, 600);
 
-      const isPlaymobilContext = (brand, name, extra) =>
-        /playmobil|플레이모빌|플모|fi\?ures|figures|미피|scooby|novelmore/i.test(`${brand || ''} ${name || ''} ${extra || ''}`);
+      const isPlaymobilContext = (brand, name, extra) => {
+        const b = String(brand || '').trim().toLowerCase();
+        if (b) return /playmobil|플레이모빌|플모/.test(b);
+        return /playmobil|플레이모빌|플모|fi\?ures|figures|미피|scooby|novelmore/i.test(`${name || ''} ${extra || ''}`);
+      };
 
       const formatItemName = (it) =>
         it.sp
@@ -7321,6 +7331,7 @@ JSON:
 
       const findCandidates = (brand, name, year, extra = '') => {
         if (!dbList || !dbList.length) return { candidates: [], confidentSingle: false };
+        if (!isPlaymobilContext(brand, name, extra)) return { candidates: [], confidentSingle: false };
         const rawAll = `${brand || ''} ${name || ''} ${extra || ''}`;
 
         // [RW_PM_SERIES_FASTPATH] 시리즈 번호(예: 시리즈 27, Series 27, 27탄) 또는 봉투 품번(71760) 검색 시 개별 피규어 차트 우선 표시
@@ -8000,13 +8011,12 @@ JSON:
       };
 
       const isLegoContext = (brand, name, extra = '') => {
-        const b = String(brand || '').toLowerCase();
+        const b = String(brand || '').trim().toLowerCase();
         const n = String(name || '').toLowerCase();
         const all = `${b} ${n} ${String(extra || '').toLowerCase()}`;
-        if (/playmobil|플레이모빌|hot\s*wheels|핫휠|tomica|토미카|mini\s*gt|미니지티/.test(b)) return false;
+        if (b) return /lego|레고/.test(b);
         if (/lego|레고|speed\s*champions|technic|ninjago|bionicle|duplo|brickheadz|creator\s*expert|lego\s*icons/.test(all)) return true;
-        // 브랜드가 비어 있고 4~6자리 숫자 품번을 직접 입력한 경우(예: 76917)
-        if (!b.trim() && /\b\d{4,6}(?:-\d)?\b/.test(n) && !/playmobil|플레이모빌|hot\s*wheels|핫휠/.test(all)) return true;
+        if (/\b\d{4,6}(?:-\d)?\b/.test(n) && !/playmobil|플레이모빌|플모|hot\s*wheels?|핫\s*휠/.test(all)) return true;
         return false;
       };
 
@@ -8342,10 +8352,10 @@ JSON:
       };
 
       const isPmSetsContext = (brand, name, extra = '') => {
-        const b = String(brand || '').toLowerCase();
+        const b = String(brand || '').trim().toLowerCase();
         const n = String(name || '').toLowerCase();
         const all = `${b} ${n} ${String(extra || '').toLowerCase()}`;
-        if (/lego|레고|hot\s*wheels|핫휠|tomica|토미카|mini\s*gt|미니지티/.test(b)) return false;
+        if (b && !/playmobil|플레이모빌|플모/.test(b)) return false;
         // 미피 시리즈 또는 미피 봉투 품번이면 전종 세트 DB(봉투 이미지) 배너 생략
         if (/figures\s*series|fi\?ures|미피|시리즈\s*\d{1,2}|\b\d{1,2}\s*탄/i.test(all)) return false;
         const _pmNums = (all.match(/\b\d{4,5}\b/g) || []);
