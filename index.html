@@ -2664,7 +2664,10 @@ JSON 스키마:
   "cropBox": [0, 0, 1000, 1000]
 }`;
         const _pmHint = (typeof window.getPlaymobilPromptHint === 'function') ? await window.getPlaymobilPromptHint() : '';
-      parts.push({ text: prompt + _pmHint });
+      
+      const _setSeriesRule = "\n\n[세트/단체 사진 필수 규칙]\n- 한 장의 사진에 여러 대(예: 5-Car Set, 1/5~5/5)가 함께 있으면 반드시 setType을 '풀세트'(일부 누락 시 '파셜')로 설정하세요.\n- name에는 개별 차량명 1개가 아니라 **시리즈명/세트명**(예: 'Car Culture Modern Classics (5-Car Set)')을 적으세요.\n- setItems 배열에는 사진 속 모든 개별 차량을 {\"name\": \"개별 차량 공식 영어명\"} 형태로 빠짐없이 넣어 개별 검색이 가능하게 하세요.";
+
+      parts.push({ text: prompt + _pmHint + _setSeriesRule });
 
         const { data, model } = await callGeminiWithFallback({
           apiKey,
@@ -2679,12 +2682,12 @@ JSON 스키마:
         const parsed = parseJsonFromGeminiText(extractTextFromGemini(data));
         pendingAiData = parsed;
         formAiCropBox = normalizeCropBox(parsed.cropBox);
+        openAiConfirmModal(parsed);
         applyAiDataToForm();
         if (el.fName && !el.fName.value.trim()) {
           el.fName.value = parsed?.name || parsed?.brand || '미확인 제품';
         }
-        openAiConfirmModal(parsed);
-        showToast(`AI 분석 완료! 내용을 확인한 뒤 등록을 눌러주세요. (${model})`);
+        showToast(`AI 분석 완료! 내용을 확인한 뒤 최종 저장을 눌러주세요. (${model})`);
       } catch (err) {
         showToast(err?.message || 'AI 분석 중 오류가 발생했습니다.', true);
       } finally {
