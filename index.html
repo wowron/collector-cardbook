@@ -718,7 +718,7 @@
     <section id="filterSection" class="bg-card border border-line rounded-2xl p-3 space-y-2.5 shadow-sm">
       <div class="filter-grid grid grid-cols-1 md:grid-cols-12 gap-2">
         <div class="md:col-span-6">
-          <input id="searchInput" type="search" placeholder="제품명, 브랜드, 세트 내 개별 차량명으로 검색..." class="u-input" />
+          <input id="searchInput" type="search" placeholder="제품명, 브랜드, 보관 위치, 세트 내 개별 차량명으로 검색..." class="u-input" />
         </div>
         <div class="md:col-span-2 grid">
           <select id="brandFilter" class="u-input">
@@ -925,6 +925,13 @@
               <button id="btnFormQtyPlus" type="button" class="w-9 h-10 rounded-xl bg-white hover:bg-ivory border border-line text-navy font-black shrink-0">+</button>
             </div>
           </div>
+        </div>
+
+        <!-- 보관 위치 -->
+        <div>
+          <label class="block text-[11px] font-extrabold text-navy mb-1">보관 위치</label>
+          <input id="fLocation" type="text" list="storageLocationList" placeholder="예: 거실 장식장 2단, 서재 박스 A-3" class="u-input" />
+          <datalist id="storageLocationList"></datalist>
         </div>
 
         <!-- 가격 정보 (천 단위 쉼표 · 달러 소수점 둘째 자리) -->
@@ -1175,6 +1182,12 @@
               <button id="btnAiQtyPlus" type="button" class="w-9 h-10 rounded-xl bg-white hover:bg-ivory border border-line text-navy font-black shrink-0">+</button>
             </div>
           </div>
+        </div>
+
+        <!-- 보관 위치 -->
+        <div>
+          <label class="block text-[11px] font-extrabold text-navy mb-1">보관 위치</label>
+          <input id="aiConfirmLocation" type="text" list="storageLocationList" placeholder="예: 거실 장식장 2단, 서재 박스 A-3" class="u-input" />
         </div>
 
         <!-- 조회된 시세 요약 -->
@@ -2854,6 +2867,9 @@ JSON 스키마:
       el.fMint.value = el.aiConfirmMint.value;
       el.fQuantity.value = Math.max(1, parseNumeric(el.aiConfirmQty.value));
       el.fPackageType.value = el.aiConfirmPackageType.value;
+      const _fLocCopy = document.getElementById('fLocation');
+      const _aiLocCopy = document.getElementById('aiConfirmLocation');
+      if (_fLocCopy && _aiLocCopy) _fLocCopy.value = _aiLocCopy.value.trim();
 
       el.fReleaseKrw.value = pendingAiData.releaseKrw ? Math.round(parseNumeric(pendingAiData.releaseKrw)).toLocaleString('ko-KR') : '';
       el.fReleaseUsd.value = pendingAiData.releaseUsd ? parseNumeric(pendingAiData.releaseUsd).toFixed(2) : '';
@@ -2896,6 +2912,7 @@ JSON 스키마:
         marketKrw: parseNumeric(el.aiConfirmMarketKrw?.value ?? pendingAiData.marketKrw),
         marketUsd: parseNumeric(el.aiConfirmMarketUsd?.value ?? pendingAiData.marketUsd),
         packageType: el.aiConfirmPackageType.value,
+        location: (document.getElementById('aiConfirmLocation')?.value || '').trim(),
         priceMeta: formPriceMeta,
         setItems: Array.isArray(pendingAiData.setItems) ? pendingAiData.setItems.filter(s => s && s.name) : [],
         componentCheck: {
@@ -3333,7 +3350,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         if (currentBrand !== '전체' && item.brand !== currentBrand) return false;
         const q = normalizeForSearch(el.searchInput?.value || '');
         if (!q) return true;
-        const hay = normalizeForSearch(`${item.name || ''} ${item.brand || ''} ${(item.setItems || []).map(s => s.name).join(' ')}`);
+        const hay = normalizeForSearch(`${item.name || ''} ${item.brand || ''} ${item.location || ''} ${(item.setItems || []).map(s => s.name).join(' ')}`);
         return hay.includes(q);
       });
 
@@ -3529,6 +3546,8 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       el.fMarketKrw.value = item?.marketKrw ? Number(item.marketKrw).toLocaleString('ko-KR') : '';
       el.fMarketUsd.value = item?.marketUsd ? Number(item.marketUsd).toFixed(2) : '';
       el.fPackageType.value = item?.packageType || '박스';
+      const _fLocFill = document.getElementById('fLocation');
+      if (_fLocFill) _fLocFill.value = item?.location || '';
       el.fSignificance.value = item?.significance || '';
       el.fRealCar.value = item?.realCar || '';
 
@@ -3584,7 +3603,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       el.detailPackageBadge.textContent = item.packageType || '박스';
       el.detailPackageBadge.classList.toggle('hidden', !isMiniGtBrand(item.brand));
       el.detailTitle.textContent = item.name || '';
-      el.detailMetaLine.textContent = `${item.category || '다이캐스트'} · ${item.setType || '단품'}`;
+      el.detailMetaLine.textContent = `${item.category || '다이캐스트'} · ${item.setType || '단품'}${item.location ? ` · 보관: ${item.location}` : ''}`;
 
       const imgs = (Array.isArray(item.images) && item.images.length) ? item.images : (item.image ? [item.image] : []);
       if (imgs.length > 0) {
@@ -4169,6 +4188,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
           marketKrw: parseNumeric(el.fMarketKrw.value),
           marketUsd: parseNumeric(el.fMarketUsd.value),
           packageType: el.fPackageType.value,
+          location: (document.getElementById('fLocation')?.value || '').trim(),
           priceMeta: formPriceMeta,
           setItems: collectSetItemsFromForm(),
           componentCheck: {
@@ -8499,6 +8519,76 @@ JSON:
       setTimeout(initBindings, 400);
     })();
     // === RW_PM_SETS_DB_END ===
+
+  
+    // === RW_STORAGE_LOCATION_START ===
+    (function initStorageLocationHelper() {
+      const syncLocationDatalist = () => {
+        const dl = document.getElementById('storageLocationList');
+        if (!dl || typeof items === 'undefined' || !Array.isArray(items)) return;
+        const locs = Array.from(new Set(
+          items.map((it) => String(it?.location || '').trim()).filter(Boolean)
+        )).sort((a, b) => a.localeCompare(b, 'ko'));
+        dl.innerHTML = locs
+          .map((loc) => `<option value="${loc.replace(/"/g, '&quot;')}"></option>`)
+          .join('');
+      };
+
+      const decorateCardsWithLocation = () => {
+        const container = document.getElementById('cardContainer');
+        if (!container || typeof items === 'undefined' || !Array.isArray(items)) return;
+        const byId = new Map(items.map((it) => [String(it?.id || ''), it]));
+        container.querySelectorAll('[data-delete-id]').forEach((delBtn) => {
+          const id = delBtn.getAttribute('data-delete-id');
+          const it = byId.get(String(id || ''));
+          const loc = String(it?.location || '').trim();
+          if (!loc) return;
+          const card = delBtn.closest('[data-card-id], article, .rounded-2xl') || delBtn.parentElement;
+          if (!card || card.querySelector('.rw-storage-loc-tag')) return;
+          const tag = document.createElement('div');
+          tag.className = 'rw-storage-loc-tag mt-1.5 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 truncate';
+          tag.textContent = `보관: ${loc}`;
+          tag.title = `보관 위치: ${loc}`;
+          card.appendChild(tag);
+        });
+      };
+
+      if (typeof renderAll === 'function' && !renderAll._storageLocWrapped) {
+        const _origRenderAll = renderAll;
+        renderAll = function () {
+          const ret = _origRenderAll.apply(this, arguments);
+          syncLocationDatalist();
+          decorateCardsWithLocation();
+          return ret;
+        };
+        renderAll._storageLocWrapped = true;
+      }
+
+      if (typeof openAiConfirmModal === 'function' && !openAiConfirmModal._storageLocWrapped) {
+        const _origOpenAi = openAiConfirmModal;
+        openAiConfirmModal = function (d) {
+          const ret = _origOpenAi.apply(this, arguments);
+          const locInput = document.getElementById('aiConfirmLocation');
+          if (locInput) {
+            const existing = (typeof editingId !== 'undefined' && editingId && Array.isArray(items))
+              ? (items.find((i) => String(i.id) === String(editingId))?.location || '')
+              : '';
+            locInput.value = d?.location || existing || '';
+          }
+          return ret;
+        };
+        openAiConfirmModal._storageLocWrapped = true;
+      }
+
+      const runInit = () => {
+        syncLocationDatalist();
+        decorateCardsWithLocation();
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', runInit);
+      else runInit();
+      setTimeout(runInit, 400);
+    })();
+    // === RW_STORAGE_LOCATION_END ===
 
   </script>
 </body>
