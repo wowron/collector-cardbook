@@ -899,7 +899,7 @@
 
         <div>
           <label class="block text-[11px] font-extrabold text-navy mb-1">제품명 (제조사 공식 영어 기준) *</label>
-          <input id="fName" type="text" required placeholder="예: McLaren MP4/6 #1 1991 Japanese Grand Prix" class="u-input" />
+          <div class="relative w-full"><input id="fName" type="text" required placeholder="예: McLaren MP4/6 #1 1991 Japanese Grand Prix" class="u-input pr-8" /><button id="btnClear_fName" type="button" title="제품명 지우기" onclick="const el=document.getElementById('fName');if(el){el.value='';el.dispatchEvent(new Event('input',{bubbles:true}));el.focus();}" class="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md bg-ivory hover:bg-line/70 text-inkMuted hover:text-navy text-xs font-black flex items-center justify-center transition-colors">✕</button></div>
         </div>
 
         <!-- 구성 유형 · 민트 상태 · 출시 연도 · 보유 수량 (4등분) -->
@@ -1150,7 +1150,7 @@
 
         <div>
           <label class="block text-[11px] font-extrabold text-navy mb-1">제품명 (제조사 공식 영어 — 잘림 없이 전체 확인)</label>
-          <textarea id="aiConfirmName" rows="2" class="w-full rounded-xl border border-line bg-white p-2.5 text-sm font-bold text-navy focus:outline-none focus:border-gulfBlue"></textarea>
+          <div class="relative w-full"><textarea id="aiConfirmName" rows="2" class="w-full rounded-xl border border-line bg-white p-2.5 text-sm font-bold text-navy focus:outline-none focus:border-gulfBlue pr-8"></textarea><button id="btnClear_aiConfirmName" type="button" title="제품명 지우기" onclick="const el=document.getElementById('aiConfirmName');if(el){el.value='';el.dispatchEvent(new Event('input',{bubbles:true}));el.focus();}" class="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md bg-ivory hover:bg-line/70 text-inkMuted hover:text-navy text-xs font-black flex items-center justify-center transition-colors">✕</button></div>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
