@@ -3006,7 +3006,12 @@ JSON 스키마:
       el.fPackageType.value = el.aiConfirmPackageType.value;
       const _fLocCopy = document.getElementById('fLocation');
       const _aiLocCopy = document.getElementById('aiConfirmLocation');
-      if (_fLocCopy && _aiLocCopy) _fLocCopy.value = _aiLocCopy.value.trim();
+      if (_fLocCopy && _aiLocCopy) {
+        const _aiLocVal = _aiLocCopy.value.trim();
+        const _fLocVal = _fLocCopy.value.trim();
+        if (_aiLocVal) _fLocCopy.value = _aiLocVal;
+        else if (_fLocVal) _aiLocCopy.value = _fLocVal;
+      }
 
       const _rk = parseNumeric(el.aiConfirmReleaseKrw ? el.aiConfirmReleaseKrw.value : pendingAiData.releaseKrw);
       const _ru = parseNumeric(el.aiConfirmReleaseUsd ? el.aiConfirmReleaseUsd.value : pendingAiData.releaseUsd);
@@ -3053,7 +3058,7 @@ JSON 스키마:
         marketKrw: parseNumeric(el.aiConfirmMarketKrw?.value ?? pendingAiData.marketKrw),
         marketUsd: parseNumeric(el.aiConfirmMarketUsd?.value ?? pendingAiData.marketUsd),
         packageType: el.aiConfirmPackageType.value,
-        location: (document.getElementById('aiConfirmLocation')?.value || '').trim(),
+        location: (document.getElementById('aiConfirmLocation')?.value || document.getElementById('fLocation')?.value || '').trim(),
         priceMeta: formPriceMeta,
         setItems: Array.isArray(pendingAiData.setItems) ? pendingAiData.setItems.filter(s => s && s.name) : [],
         componentCheck: {
