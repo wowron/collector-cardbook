@@ -2908,7 +2908,7 @@ JSON 스키마:
       el.aiConfirmDupWrap = dupWrap;
       el.aiConfirmDupList = dupList;
 
-      if (!dupList._dupActionBound) {
+      if (false && !dupList._dupActionBound) {
         dupList.addEventListener('click', (e) => {
           const viewBtn = e.target.closest('[data-dup-view]');
           if (viewBtn) {
@@ -4458,9 +4458,30 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         const viewBtn = e.target.closest('[data-dup-view]');
         if (viewBtn) {
           const targetId = viewBtn.dataset.dupView;
+          const prevEditingId = (typeof editingId !== 'undefined') ? editingId : null;
           el.aiConfirmModal.classList.add('hidden');
-          closeFormModal();
           openDetailModal(targetId);
+          const dModal = el.detailModal || document.getElementById('detailModal');
+          if (dModal) {
+            dModal.style.zIndex = '60';
+            if (dModal._dupReturnObs) {
+              try { dModal._dupReturnObs.disconnect(); } catch (_) {}
+            }
+            const obs = new MutationObserver(() => {
+              if (dModal.classList.contains('hidden')) {
+                obs.disconnect();
+                dModal._dupReturnObs = null;
+                dModal.style.zIndex = '';
+                const curEditingId = (typeof editingId !== 'undefined') ? editingId : null;
+                const delOpen = !document.getElementById('deleteModal')?.classList.contains('hidden');
+                if (!delOpen && curEditingId === prevEditingId && pendingAiData) {
+                  el.aiConfirmModal?.classList.remove('hidden');
+                }
+              }
+            });
+            dModal._dupReturnObs = obs;
+            obs.observe(dModal, { attributes: true, attributeFilter: ['class'] });
+          }
           return;
         }
         const plusBtn = e.target.closest('[data-dup-plus]');
