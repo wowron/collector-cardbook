@@ -2490,8 +2490,8 @@
       el.photoPreviewWrap.classList.remove('hidden');
       el.photoPreviewWrap.innerHTML = `
         ${renderPhotoMarkup(imgs, formMultiCutLayout, 'h-full', formSubPhotoPos)}
-        <div class="absolute top-2 ${formMultiCutLayout === 'pip' && formSubPhotoPos === 'tl' ? 'right-2' : 'left-2'} z-10 flex items-center gap-1">
-          <button id="btnRotateFormPhoto" type="button" onclick="event.stopPropagation(); window.rotateFormPhoto();" class="px-2 py-1 rounded-lg bg-navy/80 hover:bg-navy text-white text-[10px] font-bold">↻ 회전</button>
+        <div class="absolute top-2 ${formMultiCutLayout === 'pip' && formSubPhotoPos === 'tl' ? 'right-2' : 'left-2'} z-30 pointer-events-auto flex items-center gap-1">
+          <button id="btnRotateFormPhoto" type="button" onclick="event.preventDefault(); event.stopPropagation(); window.rotateFormPhoto();" class="px-2 py-1 rounded-lg bg-navy/80 hover:bg-navy text-white text-[10px] font-bold">↻ 회전</button>
           <button id="btnClearFormPhoto" type="button" class="px-2 py-1 rounded-lg bg-black/65 hover:bg-black/80 text-white text-[10px] font-bold">사진 비우기</button>
         </div>
       `;
@@ -2885,8 +2885,16 @@ JSON 스키마:
         if (!parsed || !/hot\s*wheels/i.test(String(parsed.brand || ''))) return parsed;
         const setList = Array.isArray(parsed.setItems) ? parsed.setItems.map(s => String(s?.name || '').trim()).filter(Boolean) : [];
         if (setList.length < 2) return parsed;
-        if (typeof loadHotWheelsDb !== 'function') return parsed;
-        const db = await loadHotWheelsDb();
+        let db = null;
+        if (typeof loadHotWheelsDb === 'function') {
+          db = await loadHotWheelsDb();
+        } else {
+          if (!window.__hwDbCache) {
+            const resp = await fetch('./hotwheels-db.json');
+            if (resp.ok) window.__hwDbCache = await resp.json();
+          }
+          db = window.__hwDbCache;
+        }
         if (!Array.isArray(db) || !db.length) return parsed;
 
         const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
