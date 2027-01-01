@@ -2821,6 +2821,39 @@ JSON 스키마:
 
       const normTargetName = normalizeForSearch(targetName);
       const normTargetBrand = normalizeForSearch(targetBrand);
+      const DUP_STOP_WORDS = new Set([
+        'hot', 'wheels', 'car', 'culture', 'premium', 'boulevard', 'team', 'transport',
+        'mini', 'gt', 'kaido', 'house', 'tomica', 'limited', 'vintage', 'neo',
+        'tarmac', 'works', 'pop', 'race', 'majorette', 'kyosho', 'lego', 'playmobil',
+        'diecast', 'edition', 'special', 'exclusive', 'walmart', 'legends', 'tour',
+        'series', 'collection', 'collectors', 'pack', 'set', 'box', 'the', 'and', 'with', 'for'
+      ]);
+      const COLOR_WORDS = [
+        'red', 'blue', 'yellow', 'white', 'black', 'green', 'silver', 'orange', 'purple',
+        'pink', 'gold', 'gray', 'grey', 'brown', 'beige', 'cyan', 'teal', 'lime', 'maroon',
+        'navy', 'bronze', 'chrome', 'zamac', 'pearl', 'matte', 'metallic',
+        '빨강', '레드', '파랑', '블루', '노랑', '옐로우', '흰색', '화이트', '검정', '블랙',
+        '초록', '그린', '은색', '실버', '주황', '오렌지', '보라', '퍼플', '핑크', '골드', '그레이'
+      ];
+      const extractColorSet = (s) => {
+        const lower = String(s || '').toLowerCase();
+        const found = new Set();
+        for (const c of COLOR_WORDS) {
+          if (new RegExp(`(^|[^a-z0-9가-힣])${c}([^a-z0-9가-힣]|$)`, 'i').test(lower)) {
+            found.add(c === 'grey' ? 'gray' : c);
+          }
+        }
+        return found;
+      };
+      const extractUniqueCodes = (s) => {
+        const str = String(s || '').toUpperCase();
+        const codes = new Set();
+        const numMatches = str.match(/#\s*\d+[A-Z]?/g) || [];
+        numMatches.forEach((m) => codes.add(m.replace(/\s+/g, '')));
+        const skuMatches = str.match(/\b(?:MGT\d{4,5}|KHMG\d{3,4}|PR64[-A-Z0-9]+|T64[A-Z]?-[A-Z0-9-]+)\b/g) || [];
+        skuMatches.forEach((m) => codes.add(m));
+        return codes;
+      };
       const tokenize = (s) => Array.from(new Set(
         String(s || '')
           .toLowerCase()
@@ -2828,15 +2861,18 @@ JSON 스키마:
           .replace(/[^a-z0-9가-힣]+/g, ' ')
           .trim()
           .split(/\s+/)
-          .filter(w => w.length >= 2)
+          .filter((w) => w.length >= 2 && !DUP_STOP_WORDS.has(w))
       ));
       const targetTokens = tokenize(targetName);
+      const targetColors = extractColorSet(targetName);
+      const targetCodes = extractUniqueCodes(targetName);
 
       const calcOverlap = (aTokens, bTokens) => {
         if (!aTokens.length || !bTokens.length) return 0;
         const setB = new Set(bTokens);
         const hits = aTokens.filter(t => setB.has(t)).length;
-        return hits / Math.min(aTokens.length, bTokens.length);
+        // Dice 계수: 한쪽이 짧다고 과대평가되지 않도록 양쪽 길이 평균 기준
+        return (2 * hits) / (aTokens.length + bTokens.length);
       };
 
       const matches = [];
@@ -2853,6 +2889,20 @@ JSON 스키마:
           normTargetBrand.includes(normItemBrand) ||
           normItemBrand.includes(normTargetBrand);
 
+        // 고유 번호(#번호 / SKU)가 양쪽 다 있는데 서로 다르면 별개 제품으로 즉시 제외
+        const itemCodes = extractUniqueCodes(itemName);
+        if (targetCodes.size > 0 && itemCodes.size > 0) {
+          const hasCommonCode = Array.from(targetCodes).some((c) => itemCodes.has(c));
+          if (!hasCommonCode) continue;
+        }
+
+        // 제품명에 명시된 색상이 양쪽 다 있는데 서로 다르면 별개 바리에이션으로 제외
+        const itemColors = extractColorSet(itemName);
+        if (targetColors.size > 0 && itemColors.size > 0) {
+          const hasCommonColor = Array.from(targetColors).some((c) => itemColors.has(c));
+          if (!hasCommonColor) continue;
+        }
+
         let score = 0;
         let viaSet = '';
 
@@ -2861,12 +2911,14 @@ JSON 스키마:
         } else {
           const itemTokens = tokenize(itemName);
           const overlap = calcOverlap(targetTokens, itemTokens);
-          const containsMatch = normTargetName.length >= 6 && normItemName.length >= 6 &&
-            (normTargetName.includes(normItemName) || normItemName.includes(normTargetName));
+          const coreTarget = targetTokens.join('');
+          const coreItem = itemTokens.join('');
+          const containsMatch = coreTarget.length >= 8 && coreItem.length >= 8 &&
+            (coreTarget === coreItem || (overlap >= 0.72 && (coreTarget.includes(coreItem) || coreItem.includes(coreTarget))));
 
-          if (brandMatch && (overlap >= 0.65 || containsMatch)) {
+          if (brandMatch && (overlap >= 0.78 || containsMatch)) {
             score = Math.max(overlap, containsMatch ? 0.85 : 0);
-          } else if (!brandMatch && overlap >= 0.9) {
+          } else if (!brandMatch && overlap >= 0.92) {
             score = overlap * 0.9;
           }
         }
@@ -2986,6 +3038,89 @@ JSON 스키마:
         `;
       }).join('');
       el.aiConfirmDupWrap.classList.remove('hidden');
+
+      // 사진 대표 색감 비교: 새 사진과 기존 카드 사진의 중앙(차량) 영역 색이 확연히 다르면 중복에서 자동 제외
+      const newPhotoSrc = (typeof formPhotoPool !== 'undefined' && formPhotoPool?.original) || '';
+      if (newPhotoSrc) {
+        const extractColorSig = (src) => new Promise((resolve) => {
+          if (!src) return resolve(null);
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            try {
+              const c = document.createElement('canvas');
+              c.width = 24; c.height = 24;
+              const ctx = c.getContext('2d', { willReadFrequently: true });
+              ctx.drawImage(img, 0, 0, 24, 24);
+              const d = ctx.getImageData(4, 4, 16, 16).data;
+              let rSum = 0, gSum = 0, bSum = 0, wSum = 0;
+              const hueBins = new Array(12).fill(0);
+              let satCount = 0;
+              for (let i = 0; i < d.length; i += 4) {
+                const r = d[i], g = d[i + 1], b = d[i + 2];
+                const max = Math.max(r, g, b), min = Math.min(r, g, b);
+                const diff = max - min;
+                const sat = max === 0 ? 0 : diff / max;
+                const w = sat > 0.2 ? 3 : 1;
+                rSum += r * w; gSum += g * w; bSum += b * w; wSum += w;
+                if (sat > 0.22 && max > 40) {
+                  let h = 0;
+                  if (max === r) h = ((g - b) / diff) % 6;
+                  else if (max === g) h = (b - r) / diff + 2;
+                  else h = (r - g) / diff + 4;
+                  h = (h * 60 + 360) % 360;
+                  hueBins[Math.floor(h / 30) % 12] += 1;
+                  satCount += 1;
+                }
+              }
+              if (!wSum) return resolve(null);
+              const normBins = satCount > 8 ? hueBins.map((v) => v / satCount) : null;
+              resolve({ r: rSum / wSum, g: gSum / wSum, b: bSum / wSum, normBins, satRatio: satCount / 256 });
+            } catch (_) { resolve(null); }
+          };
+          img.onerror = () => resolve(null);
+          img.src = src;
+        });
+
+        const isColorClearlyDifferent = (a, b) => {
+          if (!a || !b) return false;
+          const rgbDist = Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
+          if (a.normBins && b.normBins) {
+            let overlap = 0;
+            for (let i = 0; i < 12; i++) overlap += Math.min(a.normBins[i], b.normBins[i]);
+            if (overlap < 0.28 && rgbDist > 55) return true;
+          }
+          // 한쪽은 강렬한 유채색인데 한쪽은 무채색(흰/검/은)이면서 밝기/RGB 차이가 큰 경우
+          if (Math.abs(a.satRatio - b.satRatio) > 0.35 && rgbDist > 75) return true;
+          return rgbDist > 115;
+        };
+
+        const token = (el.aiConfirmDupWrap._colorCheckToken = (el.aiConfirmDupWrap._colorCheckToken || 0) + 1);
+        (async () => {
+          const newSig = await extractColorSig(newPhotoSrc);
+          if (!newSig || el.aiConfirmDupWrap._colorCheckToken !== token) return;
+          const cards = Array.from(el.aiConfirmDupList.children);
+          let visibleCount = 0;
+          for (let idx = 0; idx < matches.length; idx++) {
+            const m = matches[idx];
+            const cardEl = cards[idx];
+            if (!cardEl) continue;
+            const oldSrc = m.item?.photo || m.item?.image || m.item?.img || '';
+            if (m.score < 0.98 && oldSrc) {
+              const oldSig = await extractColorSig(oldSrc);
+              if (el.aiConfirmDupWrap._colorCheckToken !== token) return;
+              if (oldSig && isColorClearlyDifferent(newSig, oldSig)) {
+                cardEl.remove();
+                continue;
+              }
+            }
+            visibleCount += 1;
+          }
+          if (visibleCount === 0) {
+            el.aiConfirmDupWrap.classList.add('hidden');
+          }
+        })();
+      }
     }
 
     
@@ -4480,8 +4615,34 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         openMultiCutModal();
       });
 
-      el.btnAiConfirmCloseX?.addEventListener('click', () => el.aiConfirmModal.classList.add('hidden'));
-      el.btnAiConfirmCancel?.addEventListener('click', () => el.aiConfirmModal.classList.add('hidden'));
+      const closeAiConfirmKeepDraft = () => {
+        const setVal = (id, val) => {
+          const node = document.getElementById(id);
+          if (node && val !== undefined && val !== null && String(val).trim() !== '') {
+            node.value = val;
+          }
+        };
+        setVal('fCategory', el.aiConfirmCategory?.value);
+        setVal('fBrand', el.aiConfirmBrand?.value);
+        setVal('fName', el.aiConfirmName?.value);
+        setVal('fSetType', el.aiConfirmSetType?.value);
+        setVal('fMint', el.aiConfirmMint?.value);
+        setVal('fYear', el.aiConfirmYear?.value);
+        setVal('fQuantity', el.aiConfirmQty?.value);
+        setVal('fLocation', document.getElementById('aiConfirmLocation')?.value);
+        setVal('fReleaseKrw', document.getElementById('aiConfirmReleaseKrw')?.value);
+        setVal('fReleaseUsd', document.getElementById('aiConfirmReleaseUsd')?.value);
+        setVal('fMarketKrw', document.getElementById('aiConfirmMarketKrw')?.value);
+        setVal('fMarketUsd', document.getElementById('aiConfirmMarketUsd')?.value);
+        setVal('fSignificance', document.getElementById('aiConfirmSignificance')?.value);
+        setVal('fRealCar', document.getElementById('aiConfirmRealCar')?.value);
+        el.aiConfirmModal.classList.add('hidden');
+        if (typeof showToast === 'function') {
+          showToast('분석 내용을 등록 폼에 남겨두었습니다. 필요 시 수정 후 저장해 주세요.');
+        }
+      };
+      el.btnAiConfirmCloseX?.addEventListener('click', closeAiConfirmKeepDraft);
+      el.btnAiConfirmCancel?.addEventListener('click', closeAiConfirmKeepDraft);
       el.btnAiQtyMinus?.addEventListener('click', () => {
         el.aiConfirmQty.value = Math.max(1, parseNumeric(el.aiConfirmQty.value) - 1);
       });
