@@ -2757,12 +2757,39 @@ JSON 스키마:
         } catch (e) {
           console.warn('crossValidateHotWheelsSet skipped:', e);
         }
+        // 핫휠 주요 라인업 공식 출시가 일관성 고정
+        if (/hot\s*wheels/i.test(String(parsed.brand || ''))) {
+          const hwBlob = `${parsed.name || ''} ${parsed.significance || ''}`.toLowerCase();
+          if (/team\s*transport/.test(hwBlob)) {
+            parsed.releaseKrw = 22000; parsed.releaseUsd = 15.99;
+          } else if (/\b2[-\s]?(?:pack|car\s*set)\b/.test(hwBlob)) {
+            parsed.releaseKrw = 19000; parsed.releaseUsd = 12.99;
+          } else if (/\b5[-\s]?pack\b/.test(hwBlob)) {
+            parsed.releaseKrw = 14900; parsed.releaseUsd = 6.49;
+          } else if (/\belite\s*64\b/.test(hwBlob)) {
+            parsed.releaseKrw = 30000; parsed.releaseUsd = 20.00;
+          } else if (/\brlc\b|red\s*line\s*club/.test(hwBlob)) {
+            parsed.releaseKrw = 42000; parsed.releaseUsd = 28.00;
+          } else if (/boulevard|car\s*culture|pop\s*culture|replica\s*entertainment|premium/.test(hwBlob) && parsed.setType === '단품') {
+            parsed.releaseKrw = 9900; parsed.releaseUsd = 6.49;
+          }
+        }
+
         pendingAiData = parsed;
         formAiCropBox = normalizeCropBox(parsed.cropBox);
         openAiConfirmModal(parsed);
-        applyAiDataToForm();
-        if (el.fName && !el.fName.value.trim()) {
-          el.fName.value = parsed?.name || parsed?.brand || '미확인 제품';
+
+        const _foundDups = (typeof findDuplicateItems === 'function')
+          ? findDuplicateItems(parsed.brand, parsed.name, parsed.packageType)
+          : [];
+        if (_foundDups.length > 0) {
+          renderAiDuplicateWarning(parsed.brand, parsed.name);
+          showToast(`이미 보유 중인 동일/유사 제품 ${_foundDups.length}건이 있습니다! 확인해 주세요.`, true);
+        } else {
+          applyAiDataToForm();
+          if (el.fName && !el.fName.value.trim()) {
+            el.fName.value = parsed?.name || parsed?.brand || '미확인 제품';
+          }
         }
       } catch (err) {
         showToast(err?.message || 'AI 분석 중 오류가 발생했습니다.', true);
