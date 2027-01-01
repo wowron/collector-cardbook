@@ -2867,6 +2867,33 @@ JSON 스키마:
       const targetColors = extractColorSet(targetName);
       const targetCodes = extractUniqueCodes(targetName);
 
+      // 전 브랜드 공통 단품 / 멀티팩 / 풀세트 및 팩 수(예: 2팩 vs 5팩) 판별
+      const parsePackMeta = (name, setType = '단품', setItems = null) => {
+        const s = String(name || '');
+        let packCount = 0;
+        const mAfter = s.match(/(?:^|[^0-9#/:.-])(2|3|4|5|6|7|8|9|10|12|15|18|20|24|30|40|50)[-\s]?(?:pack|pk|gift\s*pack|giftpack|car\s*(?:gift\s*)?pack|car\s*set|cars|-car\b|pcs|pieces?|er(?:\s*set|\s*pack)?|팩|개입|피스|종\s*세트|대\s*세트)(?![a-z0-9가-힣])/i);
+        const mBefore = !mAfter && s.match(/(?:gift\s*pack|giftpack|multi[-\s]?pack|multipack|pack|팩)[-\s:]*(?:of\s*)?(2|3|4|5|6|7|8|9|10|12|15|18|20|24|30|40|50)(?![0-9a-z])/i);
+        if (mAfter) packCount = Number(mAfter[1]) || 0;
+        else if (mBefore) packCount = Number(mBefore[1]) || 0;
+
+        const hasMultiWord = /\b(?:gift\s*pack|giftpack|multi[-\s]?pack|multipack|gift\s*set|box\s*set|collector\s*set|starter\s*set|garage\s*set|play\s*set|playset|mega\s*pack|super\s*pack|double\s*pack|triple\s*pack|twin\s*pack|duo\s*pack|trio\s*pack|diorama|team\s*transport|bundle)\b|\b(?:2|3|4|5|6|7|8|9|10|12|15|18|20|24|30|40|50)[-\s]?er\b|(?:기프트\s*팩|기프트\s*세트|선물\s*세트|박스\s*세트|멀티\s*팩|더블\s*팩|트리플\s*팩|풀세트|세트)(?!\s*중\s*일부)/i.test(s);
+
+        const normalizedType = String(setType || '단품').trim();
+        const isPartial = normalizedType === '파셜';
+        const hasSetItems = Array.isArray(setItems) && setItems.length >= 2;
+        const isMulti = !isPartial && (normalizedType === '풀세트' || hasSetItems || packCount >= 2 || hasMultiWord);
+        return { isMulti, packCount, isPartial };
+      };
+
+      const isAiModalOpen = (typeof el !== 'undefined' && el.aiConfirmModal && !el.aiConfirmModal.classList.contains('hidden'));
+      const activeSetType = isAiModalOpen
+        ? (el.aiConfirmSetType?.value || '단품')
+        : ((typeof el !== 'undefined' && el.fSetType?.value) || '단품');
+      const activeSetItems = (isAiModalOpen && activeSetType !== '파셜' && typeof pendingAiData !== 'undefined' && Array.isArray(pendingAiData?.setItems))
+        ? pendingAiData.setItems
+        : null;
+      const targetPack = parsePackMeta(targetName, activeSetType, activeSetItems);
+
       const calcOverlap = (aTokens, bTokens) => {
         if (!aTokens.length || !bTokens.length) return 0;
         const setB = new Set(bTokens);
@@ -2903,36 +2930,49 @@ JSON 스키마:
           if (!hasCommonColor) continue;
         }
 
+        // 단품 ↔ 세트/멀티팩 불일치 또는 팩 수 불일치(예: 2팩 vs 5팩)면 일반 이름 유사도 비교 제외
+        const itemPack = parsePackMeta(itemName, item.setType, item.setItems);
+        const packTypeMismatch = targetPack.isMulti !== itemPack.isMulti;
+        const packCountMismatch = targetPack.isMulti && itemPack.isMulti &&
+          targetPack.packCount > 0 && itemPack.packCount > 0 &&
+          targetPack.packCount !== itemPack.packCount;
+        if (packCountMismatch) continue;
+
         let score = 0;
         let viaSet = '';
 
-        if (normTargetName && normTargetName === normItemName) {
-          score = brandMatch ? 1.0 : 0.92;
-        } else {
-          const itemTokens = tokenize(itemName);
-          const overlap = calcOverlap(targetTokens, itemTokens);
-          const coreTarget = targetTokens.join('');
-          const coreItem = itemTokens.join('');
-          const containsMatch = coreTarget.length >= 8 && coreItem.length >= 8 &&
-            (coreTarget === coreItem || (overlap >= 0.72 && (coreTarget.includes(coreItem) || coreItem.includes(coreTarget))));
+        if (!packTypeMismatch) {
+          if (normTargetName && normTargetName === normItemName) {
+            score = brandMatch ? 1.0 : 0.92;
+          } else {
+            const itemTokens = tokenize(itemName);
+            const overlap = calcOverlap(targetTokens, itemTokens);
+            const coreTarget = targetTokens.join('');
+            const coreItem = itemTokens.join('');
+            const containsMatch = coreTarget.length >= 8 && coreItem.length >= 8 &&
+              (coreTarget === coreItem || (overlap >= 0.72 && (coreTarget.includes(coreItem) || coreItem.includes(coreTarget))));
 
-          if (brandMatch && (overlap >= 0.78 || containsMatch)) {
-            score = Math.max(overlap, containsMatch ? 0.85 : 0);
-          } else if (!brandMatch && overlap >= 0.92) {
-            score = overlap * 0.9;
+            if (brandMatch && (overlap >= 0.78 || containsMatch)) {
+              score = Math.max(overlap, containsMatch ? 0.85 : 0);
+            } else if (!brandMatch && overlap >= 0.92) {
+              score = overlap * 0.9;
+            }
           }
         }
 
-        // 세트 구성품 대조: 신규 제품이 '단품'일 때만 기존 세트 구성품과 같은 브랜드 기준으로 대조 (2팩/세트 간 오탐 방지)
-        const activeSetType = (typeof el !== 'undefined' && el.aiConfirmModal && !el.aiConfirmModal.classList.contains('hidden'))
-          ? (el.aiConfirmSetType?.value || '단품')
-          : ((typeof el !== 'undefined' && el.fSetType?.value) || '단품');
-        const isTargetMulti = activeSetType !== '단품' ||
-          /\b(?:2|3|4|5|6|8|10|20)[-\s]?(?:pack|car\s*set|cars)\b|box\s*set|collector\s*set|diorama|team\s*transport|bundle|풀세트|세트/i.test(targetName);
-        if (score === 0 && brandMatch && !isTargetMulti && Array.isArray(item.setItems) && item.setItems.length) {
+        // 세트 구성품 대조: 신규 제품이 '단품/파셜'일 때만 기존 세트 구성품과 같은 브랜드·색상·번호 기준으로 대조
+        if (score === 0 && brandMatch && !targetPack.isMulti && Array.isArray(item.setItems) && item.setItems.length) {
           for (const sub of item.setItems) {
             const subName = String(sub?.name || '').trim();
             if (!subName) continue;
+            const subCodes = extractUniqueCodes(subName);
+            if (targetCodes.size > 0 && subCodes.size > 0 && !Array.from(targetCodes).some((c) => subCodes.has(c))) {
+              continue;
+            }
+            const subColors = extractColorSet(subName);
+            if (targetColors.size > 0 && subColors.size > 0 && !Array.from(targetColors).some((c) => subColors.has(c))) {
+              continue;
+            }
             const normSub = normalizeForSearch(subName);
             const subTokens = tokenize(subName);
             const subOverlap = calcOverlap(targetTokens, subTokens);
@@ -4654,6 +4694,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       const refreshAiDupCheck = () => renderAiDuplicateWarning(el.aiConfirmBrand?.value, el.aiConfirmName?.value);
       el.aiConfirmBrand?.addEventListener('input', refreshAiDupCheck);
       el.aiConfirmName?.addEventListener('input', refreshAiDupCheck);
+      el.aiConfirmSetType?.addEventListener('change', refreshAiDupCheck);
       el.aiConfirmDupList?.addEventListener('click', (e) => {
         const viewBtn = e.target.closest('[data-dup-view]');
         if (viewBtn) {
