@@ -2879,12 +2879,12 @@ JSON 스키마:
       el.fReleaseUsd.value = _ru ? _ru.toFixed(2) : '';
       el.fMarketKrw.value = _mk ? Math.round(_mk).toLocaleString('ko-KR') : '';
       el.fMarketUsd.value = _mu ? _mu.toFixed(2) : '';
-      el.fSignificance.value = (el.aiConfirmSignificance ? el.aiConfirmSignificance.value : (pendingAiData.significance || '')).trim();
-      el.fRealCar.value = (el.aiConfirmRealCar ? el.aiConfirmRealCar.value : (pendingAiData.realCar || '')).trim();
+      el.fSignificance.value = String(el.aiConfirmSignificance ? (el.aiConfirmSignificance.value ?? el.aiConfirmSignificance.textContent ?? '') : (pendingAiData.significance || '')).trim();
+      el.fRealCar.value = String(el.aiConfirmRealCar ? (el.aiConfirmRealCar.value ?? el.aiConfirmRealCar.textContent ?? '') : (pendingAiData.realCar || '')).trim();
 
       formPriceMeta = {
         type: pendingAiData.priceType || '추정 시세',
-        note: (el.aiConfirmPriceNote ? el.aiConfirmPriceNote.value : (pendingAiData.priceNote || '')).trim(),
+        note: String(el.aiConfirmPriceNote ? (el.aiConfirmPriceNote.value ?? el.aiConfirmPriceNote.textContent ?? '') : (pendingAiData.priceNote || '')).trim(),
         sources: [],
         lowestNewUrl: '',
         lowestNewLabel: ''
@@ -7429,7 +7429,7 @@ JSON:
           });
           if (isModal) {
             const noteEl = document.getElementById('aiConfirmPriceNote');
-            if (noteEl) noteEl.value = 'DB에서 선택한 공식 미피로 교체되어 기존 AI 추정 시세를 초기화했습니다.';
+            if (noteEl) { if ('value' in noteEl) noteEl.value = 'DB에서 선택한 공식 미피로 교체되어 기존 AI 추정 시세를 초기화했습니다.'; else noteEl.textContent = 'DB에서 선택한 공식 미피로 교체되어 기존 AI 추정 시세를 초기화했습니다.'; }
             const sumEl = document.getElementById('aiConfirmPriceSummary');
             if (sumEl) sumEl.textContent = '공식 미피 교체됨 · 시세는 필요 시 직접 입력하거나 조회해 주세요.';
           if (isModal && typeof pendingAiData === 'object' && pendingAiData) {
@@ -8048,7 +8048,7 @@ JSON:
           });
           if (isModal) {
             const noteEl = document.getElementById('aiConfirmPriceNote');
-            if (noteEl) noteEl.value = 'DB에서 선택한 공식 레고 세트로 교체되어 기존 AI 추정 시세를 초기화했습니다.';
+            if (noteEl) { if ('value' in noteEl) noteEl.value = 'DB에서 선택한 공식 레고 세트로 교체되어 기존 AI 추정 시세를 초기화했습니다.'; else noteEl.textContent = 'DB에서 선택한 공식 레고 세트로 교체되어 기존 AI 추정 시세를 초기화했습니다.'; }
             const sumEl = document.getElementById('aiConfirmPriceSummary');
             if (sumEl) sumEl.textContent = '공식 레고 세트 교체됨 · 시세는 필요 시 직접 입력하거나 조회해 주세요.';
           if (isModal && typeof pendingAiData === 'object' && pendingAiData) {
@@ -8387,7 +8387,7 @@ JSON:
           });
           if (isModal) {
             const noteEl = document.getElementById('aiConfirmPriceNote');
-            if (noteEl) noteEl.value = 'DB에서 선택한 공식 플레이모빌 세트로 교체되어 기존 AI 추정 시세를 초기화했습니다.';
+            if (noteEl) { if ('value' in noteEl) noteEl.value = 'DB에서 선택한 공식 플레이모빌 세트로 교체되어 기존 AI 추정 시세를 초기화했습니다.'; else noteEl.textContent = 'DB에서 선택한 공식 플레이모빌 세트로 교체되어 기존 AI 추정 시세를 초기화했습니다.'; }
             const sumEl = document.getElementById('aiConfirmPriceSummary');
             if (sumEl) sumEl.textContent = '공식 플레이모빌 세트 교체됨 · 시세는 필요 시 직접 입력하거나 조회해 주세요.';
           if (isModal && typeof pendingAiData === 'object' && pendingAiData) {
