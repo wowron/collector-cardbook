@@ -2440,34 +2440,41 @@
         img.src = dataUrl;
       });
     }
-    window.rotateFormPhoto = async function(idx, btnEl) {
+    window.rotateFormPhoto = async function() {
       try {
-        const card = btnEl ? btnEl.closest('div') : null;
-        const imgEl = card ? card.querySelector('img') : null;
-        const list = (typeof formPhotos !== 'undefined' && Array.isArray(formPhotos)) ? formPhotos : null;
-        let src = imgEl ? (imgEl.getAttribute('src') || '') : '';
-        if (!src && list && list[idx]) {
-          const it = list[idx];
-          src = typeof it === 'string' ? it : (it.dataUrl || it.url || '');
+        if (typeof formPhotoPool === 'undefined' || !formPhotoPool) {
+          showToast('회전할 사진 데이터를 찾지 못했습니다.', true);
+          return;
         }
+        const key = (typeof formSelectedKeys !== 'undefined' && Array.isArray(formSelectedKeys) && formSelectedKeys[0])
+          ? formSelectedKeys[0]
+          : 'original';
+        let src = '';
+        if (key === 'original' || key === 'ai' || key === 'official') {
+          src = formPhotoPool[key] || '';
+        } else if (String(key).startsWith('extra:')) {
+          const idx = parseInt(String(key).slice(6), 10);
+          src = (Array.isArray(formPhotoPool.extras) && formPhotoPool.extras[idx]) || '';
+        }
+        if (!src) src = formPhotoPool.original || '';
         if (!src || !src.startsWith('data:')) {
-          if (typeof showToast === 'function') showToast('회전할 사진 데이터를 찾지 못했습니다.', true);
+          showToast('회전할 사진이 없습니다.', true);
           return;
         }
         const rotated = await rotatePhotoDataUrl(src, 90);
-        if (imgEl) imgEl.src = rotated;
-        if (list && list[idx]) {
-          const it = list[idx];
-          if (typeof it === 'string') {
-            list[idx] = rotated;
-          } else {
-            if ('dataUrl' in it) it.dataUrl = rotated;
-            else it.url = rotated;
-          }
+        if (key === 'original' || key === 'ai' || key === 'official') {
+          formPhotoPool[key] = rotated;
+        } else if (String(key).startsWith('extra:')) {
+          const idx = parseInt(String(key).slice(6), 10);
+          if (Array.isArray(formPhotoPool.extras)) formPhotoPool.extras[idx] = rotated;
+        } else {
+          formPhotoPool.original = rotated;
         }
-        if (typeof showToast === 'function') showToast('사진을 90° 회전했습니다.');
+        renderFormPhotoPreview();
+        showToast('사진을 90° 회전했습니다.');
       } catch (e) {
         console.error(e);
+        showToast('사진 회전 중 오류가 발생했습니다.', true);
       }
     };
 
@@ -2483,7 +2490,10 @@
       el.photoPreviewWrap.classList.remove('hidden');
       el.photoPreviewWrap.innerHTML = `
         ${renderPhotoMarkup(imgs, formMultiCutLayout, 'h-full', formSubPhotoPos)}
-        <button id="btnClearFormPhoto" type="button" class="absolute top-2 ${formMultiCutLayout === 'pip' && formSubPhotoPos === 'tl' ? 'right-2' : 'left-2'} z-10 px-2 py-1 rounded-lg bg-black/65 hover:bg-black/80 text-white text-[10px] font-bold">사진 비우기</button>
+        <div class="absolute top-2 ${formMultiCutLayout === 'pip' && formSubPhotoPos === 'tl' ? 'right-2' : 'left-2'} z-10 flex items-center gap-1">
+          <button id="btnRotateFormPhoto" type="button" onclick="event.stopPropagation(); window.rotateFormPhoto();" class="px-2 py-1 rounded-lg bg-navy/80 hover:bg-navy text-white text-[10px] font-bold">↻ 회전</button>
+          <button id="btnClearFormPhoto" type="button" class="px-2 py-1 rounded-lg bg-black/65 hover:bg-black/80 text-white text-[10px] font-bold">사진 비우기</button>
+        </div>
       `;
       const clearBtn = $('btnClearFormPhoto');
       if (clearBtn) {
@@ -3662,7 +3672,24 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
       el.detailPackageBadge.textContent = item.packageType || '박스';
       el.detailPackageBadge.classList.toggle('hidden', !isMiniGtBrand(item.brand));
       el.detailTitle.textContent = item.name || '';
-      el.detailMetaLine.textContent = `${item.category || '다이캐스트'} · ${item.setType || '단품'}${item.location ? ` · 보관: ${item.location}` : ''}`;
+      el.detailMetaLine.textContent = `${item.category || '다이캐스트'} · ${item.setType || '단품'}`;
+      let _locFooter = document.getElementById('detailLocationFooter');
+      if (!_locFooter && el.detailRealCar && el.detailRealCar.parentElement) {
+        _locFooter = document.createElement('div');
+        _locFooter.id = 'detailLocationFooter';
+        _locFooter.className = 'hidden mt-3 pt-2.5 border-t border-line text-xs font-bold text-navy flex items-center justify-end gap-1.5';
+        el.detailRealCar.parentElement.parentElement?.appendChild(_locFooter);
+      }
+      if (_locFooter) {
+        const _locVal = (item.location || '').trim();
+        if (_locVal) {
+          _locFooter.innerHTML = `<span class="text-inkMuted font-semibold">보관 위치</span><span>${_locVal}</span>`;
+          _locFooter.classList.remove('hidden');
+        } else {
+          _locFooter.classList.add('hidden');
+          _locFooter.innerHTML = '';
+        }
+      }
 
       const imgs = (Array.isArray(item.images) && item.images.length) ? item.images : (item.image ? [item.image] : []);
       if (imgs.length > 0) {
