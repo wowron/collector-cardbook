@@ -6766,7 +6766,6 @@ JSON:
                 item._nm = normText(item.m);
                 item._tok = item._nm ? item._nm.split(' ').filter((w) => w.length >= 2) : [];
               });
-              window.__pmFigureSetNums = setIndex;
               return dbList;
             })
             .catch(() => {
@@ -6882,6 +6881,20 @@ JSON:
         const yearEl = document.getElementById('aiConfirmYear') || document.getElementById('fYear');
         if (autoFill && yearEl && it.y) {
           yearEl.value = String(it.y);
+        }
+        const nameEl = document.getElementById('aiConfirmName') || document.getElementById('fName');
+        const officialSn = String(it.sn || '').trim();
+        if (autoFill && nameEl && nameEl.value && /^#\d+$/.test(officialSn)) {
+          let curName = nameEl.value;
+          if (/team\s*transport/i.test(String(it.s || '')) && /team\s*transport\s*#?\s*\d+/i.test(curName)) {
+            curName = curName.replace(/(team\s*transport\s*)#?\s*\d+/i, `$1${officialSn}`);
+          } else if (/#\d+/.test(curName) && !curName.includes(officialSn)) {
+            curName = curName.replace(/#\d+/, (m) => (String(it.m || '').includes(m) ? m : officialSn));
+          }
+          if (curName !== nameEl.value) {
+            nameEl.value = curName;
+            if (typeof pendingAiData === 'object' && pendingAiData) pendingAiData.name = curName;
+          }
         }
 
         const sigEl = document.getElementById('aiConfirmSignificance') || document.getElementById('fSignificance');
@@ -7279,6 +7292,7 @@ JSON:
                 const full = `${item._sp} ${item._nm}`.trim();
                 item._tok = full ? full.split(' ').filter((w) => w.length >= 2) : [];
               });
+              window.__pmFigureSetNums = setIndex;
               return dbList;
             })
             .catch(() => {
