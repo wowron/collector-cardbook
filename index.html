@@ -359,6 +359,13 @@
     #photoModeSlider::-webkit-scrollbar { display: none; }
     /* === PHOTO_SLIDER_CSS_END === */
   
+      /* === RW_FILTER_FIX_START === */
+    #filterSection .filter-grid > button {
+      grid-column: 1 / -1 !important;
+      width: 100% !important;
+      white-space: nowrap !important;
+    }
+    /* === RW_FILTER_FIX_END === */
   </style>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <!-- === PWA_APP_HEAD_START === -->
@@ -7708,6 +7715,40 @@ JSON:
           handleMultiFiles(multiInput.files);
         }
       }, true);
+
+
+      // [사진 촬영] 연속 촬영 지원: 찍을 때마다 자동 분석하지 않고 목록에만 추가 -> 촬영 종료 후 [AI 분석] 클릭
+      const btnCam = document.getElementById('btnCamera');
+      const camIn = document.getElementById('cameraInput');
+      if (btnCam && camIn) {
+        btnCam.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (typeof lastImageActionBtnId !== 'undefined') lastImageActionBtnId = 'btnCamera';
+          camIn.value = '';
+          camIn.click();
+        }, true);
+
+        camIn.addEventListener('change', async (e) => {
+          e.stopImmediatePropagation();
+          if (!camIn.files || !camIn.files.length) return;
+          const urls = await readFilesAsDataUrls(camIn.files);
+          camIn.value = '';
+          if (!urls.length) return;
+          if (!Array.isArray(formPhotoPool.extras)) formPhotoPool.extras = [];
+          const cur = getOrderedPhotos();
+          urls.forEach((u) => {
+            if (!cur.includes(u)) cur.push(u);
+          });
+          formPhotoPool.original = cur[0] || '';
+          formPhotoPool.extras = cur.slice(1);
+          syncPoolKeys();
+          renderMultiGrid();
+          if (typeof showToast === 'function') {
+            showToast(`사진 ${cur.length}장 촬영 완료! 더 찍으려면 [사진 촬영], 끝났으면 [AI 분석]을 누르세요.`);
+          }
+        }, true);
+      }
 
       // AI 분석 버튼
       if (btnRunAnalyze) {
