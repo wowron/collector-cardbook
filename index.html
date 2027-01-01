@@ -2595,8 +2595,8 @@
         imgs.forEach(_pushUnique);
         const _sendImgs = _allRawImgs.slice(0, 5);
         for (let _i = 0; _i < _sendImgs.length; _i++) {
-          const _maxW = window._forceGooglePrecisionSearch ? 1280 : (_i === 0 ? 800 : 960);
-          const _comp = await compressImageDataUrl(_sendImgs[_i], _maxW, 0.76);
+          const _maxW = window._forceGooglePrecisionSearch ? 1600 : 1280;
+          const _comp = await compressImageDataUrl(_sendImgs[_i], _maxW, 0.82);
           const _part = dataUrlToInlinePart(_comp);
           if (_part) parts.push(_part);
         }
@@ -2604,12 +2604,12 @@
 
         const prompt = `당신은 다이캐스트(Hot Wheels, Mini GT, Tomica, Tarmac Works 등) 및 피규어(Bandai, Good Smile 등) 전문 감정사입니다.
 첨부된 사진(및 사용자 힌트)을 정밀 분석하여 반드시 순수 JSON 객체 하나만 반환하세요.
-${customHint ? `\n[사용자 수정 힌트]\n${customHint}\n` : ''}${backRaw ? '\n[뒷면/품번 사진 동봉]\n1번째 사진은 대표(앞면) 사진이며, 2번째 이후 사진들은 뒷면·바닥 품번(SKU)·박스·디테일 추가 정보 사진입니다. 모든 사진을 종합 대조해 정확히 판독하세요.\n' : ''}
+${customHint ? `\n[사용자 수정 힌트]\n${customHint}\n` : ''}${backRaw ? '\n[뒷면/품번 사진 동봉]\n1번째 사진은 대표(앞면) 사진이며, 2번째 이후 사진들은 뒷면·바닥 품번(SKU/5자리 Toy#)·동봉 차량 목록·박스 디테일 사진입니다. 앞면 번호가 굴곡·반사로 흐리더라도 뒷면의 5자리 Toy#·차량명·라인업 정보를 반드시 읽어 정확한 공식 #번호와 출시 연도를 확정하세요.\n' : ''}
 규칙:
 1. brand는 제조사 공식 영어 표기 기준(예: "Hot Wheels", "Mini GT", "Tomica", "LEGO", "Playmobil").
 1-1. name에는 브랜드명을 중복 기재하지 말고, 반드시 "시리즈 - #번호 - 제품명" 순서로 기재하세요(해당 사항이 없거나 사진에서 확인되지 않는 항목은 생략하고 절대 추측해 지어내지 마세요).
    - 번호 표기 규칙: "No.16"이나 "No. 16" 대신 반드시 "#16", "#632", "#76917"처럼 "#"과 숫자(또는 코드) 형태로 간결하게 기재하세요.
-   - Mini GT, Tomica, Hot Wheels Team Transport, LEGO, Playmobil 등 고유 번호 추적이 중요한 제품은 박스/패키지에 인쇄된 제품 번호를 반드시 "#번호"로 포함하세요(예: "Team Transport - #58 - ...", "#632 - Porsche 911 GT3", "Speed Champions - #76917 - ...").
+   - Mini GT, Tomica, Hot Wheels Team Transport, LEGO, Playmobil 등 고유 번호 추적이 중요한 제품은 앞면·뒷면 패키지에 실제로 인쇄된 제품 번호만 "#번호"로 포함하세요(형식 예: "Team Transport - #XX - 차량명"). 절대로 예시 숫자나 다른 제품의 번호를 추측·복사하지 말고, 앞면 번호가 굴곡·반사로 가려졌으면 뒷면의 5자리 고유 품번(Toy#/SKU)과 동봉 차량 조합을 바탕으로 정확한 공식 번호를 판독하세요. 끝내 확인 불가하면 번호는 추측해 적지 말고 생략하세요.
    - Hot Wheels 일반판(Mainline)이나 일반 프리미엄처럼 개별 번호가 덜 중요한 제품은 번호를 생략해도 되며, 단 카드·패키지의 공식 세부 버전(0/5 Chase, STH/TH, RLC, Elite 64, Zamac, Car Culture, Boulevard 등)은 시리즈/제품명에 정확히 반영하세요.
 2. category는 반드시 "다이캐스트", "피규어", "기타" 중 하나.
 3. 단, 촬영 시 장식장이나 별도 보관용 아크릴 케이스 안에 있는 모습을 보고 '스페셜 케이스/아크릴 케이스 포함 에디션'으로 단정하지 마세요. 반드시 실제 리테일(정품 출고) 제품 구성에 포함된 공식 케이스인지 여부까지 확인하여 packageType과 significance에 구분해 기록하세요.
