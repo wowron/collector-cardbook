@@ -2915,8 +2915,28 @@ JSON 스키마:
             const id = viewBtn.dataset.dupView;
             const found = items.find((x) => String(x.id) === String(id));
             if (found) {
+              const prevEditingId = (typeof editingId !== 'undefined') ? editingId : null;
               el.aiConfirmModal?.classList.add('hidden');
               if (typeof openDetailModal === 'function') openDetailModal(found);
+              const dModal = el.detailModal || document.getElementById('detailModal');
+              if (dModal) {
+                if (dModal._dupReturnObs) {
+                  try { dModal._dupReturnObs.disconnect(); } catch (_) {}
+                }
+                const obs = new MutationObserver(() => {
+                  if (dModal.classList.contains('hidden')) {
+                    obs.disconnect();
+                    dModal._dupReturnObs = null;
+                    const curEditingId = (typeof editingId !== 'undefined') ? editingId : null;
+                    const delOpen = !document.getElementById('deleteModal')?.classList.contains('hidden');
+                    if (!delOpen && curEditingId === prevEditingId && pendingAiData) {
+                      el.aiConfirmModal?.classList.remove('hidden');
+                    }
+                  }
+                });
+                dModal._dupReturnObs = obs;
+                obs.observe(dModal, { attributes: true, attributeFilter: ['class'] });
+              }
             }
             return;
           }
@@ -8977,15 +8997,78 @@ JSON:
   
     // === RW_STORAGE_LOCATION_START ===
     (function initStorageLocationHelper() {
+      const RECENT_LOC_KEY = 'rw_recent_locations_v1';
+      const readRecentLocs = () => {
+        try {
+          const arr = JSON.parse(localStorage.getItem(RECENT_LOC_KEY) || '[]');
+          return Array.isArray(arr) ? arr.map((v) => String(v || '').trim()).filter(Boolean) : [];
+        } catch (_) { return []; }
+      };
+      const bumpRecentLoc = (loc) => {
+        const v = String(loc || '').trim();
+        if (!v) return;
+        const next = [v, ...readRecentLocs().filter((x) => x !== v)].slice(0, 12);
+        try { localStorage.setItem(RECENT_LOC_KEY, JSON.stringify(next)); } catch (_) {}
+      };
+      const getOrderedLocations = () => {
+        const ordered = [];
+        const seen = new Set();
+        const pushLoc = (v) => {
+          const s = String(v || '').trim();
+          if (s && !seen.has(s)) { seen.add(s); ordered.push(s); }
+        };
+        readRecentLocs().forEach(pushLoc);
+        if (typeof items !== 'undefined' && Array.isArray(items)) {
+          const sortedItems = [...items].sort((a, b) =>
+            Number(b?.updatedAt || b?.createdAt || 0) - Number(a?.updatedAt || a?.createdAt || 0)
+          );
+          sortedItems.forEach((it) => pushLoc(it?.location));
+        }
+        return ordered.slice(0, 10);
+      };
+      const renderChipsForInput = (inputId, chipBoxId) => {
+        const inp = document.getElementById(inputId);
+        if (!inp) return;
+        if (!inp._recentLocBound) {
+          inp.addEventListener('change', () => {
+            bumpRecentLoc(inp.value);
+            syncLocationDatalist();
+          });
+          inp._recentLocBound = true;
+        }
+        let box = document.getElementById(chipBoxId);
+        if (!box) {
+          box = document.createElement('div');
+          box.id = chipBoxId;
+          box.className = 'flex items-center gap-1.5 overflow-x-auto pt-1.5 pb-0.5';
+          inp.insertAdjacentElement('afterend', box);
+        }
+        const locs = getOrderedLocations();
+        if (!locs.length) {
+          box.innerHTML = '';
+          box.classList.add('hidden');
+          return;
+        }
+        box.classList.remove('hidden');
+        box.innerHTML = locs.map((loc) =>
+          `<button type="button" data-loc-chip="${loc.replace(/"/g, '&quot;')}" class="shrink-0 px-2.5 py-1 rounded-full bg-ivory hover:bg-navy hover:text-white border border-line text-[11px] font-bold text-navy transition-colors">${loc.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</button>`
+        ).join('');
+        if (!box._chipClickBound) {
+          box.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-loc-chip]');
+            if (!btn) return;
+            const picked = btn.getAttribute('data-loc-chip') || '';
+            inp.value = picked;
+            bumpRecentLoc(picked);
+            inp.dispatchEvent(new Event('input', { bubbles: true }));
+            syncLocationDatalist();
+          });
+          box._chipClickBound = true;
+        }
+      };
       const syncLocationDatalist = () => {
-        const dl = document.getElementById('storageLocationList');
-        if (!dl || typeof items === 'undefined' || !Array.isArray(items)) return;
-        const locs = Array.from(new Set(
-          items.map((it) => String(it?.location || '').trim()).filter(Boolean)
-        )).sort((a, b) => a.localeCompare(b, 'ko'));
-        dl.innerHTML = locs
-          .map((loc) => `<option value="${loc.replace(/"/g, '&quot;')}"></option>`)
-          .join('');
+        renderChipsForInput('fLocation', 'fLocationChips');
+        renderChipsForInput('aiConfirmLocation', 'aiConfirmLocationChips');
       };
 
       const decorateCardsWithLocation = () => {
