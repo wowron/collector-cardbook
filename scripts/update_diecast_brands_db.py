@@ -1,8 +1,9 @@
 from html.parser import HTMLParser
 from pathlib import Path
-import json, re, sys, time, urllib.error, urllib.parse, urllib.request
+import json, re, sys, time, urllib.parse, urllib.request
 
 OUT_FILE = Path("diecast-brands-db.json")
+BRAND_KEYS = ("minigt", "poprace", "tarmac", "majorette", "tomica", "kyosho")
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
     "Accept": "application/json, text/html;q=0.9,*/*;q=0.8",
@@ -262,15 +263,147 @@ def scrape_majorette():
     print(f"✅ Majorette: {len(out):,}종")
     return out
 
+def _classify_tomica_series(page, code_up, hint=""):
+    blob = f"{page} {code_up} {hint}".lower()
+    if "vintage neo" in blob or re.search(r"\btlvn\b|\blv-n\d|\blvn\d", blob):
+        return "Tomica Limited Vintage Neo"
+    if "limited vintage" in blob or re.search(r"\btlv\b|\blv-\d", blob):
+        return "Tomica Limited Vintage"
+    if "premium" in blob or code_up.startswith(("TLP", "TP")):
+        return "Tomica Premium"
+    if "event" in blob or "factory" in blob:
+        return "Tomica Event Model"
+    if "shop" in blob or "assembly" in blob:
+        return "Tomica Shop"
+    if "dream" in blob:
+        return "Dream Tomica"
+    if "disney" in blob or "motors" in blob:
+        return "Disney Motors"
+    if "gift" in blob or "set" in blob:
+        return "Tomica Gift Set"
+    if "hyper" in blob:
+        return "Hyperseries"
+    if "no." in blob or "regular" in blob or "standard" in blob:
+        return "Tomica Regular"
+    return clean_text(page.replace("_", " "))[:60]
+
+def scrape_tomica():
+    api, records = "https://tomica.fandom.com/api.php", {}
+    seed = [
+        "List of Main Lineup Products",
+        "Tomica Premium (toyline)",
+        "Tomica Limited Vintage (toyline)",
+        "Tomica Limited Vintage Neo (toyline)",
+        "Tomica Limited (toyline)",
+        "Dream Tomica (toyline)",
+        "Disney Motors (toyline)",
+        "Tomica Event Model (toyline)",
+        "Tomica Shop (toyline)",
+        "Tomica Gift Set (toyline)",
+        "Tomica Premium Unlimited (toyline)",
+    ]
+    pages = []
+    try:
+        all_t = list_wiki_pages(api, limit=500)
+        ts = set(all_t)
+        pages = [s for s in seed if s in ts]
+        for t in all_t:
+            if len(pages) >= 120: break
+            if t in pages or ":" in t: continue
+            tl = t.lower()
+            if "(toyline)" in tl or re.search(r"list of (main lineup|tomica|dream|disney)", tl):
+                pages.append(t)
+    except Exception as e:
+        print(f"  ⚠️ Tomica 목록 경고: {e}")
+        pages = seed
+    for page in pages:
+        try: tables = fetch_wiki_tables(api, page)
+        except Exception: continue
+        py = extract_year(page, 0)
+        for tbl in tables:
+            if len(tbl) < 2: continue
+            h = [clean_text(x).lower() for _, x in tbl[0]]
+            cc = find_col(h, ["no.", "no", "number", "code", "sku", "item", "ref", "#"])
+            cn = find_col(h, ["name", "model", "car", "vehicle", "title", "release"])
+            cy = find_col(h, ["release", "year", "date", "debut"])
+            cs = find_col(h, ["series", "line", "category", "type", "scale"])
+            ccol = find_col(h, ["color", "colour", "livery", "note", "remarks"])
+            if cn < 0: continue
+            for row in tbl[1:]:
+                code, name = (cell_val(row, cc) if cc >= 0 else ""), cell_val(row, cn)
+                if not name or name.lower() in ("name", "model", "no.", "tba", "tbd"): continue
+                yr = extract_year(cell_val(row, cy), py)
+                cu = code.upper()
+                m_num = re.search(r"\b(?:LV-?N?|TLVN?|TLP|TP)?0*(\d{1,4}[A-Z]?)\b", cu)
+                num = m_num.group(1) if m_num else ""
+                series = cell_val(row, cs) or _classify_tomica_series(page, cu, cell_val(row, ccol))
+                key = f"{cu}|{series.lower()}|{name.lower()}|{yr}"
+                rec = make_rec("tomica", cu, name, yr, series, cell_val(row, ccol), num)
+                prev = records.get(key)
+                if not prev or (not prev.get("y") and rec.get("y")) or (len(rec["m"]) > len(prev["m"])):
+                    records[key] = rec
+        time.sleep(0.12)
+    out = list(records.values())
+    print(f"✅ Tomica (Regular/Premium/TLV/TLVN/기타): {len(out):,}종")
+    return out
+
+def scrape_kyosho():
+    records = {}
+    seed_urls = [
+        "https://dc.kyosho.com/en/",
+        "https://dc.kyosho.com/en/newitem.html",
+        "https://dc.kyosho.com/en/product.html",
+        "https://dc.kyosho.com/en/product.html?p=2",
+        "https://dc.kyosho.com/en/product.html?p=3",
+        "https://dc.kyosho.com/en/product.html?p=4",
+        "https://dc.kyosho.com/en/product.html?p=5",
+    ]
+    prod_re = re.compile(
+        r'href="(https://dc\.kyosho\.com/en/(k[sa]?\d{5}[a-z0-9-]*?)\.html)"[^>]*>(.*?)</a>',
+        re.I | re.S,
+    )
+    for url in seed_urls:
+        try:
+            req = urllib.request.Request(url, headers=HEADERS)
+            with urllib.request.urlopen(req, timeout=20) as r:
+                html = r.read().decode("utf-8", errors="ignore")
+        except Exception:
+            continue
+        for _, slug, inner in prod_re.findall(html):
+            code = slug.upper()
+            label = clean_text(re.sub(r"<[^>]+>", " ", inner))
+            if not label or len(label) < 4 or label.lower() in ("view", "more", "details", "new"):
+                continue
+            scale = ""
+            m_sc = re.search(r"(1\s*/\s*(?:12|18|43|64))", label)
+            if m_sc:
+                scale = m_sc.group(1).replace(" ", "")
+            series = f"Kyosho {scale}" if scale else "Kyosho Diecast"
+            rec = make_rec("kyosho", code, label, 0, series, "")
+            prev = records.get(code)
+            if not prev or len(rec["m"]) > len(prev["m"]):
+                records[code] = rec
+        time.sleep(0.2)
+    out = list(records.values())
+    print(f"✅ Kyosho (dc.kyosho.com/en): {len(out):,}종")
+    return out
+
 def main():
-    prev = {b: [] for b in ("minigt", "poprace", "tarmac", "majorette")}
+    prev = {b: [] for b in BRAND_KEYS}
     if OUT_FILE.exists():
         try:
             for x in json.loads(OUT_FILE.read_text(encoding="utf-8")):
                 if x.get("b") in prev: prev[x["b"]].append(x)
         except Exception: pass
     final_items = []
-    for key, fn in [("minigt", scrape_minigt), ("poprace", scrape_poprace), ("tarmac", scrape_tarmac), ("majorette", scrape_majorette)]:
+    for key, fn in [
+        ("minigt", scrape_minigt),
+        ("poprace", scrape_poprace),
+        ("tarmac", scrape_tarmac),
+        ("majorette", scrape_majorette),
+        ("tomica", scrape_tomica),
+        ("kyosho", scrape_kyosho),
+    ]:
         print(f"\n▶ [{key.upper()}] 수집 중...")
         try: items = fn()
         except Exception as e:
@@ -283,7 +416,7 @@ def main():
     final_items.sort(key=lambda x: (x["b"], x.get("t", ""), x.get("y", 0), x.get("m", "")))
     OUT_FILE.write_text(json.dumps(final_items, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"\n🎉 완료! 총 {len(final_items):,}종 -> {OUT_FILE.name} ({OUT_FILE.stat().st_size/1024:.1f} KB)")
-    for b in ("minigt", "poprace", "tarmac", "majorette"):
+    for b in BRAND_KEYS:
         cnt = sum(1 for x in final_items if x["b"] == b)
         smp = next((x for x in final_items if x["b"] == b), None)
         print(f"  - {b:10s}: {cnt:5,d}종 | 샘플: {smp}")

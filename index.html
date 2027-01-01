@@ -8791,15 +8791,17 @@ JSON:
     (function initDiecastBrandsDb() {
       let dbList = null;
       let dbPromise = null;
-      let byBrand = { minigt: [], poprace: [], tarmac: [], majorette: [] };
-      let codeIndex = { minigt: new Map(), poprace: new Map(), tarmac: new Map(), majorette: new Map() };
+      let byBrand = { minigt: [], poprace: [], tarmac: [], majorette: [], tomica: [], kyosho: [] };
+      let codeIndex = { minigt: new Map(), poprace: new Map(), tarmac: new Map(), majorette: new Map(), tomica: new Map(), kyosho: new Map() };
       let numIndexMinigt = new Map();
 
       const BRAND_LABEL = {
         minigt: 'Mini GT',
         poprace: 'Pop Race',
         tarmac: 'Tarmac Works',
-        majorette: 'Majorette'
+        majorette: 'Majorette',
+        tomica: 'Tomica',
+        kyosho: 'Kyosho'
       };
 
       const normText = (s) => String(s || '')
@@ -8815,6 +8817,8 @@ JSON:
           if (/pop\s*race|팝\s*레이스|팝레이스/.test(b)) return 'poprace';
           if (/tarmac|타막/.test(b)) return 'tarmac';
           if (/majorette|마조렛|마조레트/.test(b)) return 'majorette';
+          if (/tomica|토미카|tomitec|tomytec|takara\s*tomy/.test(b)) return 'tomica';
+          if (/kyosho|교쇼|쿄쇼/.test(b)) return 'kyosho';
           return '';
         }
         const all = `${name || ''} ${extra || ''}`.toLowerCase();
@@ -8822,6 +8826,8 @@ JSON:
         if (/pop\s*race|\bpr64[a-z0-9-]*\b/.test(all)) return 'poprace';
         if (/tarmac\s*works|\bt64[gpr]?-[a-z0-9-]+\b/.test(all)) return 'tarmac';
         if (/majorette|마조렛/.test(all)) return 'majorette';
+        if (/tomica|토미카|\btlv-?n?\b|\blv-?n?\d{2,3}[a-z]?\b/.test(all)) return 'tomica';
+        if (/kyosho|교쇼|\bk[s]?0\d{4}[a-z0-9]*\b/.test(all)) return 'kyosho';
         return '';
       };
 
@@ -8832,8 +8838,8 @@ JSON:
             .then((r) => (r.ok ? r.json() : []))
             .then((arr) => {
               dbList = Array.isArray(arr) ? arr : [];
-              byBrand = { minigt: [], poprace: [], tarmac: [], majorette: [] };
-              codeIndex = { minigt: new Map(), poprace: new Map(), tarmac: new Map(), majorette: new Map() };
+              byBrand = { minigt: [], poprace: [], tarmac: [], majorette: [], tomica: [], kyosho: [] };
+              codeIndex = { minigt: new Map(), poprace: new Map(), tarmac: new Map(), majorette: new Map(), tomica: new Map(), kyosho: new Map() };
               numIndexMinigt = new Map();
               dbList.forEach((it) => {
                 const bk = it && it.b;
@@ -8882,7 +8888,9 @@ JSON:
           minigt: /\b(?:MGT0*\d{1,4}|KHMG\d{2,4}|MGTS\d{2,4})\b/g,
           poprace: /\b(?:PR64[A-Z0-9-]{2,}|PRE[A-Z0-9-]{2,})\b/g,
           tarmac: /\b(?:T64[GPR]?-[A-Z0-9-]+|T43-[A-Z0-9-]+|T18-[A-Z0-9-]+)\b/g,
-          majorette: /\b\d{3}[A-Z](?:-\d)?\b/g
+          majorette: /\b\d{3}[A-Z](?:-\d)?\b/g,
+          tomica: /\b(?:LV-?N?\d{1,3}[A-Z]?|TLVN?\s*\d{1,3}[A-Z]?|TLP\d{1,3}|TP\d{1,3})\b/g,
+          kyosho: /\bK[S]?0\d{4}[A-Z0-9]*\b/g
         };
         const codes = rawAll.match(codePatterns[bk]) || [];
         for (const rawCode of codes) {
