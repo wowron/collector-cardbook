@@ -2440,21 +2440,31 @@
         img.src = dataUrl;
       });
     }
-    window.rotateFormPhoto = async function(idx) {
+    window.rotateFormPhoto = async function(idx, btnEl) {
       try {
+        const card = btnEl ? btnEl.closest('div') : null;
+        const imgEl = card ? card.querySelector('img') : null;
         const list = (typeof formPhotos !== 'undefined' && Array.isArray(formPhotos)) ? formPhotos : null;
-        if (!list || !list[idx]) return;
-        const item = list[idx];
-        const src = typeof item === 'string' ? item : (item.dataUrl || item.url || '');
-        if (!src || !src.startsWith('data:')) return;
-        const rotated = await rotatePhotoDataUrl(src, 90);
-        if (typeof item === 'string') {
-          list[idx] = rotated;
-        } else {
-          if ('dataUrl' in item) item.dataUrl = rotated;
-          else item.url = rotated;
+        let src = imgEl ? (imgEl.getAttribute('src') || '') : '';
+        if (!src && list && list[idx]) {
+          const it = list[idx];
+          src = typeof it === 'string' ? it : (it.dataUrl || it.url || '');
         }
-        if (typeof renderFormPhotoPreview === 'function') renderFormPhotoPreview();
+        if (!src || !src.startsWith('data:')) {
+          if (typeof showToast === 'function') showToast('회전할 사진 데이터를 찾지 못했습니다.', true);
+          return;
+        }
+        const rotated = await rotatePhotoDataUrl(src, 90);
+        if (imgEl) imgEl.src = rotated;
+        if (list && list[idx]) {
+          const it = list[idx];
+          if (typeof it === 'string') {
+            list[idx] = rotated;
+          } else {
+            if ('dataUrl' in it) it.dataUrl = rotated;
+            else it.url = rotated;
+          }
+        }
         if (typeof showToast === 'function') showToast('사진을 90° 회전했습니다.');
       } catch (e) {
         console.error(e);
