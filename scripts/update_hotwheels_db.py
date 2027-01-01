@@ -162,12 +162,22 @@ def parse_year_entries(html_text, year, region=""):
 
 # === RW_PREMIUM_COLLECTOR_START ===
 def _expand_grid(raw_rows):
+    if not raw_rows:
+        return []
+    # WikiTableParser가 이미 문자열 행으로 반환한 경우 그대로 사용
+    first_cell = raw_rows[0][0] if raw_rows[0] else None
+    if isinstance(first_cell, str):
+        return raw_rows
     grid = []
     spans = {}
     for r_idx, row in enumerate(raw_rows):
         out = []
         c_idx = 0
-        for text, rs, cs in row:
+        for cell in row:
+            if isinstance(cell, (tuple, list)) and len(cell) >= 3:
+                text, rs, cs = cell[0], int(cell[1] or 1), int(cell[2] or 1)
+            else:
+                text, rs, cs = str(cell), 1, 1
             while (r_idx, c_idx) in spans:
                 out.append(spans.pop((r_idx, c_idx)))
                 c_idx += 1
@@ -216,26 +226,30 @@ def _parse_premium_page(page_title, series_label, default_year=0, merge_by_toy=F
             continue
         header_idx = -1
         for i, r in enumerate(grid[:3]):
-            low = [c.lower().strip() for c in r]
+            low = [str(c).lower().strip() for c in r]
+            joined = " ".join(low)
             if any("toy" in c for c in low) and any(
-                k in " ".join(low) for k in ("model", "casting", "name", "vehicle", "car", "transporter")
+                k in joined for k in ("model", "casting", "name", "vehicle", "car", "transporter", "description")
             ):
                 header_idx = i
                 break
         if header_idx == -1:
             continue
 
-        hdr = [c.lower().strip() for c in grid[header_idx]]
+        hdr = [str(c).lower().strip() for c in grid[header_idx]]
         toy_i = next((i for i, h in enumerate(hdr) if "toy" in h), -1)
         model_i = next(
-            (i for i, h in enumerate(hdr) if any(k in h for k in ("model", "casting", "name", "vehicle", "car"))),
+            (i for i, h in enumerate(hdr) if any(k in h for k in ("model", "casting", "name", "vehicle", "car", "description")) and "transporter" not in h),
             -1,
         )
+        trans_i = next((i for i, h in enumerate(hdr) if "transporter" in h or "hauler" in h), -1)
+        if model_i == -1:
+            model_i = trans_i
         num_i = next(
             (
                 i for i, h in enumerate(hdr)
                 if i != toy_i and (
-                    h in ("#", "no.", "no", "number", "col#", "col #", "col.", "release #", "release", "series #", "set #")
+                    h in ("#", "no.", "no", "number", "col#", "col #", "col.", "release #", "release", "series #", "set #", "mix #")
                     or ("#" in h and "toy" not in h)
                 )
             ),
@@ -250,15 +264,19 @@ def _parse_premium_page(page_title, series_label, default_year=0, merge_by_toy=F
             if len(row) <= max(toy_i, model_i):
                 continue
             toy = _extract_toy_code(row[toy_i])
-            model = re.sub(r"\s+", " ", row[model_i]).strip()
+            model = re.sub(r"\s+", " ", str(row[model_i])).strip()
+            if trans_i != -1 and trans_i != model_i and trans_i < len(row):
+                tr_txt = re.sub(r"\s+", " ", str(row[trans_i])).strip()
+                if tr_txt and tr_txt.lower() not in ("tbd", "n/a", "-") and tr_txt.lower() not in model.lower():
+                    model = f"{model} / {tr_txt}" if model else tr_txt
             if not toy or not model or model.lower() in ("model name", "casting", "tbd", "n/a", "-"):
                 continue
 
-            num_raw = row[num_i].strip() if (num_i != -1 and num_i < len(row)) else ""
+            num_raw = str(row[num_i]).strip() if (num_i != -1 and num_i < len(row)) else ""
             num_clean = re.sub(r"^#\s*", "", num_raw).strip()
             yr = default_year
             if yr_i != -1 and yr_i < len(row):
-                m_yr = re.search(r"\b(19\d{2}|20\d{2})\b", row[yr_i])
+                m_yr = re.search(r"\b(19\d{2}|20\d{2})\b", str(row[yr_i]))
                 if m_yr:
                     yr = int(m_yr.group(1))
             if not yr:
@@ -266,7 +284,7 @@ def _parse_premium_page(page_title, series_label, default_year=0, merge_by_toy=F
                 if m_yr2:
                     yr = int(m_yr2.group(1))
 
-            sub_s = row[ser_i].strip() if (ser_i != -1 and ser_i < len(row)) else ""
+            sub_s = str(row[ser_i]).strip() if (ser_i != -1 and ser_i < len(row)) else ""
             ser_name = series_label
             if sub_s and sub_s.lower() not in (series_label.lower(), "tbd", "-"):
                 if series_label.lower() not in sub_s.lower():
@@ -312,19 +330,19 @@ def _parse_premium_page(page_title, series_label, default_year=0, merge_by_toy=F
 
 def collect_premium_lines(all_items, seen):
     cur_year = datetime.now().year
-    targets = []
-    # 1) Team Transport (2018 ~ 현재연도)
+    targets = [
+        # 통합 페이지 우선
+        ("Car_Culture:_Team_Transport", "Team Transport", 0, True),
+        ("Hot_Wheels_Boulevard", "Hot Wheels Boulevard", 0, False),
+        ("Elite_64", "Elite 64", 0, False),
+    ]
+    # 연도별 페이지 보완
     for y in range(2018, cur_year + 1):
         targets.append((f"{y}_Car_Culture:_Team_Transport", "Team Transport", y, True))
-    # 2) Car Culture (2016 ~ 현재연도)
     for y in range(2016, cur_year + 1):
         targets.append((f"{y}_Car_Culture", "Car Culture", y, False))
-    # 3) Boulevard (2012, 2013, 2020 ~ 현재연도)
     for y in [2012, 2013] + list(range(2020, cur_year + 1)):
         targets.append((f"{y}_Hot_Wheels_Boulevard", "Hot Wheels Boulevard", y, False))
-    # 4) Elite 64 (통합 페이지)
-    targets.append(("Elite_64", "Elite 64", 0, False))
-    # 5) HWC / RLC (2016 ~ 현재연도)
     for y in range(2016, cur_year + 1):
         targets.append((f"{y}_HWC/RLC_Releases", "RLC", y, False))
 
@@ -335,7 +353,7 @@ def collect_premium_lines(all_items, seen):
             rows = _parse_premium_page(page, label, default_year=yr, merge_by_toy=merge_toy)
             added = 0
             for it in rows:
-                dedup_key = (it["y"], it["t"].upper(), it["m"].lower(), it["c"])
+                dedup_key = (it["t"].upper(), it["m"].lower(), it["c"]) if it["t"] else (it["y"], "", it["m"].lower(), it["c"])
                 if dedup_key in seen:
                     continue
                 seen.add(dedup_key)
@@ -344,9 +362,9 @@ def collect_premium_lines(all_items, seen):
             if added:
                 totals[label] = totals.get(label, 0) + added
                 print(f"  ✅ {page}: +{added}건")
-        except Exception:
-            pass
-        time.sleep(0.25)
+        except Exception as e:
+            print(f"  ℹ️ {page} 건너뜀: {type(e).__name__}")
+        time.sleep(0.2)
 
     print("📦 프리미엄 라인 합계:", " / ".join(f"{k} {v}건" for k, v in totals.items()))
 # === RW_PREMIUM_COLLECTOR_END ===
