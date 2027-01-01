@@ -8786,6 +8786,308 @@ JSON:
     })();
     // === RW_UNDO_DELETE_END ===
 
+  
+    // === RW_DIECAST_BRANDS_DB_START ===
+    (function initDiecastBrandsDb() {
+      let dbList = null;
+      let dbPromise = null;
+      let byBrand = { minigt: [], poprace: [], tarmac: [], majorette: [] };
+      let codeIndex = { minigt: new Map(), poprace: new Map(), tarmac: new Map(), majorette: new Map() };
+      let numIndexMinigt = new Map();
+
+      const BRAND_LABEL = {
+        minigt: 'Mini GT',
+        poprace: 'Pop Race',
+        tarmac: 'Tarmac Works',
+        majorette: 'Majorette'
+      };
+
+      const normText = (s) => String(s || '')
+        .toLowerCase()
+        .replace(/['"`.,/\\()[\]{}:;!?+&_-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      const detectBrandKey = (brand, name, extra) => {
+        const b = String(brand || '').trim().toLowerCase();
+        if (b) {
+          if (/mini\s*gt|미니\s*지티|미니gt|kaido\s*house|카이도\s*하우스|tsm/.test(b)) return 'minigt';
+          if (/pop\s*race|팝\s*레이스|팝레이스/.test(b)) return 'poprace';
+          if (/tarmac|타막/.test(b)) return 'tarmac';
+          if (/majorette|마조렛|마조레트/.test(b)) return 'majorette';
+          return '';
+        }
+        const all = `${name || ''} ${extra || ''}`.toLowerCase();
+        if (/mini\s*gt|kaido\s*house|\bmgt0*\d{1,4}\b|\bkhmg\d{2,4}\b/.test(all)) return 'minigt';
+        if (/pop\s*race|\bpr64[a-z0-9-]*\b/.test(all)) return 'poprace';
+        if (/tarmac\s*works|\bt64[gpr]?-[a-z0-9-]+\b/.test(all)) return 'tarmac';
+        if (/majorette|마조렛/.test(all)) return 'majorette';
+        return '';
+      };
+
+      const loadDb = async () => {
+        if (dbList) return dbList;
+        if (!dbPromise) {
+          dbPromise = fetch('./diecast-brands-db.json', { cache: 'no-cache' })
+            .then((r) => (r.ok ? r.json() : []))
+            .then((arr) => {
+              dbList = Array.isArray(arr) ? arr : [];
+              byBrand = { minigt: [], poprace: [], tarmac: [], majorette: [] };
+              codeIndex = { minigt: new Map(), poprace: new Map(), tarmac: new Map(), majorette: new Map() };
+              numIndexMinigt = new Map();
+              dbList.forEach((it) => {
+                const bk = it && it.b;
+                if (!byBrand[bk]) return;
+                it._nm = normText(it.m);
+                it._tok = it._nm ? it._nm.split(' ').filter((w) => w.length >= 2) : [];
+                byBrand[bk].push(it);
+                const t = String(it.t || '').trim().toUpperCase();
+                if (t) {
+                  if (!codeIndex[bk].has(t)) codeIndex[bk].set(t, []);
+                  codeIndex[bk].get(t).push(it);
+                  const compact = t.replace(/[^A-Z0-9]/g, '');
+                  if (compact && compact !== t) {
+                    if (!codeIndex[bk].has(compact)) codeIndex[bk].set(compact, []);
+                    codeIndex[bk].get(compact).push(it);
+                  }
+                }
+                if (bk === 'minigt' && it.n) {
+                  const nKey = String(parseInt(it.n, 10) || it.n);
+                  if (!numIndexMinigt.has(nKey)) numIndexMinigt.set(nKey, []);
+                  numIndexMinigt.get(nKey).push(it);
+                }
+              });
+              return dbList;
+            })
+            .catch(() => {
+              dbList = [];
+              return dbList;
+            });
+        }
+        return dbPromise;
+      };
+
+      const findMatch = (brand, name, year, extra = '') => {
+        const bk = detectBrandKey(brand, name, extra);
+        if (!bk || !dbList || !dbList.length) return null;
+        const pool = byBrand[bk] || [];
+        if (!pool.length) return null;
+
+        const rawAll = `${name || ''} ${extra || ''}`.toUpperCase();
+        const yearNum = parseInt(String(year || '').replace(/\D/g, '').slice(0, 4), 10) || 0;
+        const cMap = codeIndex[bk];
+
+        // 1순위: 브랜드별 고유 품번(SKU) 정확 매칭
+        const codePatterns = {
+          minigt: /\b(?:MGT0*\d{1,4}|KHMG\d{2,4}|MGTS\d{2,4})\b/g,
+          poprace: /\b(?:PR64[A-Z0-9-]{2,}|PRE[A-Z0-9-]{2,})\b/g,
+          tarmac: /\b(?:T64[GPR]?-[A-Z0-9-]+|T43-[A-Z0-9-]+|T18-[A-Z0-9-]+)\b/g,
+          majorette: /\b\d{3}[A-Z](?:-\d)?\b/g
+        };
+        const codes = rawAll.match(codePatterns[bk]) || [];
+        for (const rawCode of codes) {
+          const hits = cMap.get(rawCode) || cMap.get(rawCode.replace(/[^A-Z0-9]/g, ''));
+          if (hits && hits.length) {
+            const best = (yearNum && hits.find((h) => Number(h.y) === yearNum)) || hits[hits.length - 1];
+            return { brandKey: bk, item: best, method: '품번 일치', score: 1.0 };
+          }
+        }
+
+        // 1-2순위 (Mini GT 전용): #632 형태 제품 번호 매칭
+        if (bk === 'minigt') {
+          const mHash = `${name || ''} ${extra || ''}`.match(/(?:#|no\.?\s*)(\d{1,4})\b/i);
+          if (mHash) {
+            const nKey = String(parseInt(mHash[1], 10));
+            const hits = numIndexMinigt.get(nKey);
+            if (hits && hits.length) {
+              const best = (yearNum && hits.find((h) => Number(h.y) === yearNum)) || hits[0];
+              return { brandKey: bk, item: best, method: '제품번호(#) 일치', score: 0.98 };
+            }
+          }
+        }
+
+        // 2순위: 순수 모델명 토큰 유사도 + 연도 매칭
+        const noise = new Set(['mini', 'gt', 'minigt', 'kaido', 'house', 'pop', 'race', 'poprace', 'tarmac', 'works', 'majorette', 'hobby64', 'global64', 'road64', 'diecast', '1/64', '64', 'lhd', 'rhd', 'set', 'pack', 'limited', 'edition']);
+        const qNorm = normText(String(name || '').replace(/#\d+/g, ' '));
+        if (!qNorm || qNorm.length < 3) return null;
+        const rawToks = qNorm.split(' ').filter((w) => w.length >= 2);
+        const cleanToks = rawToks.filter((w) => !noise.has(w));
+        const qToks = cleanToks.length >= 2 ? cleanToks : rawToks;
+        if (!qToks.length) return null;
+
+        let bestItem = null;
+        let bestScore = 0;
+        for (const it of pool) {
+          if (!it._nm) continue;
+          let score = 0;
+          if (it._nm === qNorm) {
+            score = 0.96;
+          } else if (qNorm.includes(it._nm) && it._nm.length >= 6) {
+            score = 0.84;
+          } else if (it._nm.includes(qNorm) && qNorm.length >= 6) {
+            score = 0.80;
+          } else {
+            const iSet = new Set(it._tok);
+            let overlap = 0;
+            for (const w of qToks) if (iSet.has(w)) overlap++;
+            if (overlap === 0) continue;
+            const union = new Set([...qToks, ...it._tok]).size || 1;
+            score = (overlap / union) * 0.65 + (overlap / Math.max(1, it._tok.length)) * 0.35;
+          }
+          if (yearNum && Number(it.y) === yearNum) score += 0.12;
+          else if (yearNum && it.y && Math.abs(Number(it.y) - yearNum) === 1) score += 0.04;
+          if (score > bestScore) {
+            bestScore = score;
+            bestItem = it;
+          }
+        }
+        if (bestItem && bestScore >= 0.78) {
+          return {
+            brandKey: bk,
+            item: bestItem,
+            method: yearNum && Number(bestItem.y) === yearNum ? '모델명+연도 일치' : '모델명 일치',
+            score: bestScore
+          };
+        }
+        return null;
+      };
+
+      const buildFactLine = (bk, it) => {
+        const label = BRAND_LABEL[bk] || bk;
+        const parts = [];
+        if (it.y) parts.push(`${it.y}년`);
+        if (it.s) parts.push(it.s);
+        if (it.n) parts.push(`#${it.n}`);
+        if (it.t) parts.push(`품번 ${it.t}`);
+        if (it.c) parts.push(it.c);
+        return `[${label} DB] ${parts.join(' · ') || it.m}`;
+      };
+
+      const formatOfficialName = (bk, it) => {
+        const prefix = [];
+        if (it.s) prefix.push(it.s);
+        if (it.n) prefix.push(`#${it.n}`);
+        else if (it.t && bk !== 'majorette') prefix.push(`#${it.t}`);
+        prefix.push(it.m);
+        return prefix.join(' - ');
+      };
+
+      const ensureBanner = () => {
+        const scroll = document.getElementById('aiConfirmScroll');
+        if (!scroll) return null;
+        let box = document.getElementById('diecastBrandsDbBanner');
+        if (!box) {
+          box = document.createElement('div');
+          box.id = 'diecastBrandsDbBanner';
+          box.className = 'hidden rounded-xl border border-sky-300 bg-sky-50/90 px-3 py-2 text-xs text-navy flex items-center justify-between gap-2';
+          scroll.prepend(box);
+        }
+        return box;
+      };
+
+      const applyMatchToModal = (match, autoFill = false) => {
+        if (!match || !match.item) return;
+        const { brandKey, item: it } = match;
+        const label = BRAND_LABEL[brandKey] || brandKey;
+        const factLine = buildFactLine(brandKey, it);
+        const yearEl = document.getElementById('aiConfirmYear') || document.getElementById('fYear');
+        if (autoFill && yearEl && it.y) yearEl.value = String(it.y);
+        const sigEl = document.getElementById('aiConfirmSignificance') || document.getElementById('fSignificance');
+        if (autoFill && sigEl) {
+          const reTag = new RegExp(`\\[${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} DB\\][^\\n]*`, 'g');
+          const cleaned = (sigEl.value || '').replace(reTag, '').trim();
+          sigEl.value = cleaned ? `${factLine}\n${cleaned}` : factLine;
+        }
+      };
+
+      const renderBanner = (match, applied = false) => {
+        const box = ensureBanner();
+        if (!box) return;
+        if (!match || !match.item) {
+          box.classList.add('hidden');
+          box.innerHTML = '';
+          return;
+        }
+        const { brandKey, item: it } = match;
+        const label = BRAND_LABEL[brandKey] || brandKey;
+        box.classList.remove('hidden');
+        box.innerHTML = `
+          <div class="min-w-0 leading-snug">
+            <div class="font-extrabold text-sky-900">✅ ${label} 공식 DB ${applied ? '자동 반영됨' : '발견'} (${match.method})</div>
+            <div class="text-[11px] text-navy/90 truncate">${it.y ? it.y + '년 · ' : ''}${it.m}${it.s ? ' · ' + it.s : ''}${it.n ? ' · #' + it.n : ''}${it.t ? ' · ' + it.t : ''}${it.c ? ' · ' + it.c : ''}</div>
+          </div>
+          <button id="btnApplyDiecastBrandDb" type="button" class="shrink-0 px-2.5 h-7 rounded-lg bg-navy text-white text-[11px] font-bold hover:opacity-90">${applied ? '공식명 적용' : '팩트 적용'}</button>
+        `;
+        const btn = box.querySelector('#btnApplyDiecastBrandDb');
+        if (btn) {
+          btn.addEventListener('click', () => {
+            const nameEl = document.getElementById('aiConfirmName');
+            if (nameEl) {
+              const officialName = formatOfficialName(brandKey, it);
+              nameEl.value = officialName;
+              if (typeof pendingAiData === 'object' && pendingAiData) pendingAiData.name = officialName;
+            }
+            applyMatchToModal(match, true);
+            renderBanner(match, true);
+            if (typeof showToast === 'function') showToast(`${label} 공식 DB 정보를 반영했습니다.`);
+          });
+        }
+      };
+
+      // openAiConfirmModal 래핑 (해당 4개 브랜드일 때만 지연 로딩 및 매칭)
+      if (typeof openAiConfirmModal === 'function' && !openAiConfirmModal._diecastBrandsWrapped) {
+        const _origOpen = openAiConfirmModal;
+        openAiConfirmModal = function (d) {
+          const b0 = d?.brand || '';
+          const n0 = d?.name || '';
+          const y0 = d?.year || d?.releaseYear || '';
+          const e0 = `${d?.significance || ''} ${d?.realCar || ''}`;
+          const bk = detectBrandKey(b0, n0, e0);
+
+          let preMatch = null;
+          if (bk && dbList && d) {
+            preMatch = findMatch(b0, n0, y0, e0);
+            if (preMatch && preMatch.item) {
+              const it = preMatch.item;
+              if (it.y) d.year = String(it.y);
+              const fl = buildFactLine(preMatch.brandKey, it);
+              const lbl = BRAND_LABEL[preMatch.brandKey] || preMatch.brandKey;
+              const reTag = new RegExp(`\\[${lbl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} DB\\][^\\n]*`, 'g');
+              const cleaned = String(d.significance || '').replace(reTag, '').trim();
+              d.significance = cleaned ? `${fl}\n${cleaned}` : fl;
+            }
+          }
+
+          const res = _origOpen.apply(this, arguments);
+
+          if (!bk) {
+            renderBanner(null, false);
+            return res;
+          }
+          if (preMatch) {
+            applyMatchToModal(preMatch, true);
+            renderBanner(preMatch, true);
+          } else {
+            renderBanner(null, false);
+            loadDb().then(() => {
+              const bVal = document.getElementById('aiConfirmBrand')?.value || b0;
+              const nVal = document.getElementById('aiConfirmName')?.value || n0;
+              const yVal = document.getElementById('aiConfirmYear')?.value || y0;
+              const sVal = document.getElementById('aiConfirmSignificance')?.value || e0;
+              const late = findMatch(bVal, nVal, yVal, sVal);
+              if (late) {
+                applyMatchToModal(late, true);
+                renderBanner(late, true);
+              }
+            });
+          }
+          return res;
+        };
+        openAiConfirmModal._diecastBrandsWrapped = true;
+      }
+    })();
+    // === RW_DIECAST_BRANDS_DB_END ===
+
   </script>
 </body>
 </html>

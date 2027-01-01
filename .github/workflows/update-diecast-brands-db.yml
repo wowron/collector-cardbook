@@ -1,0 +1,36 @@
+name: Update Diecast Brands DB (Mini GT, Pop Race, Tarmac, Majorette)
+
+on:
+  schedule:
+    - cron: '30 20 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-db:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run 4-brand diecast DB scraper
+        run: python3 scripts/update_diecast_brands_db.py
+
+      - name: Commit and push if updated
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet diecast-brands-db.json; then
+            git add diecast-brands-db.json
+            git commit -m "chore: update diecast-brands-db.json ($(date +'%Y-%m-%d'))"
+            git push
+          else
+            echo "변경 사항 없음"
+          fi
