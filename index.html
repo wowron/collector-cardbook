@@ -808,9 +808,9 @@
                   <button id="btnRunDualAnalyze" type="button" class="px-2.5 h-6 rounded-lg bg-navy text-white text-[10px] font-bold hover:opacity-90 whitespace-nowrap">AI 분석</button>
                 </div>
               </div>
-              <div id="rwMultiPhotoWrap" class="flex-1 min-h-0 flex flex-col justify-center overflow-y-auto">
+              <div id="rwMultiPhotoWrap" tabindex="0" class="flex-1 min-h-0 flex flex-col justify-center overflow-y-auto rounded-xl outline-none focus:ring-2 focus:ring-gulf/70 transition-all">
                 <div id="rwMultiEmpty" class="h-full rounded-xl border border-dashed border-line bg-white/80 flex flex-col items-center justify-center gap-1 cursor-pointer hover:border-gulf transition-colors px-3 text-center">
-                  <span class="text-[13px] font-extrabold text-navy">사진 여러 장 한 번에 선택</span>
+                  <span class="text-[13px] font-extrabold text-navy">사진 등록 영역 (클릭 후 Ctrl+V 붙여넣기)</span>
                   <span class="text-[11px] text-inkMuted">1장만 올려도 되고, 앞·뒤·바닥 등 여러 장 올려도 OK (1번만 저장)</span>
                 </div>
                 <div id="rwMultiGrid" class="hidden grid grid-cols-3 sm:grid-cols-4 gap-2 h-full content-start"></div>
@@ -4124,8 +4124,20 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
         lastImageActionBtnId = 'btnPaste';
         if (!el.multiCutModal.classList.contains('hidden')) {
           await addExtraPhotoFromFile(file);
+        } else if (formPhotoPool && formPhotoPool.original) {
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (typeof reader.result === 'string') {
+              formPhotoPool.extras = Array.isArray(formPhotoPool.extras) ? formPhotoPool.extras : [];
+              formPhotoPool.extras.push(reader.result);
+              window.dispatchEvent(new CustomEvent('rw-photo-rotated'));
+              showToast(`판독용 사진(${formPhotoPool.extras.length + 1}번)을 붙여 넣었습니다.`);
+            }
+          };
+          reader.readAsDataURL(file);
         } else {
           await setMainPhotoFromFile(file);
+          window.dispatchEvent(new CustomEvent('rw-photo-rotated'));
         }
       });
 
@@ -4143,11 +4155,11 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
               }
             }
           }
-          el.photoDropZone?.focus();
-          showToast('사진 영역을 누른 상태에서 Ctrl+V로 붙여 넣어 주세요.');
+          document.getElementById('rwMultiPhotoWrap')?.focus();
+          showToast('사진 등록 영역이 선택되었습니다. Ctrl+V로 붙여 넣어 주세요.');
         } catch {
-          el.photoDropZone?.focus();
-          showToast('브라우저 권한 제한으로 Ctrl+V를 직접 눌러 붙여 넣어 주세요.');
+          document.getElementById('rwMultiPhotoWrap')?.focus();
+          showToast('사진 등록 영역이 선택되었습니다. Ctrl+V를 눌러 붙여 넣어 주세요.');
         }
       });
 
@@ -8178,7 +8190,7 @@ JSON:
           </button>
         `;
 
-        gridBox.innerHTML = cardsHtml + addTileHtml;
+        gridBox.innerHTML = cardsHtml;
 
         gridBox.querySelectorAll('[data-rw-del]').forEach((btn) => {
           btn.addEventListener('click', (e) => {
@@ -8281,8 +8293,9 @@ JSON:
       };
 
       emptyBox.addEventListener('click', () => {
-        multiInput.value = '';
-        multiInput.click();
+        const wrap = document.getElementById('rwMultiPhotoWrap');
+        wrap?.focus();
+        if (typeof showToast === 'function') showToast('사진 등록 영역이 선택되었습니다. Ctrl+V로 붙여 넣어 주세요.');
       });
 
       // 기존 업로드 버튼(btnUpload)도 한 번에 여러 장 선택 가능하도록 연결
