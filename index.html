@@ -7951,6 +7951,7 @@ JSON:
             <div data-rw-idx="${idx}" title="${titleTip}" class="relative aspect-square rounded-xl ${borderCls} bg-white overflow-hidden cursor-pointer group">
               <img src="${src}" alt="사진 ${idx + 1}" class="w-full h-full object-contain" />
               ${badgeHtml}
+              <button type="button" data-rw-rot="${idx}" title="90° 회전" class="absolute top-1 left-1 w-6 h-6 rounded-full bg-navy/85 text-white text-[12px] font-bold flex items-center justify-center hover:bg-gulf shadow z-20">↻</button>
               <button type="button" data-rw-del="${idx}" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-navy/85 text-white text-[10px] font-bold flex items-center justify-center hover:bg-red-600">✕</button>
             </div>
           `;
@@ -7975,6 +7976,23 @@ JSON:
             formPhotoPool.extras = cur.slice(1);
             syncPoolKeys();
             renderMultiGrid();
+          });
+        });
+
+        gridBox.querySelectorAll('[data-rw-rot]').forEach((btn) => {
+          btn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            const rotIdx = Number(btn.dataset.rwRot);
+            const cur = getOrderedPhotos();
+            if (!cur[rotIdx]) return;
+            const rotated = await rotatePhotoDataUrl(cur[rotIdx], 90);
+            cur[rotIdx] = rotated;
+            formPhotoPool.original = cur[0] || '';
+            formPhotoPool.extras = cur.slice(1);
+            syncPoolKeys();
+            renderMultiGrid();
+            if (typeof showToast === 'function') showToast('사진을 90° 회전했습니다.');
           });
         });
 
