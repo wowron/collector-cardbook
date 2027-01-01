@@ -159,6 +159,198 @@ def parse_year_entries(html_text, year, region=""):
 
     return entries
 
+
+# === RW_PREMIUM_COLLECTOR_START ===
+def _expand_grid(raw_rows):
+    grid = []
+    spans = {}
+    for r_idx, row in enumerate(raw_rows):
+        out = []
+        c_idx = 0
+        for text, rs, cs in row:
+            while (r_idx, c_idx) in spans:
+                out.append(spans.pop((r_idx, c_idx)))
+                c_idx += 1
+            for dr in range(rs):
+                for dc in range(cs):
+                    if dr == 0:
+                        out.append(text)
+                    else:
+                        spans[(r_idx + dr, c_idx + dc)] = text
+            c_idx += cs
+        while (r_idx, c_idx) in spans:
+            out.append(spans.pop((r_idx, c_idx)))
+            c_idx += 1
+        grid.append(out)
+    return grid
+
+
+def _fetch_wiki_grids(page_title):
+    q = urllib.parse.quote(page_title, safe="/:_()")
+    api_url = f"https://hotwheels.fandom.com/api.php?action=parse&page={q}&prop=text&format=json"
+    req = urllib.request.Request(api_url, headers=HEADERS)
+    with urllib.request.urlopen(req, timeout=25) as resp:
+        data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+    html_txt = data.get("parse", {}).get("text", {}).get("*", "")
+    if not html_txt:
+        return []
+    parser = WikiTableParser()
+    parser.feed(html_txt)
+    return [_expand_grid(t) for t in parser.tables]
+
+
+def _extract_toy_code(text):
+    for tok in re.findall(r"\b[A-Z0-9]{5}\b", str(text or "").upper()):
+        if any(ch.isalpha() for ch in tok) and any(ch.isdigit() for ch in tok):
+            return tok
+    return ""
+
+
+def _parse_premium_page(page_title, series_label, default_year=0, merge_by_toy=False):
+    grids = _fetch_wiki_grids(page_title)
+    results = []
+    merged_map = {}
+
+    for grid in grids:
+        if len(grid) < 2:
+            continue
+        header_idx = -1
+        for i, r in enumerate(grid[:3]):
+            low = [c.lower().strip() for c in r]
+            if any("toy" in c for c in low) and any(
+                k in " ".join(low) for k in ("model", "casting", "name", "vehicle", "car", "transporter")
+            ):
+                header_idx = i
+                break
+        if header_idx == -1:
+            continue
+
+        hdr = [c.lower().strip() for c in grid[header_idx]]
+        toy_i = next((i for i, h in enumerate(hdr) if "toy" in h), -1)
+        model_i = next(
+            (i for i, h in enumerate(hdr) if any(k in h for k in ("model", "casting", "name", "vehicle", "car"))),
+            -1,
+        )
+        num_i = next(
+            (
+                i for i, h in enumerate(hdr)
+                if i != toy_i and (
+                    h in ("#", "no.", "no", "number", "col#", "col #", "col.", "release #", "release", "series #", "set #")
+                    or ("#" in h and "toy" not in h)
+                )
+            ),
+            -1,
+        )
+        ser_i = next((i for i, h in enumerate(hdr) if i != num_i and any(k in h for k in ("series", "mix", "line", "subset"))), -1)
+        yr_i = next((i for i, h in enumerate(hdr) if "year" in h), -1)
+        if toy_i == -1 or model_i == -1:
+            continue
+
+        for row in grid[header_idx + 1:]:
+            if len(row) <= max(toy_i, model_i):
+                continue
+            toy = _extract_toy_code(row[toy_i])
+            model = re.sub(r"\s+", " ", row[model_i]).strip()
+            if not toy or not model or model.lower() in ("model name", "casting", "tbd", "n/a", "-"):
+                continue
+
+            num_raw = row[num_i].strip() if (num_i != -1 and num_i < len(row)) else ""
+            num_clean = re.sub(r"^#\s*", "", num_raw).strip()
+            yr = default_year
+            if yr_i != -1 and yr_i < len(row):
+                m_yr = re.search(r"\b(19\d{2}|20\d{2})\b", row[yr_i])
+                if m_yr:
+                    yr = int(m_yr.group(1))
+            if not yr:
+                m_yr2 = re.search(r"\b(19\d{2}|20\d{2})\b", page_title)
+                if m_yr2:
+                    yr = int(m_yr2.group(1))
+
+            sub_s = row[ser_i].strip() if (ser_i != -1 and ser_i < len(row)) else ""
+            ser_name = series_label
+            if sub_s and sub_s.lower() not in (series_label.lower(), "tbd", "-"):
+                if series_label.lower() not in sub_s.lower():
+                    ser_name = f"{series_label} - {sub_s}"
+                else:
+                    ser_name = sub_s
+
+            if merge_by_toy:
+                key = (yr, toy)
+                if key not in merged_map:
+                    merged_map[key] = {
+                        "y": yr,
+                        "t": toy,
+                        "c": num_clean,
+                        "m": model,
+                        "s": series_label,
+                        "sn": f"#{num_clean}" if num_clean and num_clean[0].isdigit() else num_raw,
+                        "_models": [model],
+                    }
+                else:
+                    if model not in merged_map[key]["_models"]:
+                        merged_map[key]["_models"].append(model)
+                        merged_map[key]["m"] = " / ".join(merged_map[key]["_models"])
+                    if not merged_map[key]["c"] and num_clean:
+                        merged_map[key]["c"] = num_clean
+                        merged_map[key]["sn"] = f"#{num_clean}" if num_clean[0].isdigit() else num_raw
+            else:
+                results.append({
+                    "y": yr,
+                    "t": toy,
+                    "c": num_clean if "/" not in num_clean else "",
+                    "m": model,
+                    "s": ser_name,
+                    "sn": num_raw,
+                })
+
+    if merge_by_toy:
+        for obj in merged_map.values():
+            obj.pop("_models", None)
+            results.append(obj)
+    return results
+
+
+def collect_premium_lines(all_items, seen):
+    cur_year = datetime.now().year
+    targets = []
+    # 1) Team Transport (2018 ~ 현재연도)
+    for y in range(2018, cur_year + 1):
+        targets.append((f"{y}_Car_Culture:_Team_Transport", "Team Transport", y, True))
+    # 2) Car Culture (2016 ~ 현재연도)
+    for y in range(2016, cur_year + 1):
+        targets.append((f"{y}_Car_Culture", "Car Culture", y, False))
+    # 3) Boulevard (2012, 2013, 2020 ~ 현재연도)
+    for y in [2012, 2013] + list(range(2020, cur_year + 1)):
+        targets.append((f"{y}_Hot_Wheels_Boulevard", "Hot Wheels Boulevard", y, False))
+    # 4) Elite 64 (통합 페이지)
+    targets.append(("Elite_64", "Elite 64", 0, False))
+    # 5) HWC / RLC (2016 ~ 현재연도)
+    for y in range(2016, cur_year + 1):
+        targets.append((f"{y}_HWC/RLC_Releases", "RLC", y, False))
+
+    print("\n--- 프리미엄 / 컬렉터 라인 수집 시작 ---")
+    totals = {}
+    for page, label, yr, merge_toy in targets:
+        try:
+            rows = _parse_premium_page(page, label, default_year=yr, merge_by_toy=merge_toy)
+            added = 0
+            for it in rows:
+                dedup_key = (it["y"], it["t"].upper(), it["m"].lower(), it["c"])
+                if dedup_key in seen:
+                    continue
+                seen.add(dedup_key)
+                all_items.append(it)
+                added += 1
+            if added:
+                totals[label] = totals.get(label, 0) + added
+                print(f"  ✅ {page}: +{added}건")
+        except Exception:
+            pass
+        time.sleep(0.25)
+
+    print("📦 프리미엄 라인 합계:", " / ".join(f"{k} {v}건" for k, v in totals.items()))
+# === RW_PREMIUM_COLLECTOR_END ===
+
 def main():
     end_year = datetime.now().year + 1
     targets = [
@@ -191,6 +383,8 @@ def main():
         except Exception as e:
             print(f"⚠️ {label} 수집 실패: {e}")
         time.sleep(0.35)
+
+    collect_premium_lines(all_items, seen)
 
     # 안전장치: 위키 장애 등으로 수집량이 비정상이면 기존 DB 보호
     if len(all_items) < 3000:
