@@ -4053,6 +4053,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
     }
 
     function closeFormModal() {
+      try { if (typeof formPhotoPool !== 'undefined' && formPhotoPool) { formPhotoPool.extras = []; } } catch (_) {}
       el.formModal?.classList.add('hidden');
       editingId = null;
     }
@@ -6367,6 +6368,7 @@ JSON:
       }
 
       document.addEventListener('touchstart', (e) => {
+        if (['formModal', 'aiConfirmModal', 'detailModal', 'multiCutModal', 'settingsModal', 'deleteModal'].some((id) => { const m = document.getElementById(id); return m && !m.classList.contains('hidden'); })) return;
         if (refreshing || e.touches.length !== 1) return;
         const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
         if (scrollTop > 2) return;
@@ -6426,6 +6428,15 @@ JSON:
         if (!pulling) return;
         pulling = false;
 
+        const anyModalOpen = ['formModal', 'aiConfirmModal', 'detailModal', 'multiCutModal', 'settingsModal', 'deleteModal']
+          .some((id) => {
+            const m = document.getElementById(id);
+            return m && !m.classList.contains('hidden');
+          });
+        if (anyModalOpen) {
+          resetIndicator();
+          return;
+        }
         if (currentDist >= THRESHOLD) {
           refreshing = true;
           indicator.classList.add('ptr-animating', 'ptr-ready', 'ptr-loading');
