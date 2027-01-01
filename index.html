@@ -2730,7 +2730,8 @@ JSON 스키마:
 
       
       const _langRule = "\n- [언어 필수 규칙] significance(상품 특징 및 수집 의미)와 realCar(실차 설명)는 반드시 자연스러운 한국어와 필요한 영문 표기(모델명/코드 등)만 사용하세요. 일본어(히라가나/가타카나)나 중국어(한자)를 절대 섞지 마세요. (예: 소アラ -> 소아라)";
-      parts.push({ text: prompt + _pmHint + _setSeriesRule + _langRule });
+      const _yearRule = "\n- [출시 연도 필수 규칙] 카드 뒷면·하단·차체 바닥의 저작권/금형 연도(©2018, ©2020 등)는 실제 출시 연도가 아니므로 절대 year에 넣지 마세요. 반드시 해당 시리즈·번호(#122 등)와 뒷면 5자리 고유 품번(Toy#) 기준의 실제 발매 연도를 적으세요.";
+      parts.push({ text: prompt + _pmHint + _setSeriesRule + _langRule + _yearRule });
 
         const { data, model } = await callGeminiWithFallback({
           apiKey,
@@ -2896,7 +2897,6 @@ JSON 스키마:
       try {
         if (!parsed || !/hot\s*wheels/i.test(String(parsed.brand || ''))) return parsed;
         const setList = Array.isArray(parsed.setItems) ? parsed.setItems.map(s => String(s?.name || '').trim()).filter(Boolean) : [];
-        if (setList.length < 2) return parsed;
         let db = null;
         if (typeof loadHotWheelsDb === 'function') {
           db = await loadHotWheelsDb();
@@ -2908,6 +2908,67 @@ JSON 스키마:
           db = window.__hwDbCache;
         }
         if (!Array.isArray(db) || !db.length) return parsed;
+
+        // 단품 핫휠 DB 자동 검증 (1순위: 5자리 고유 품번 Toy#, 2순위: 시리즈+모델명 단일 연도 일치)
+        if (setList.length < 2) {
+          const normHw = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+          const fullText = `${parsed.significance || ''} ${parsed.name || ''}`;
+          const codeMatches = fullText.toUpperCase().match(/\b[A-Z0-9]{5}\b/g) || [];
+          const asstCodes = new Set(['FLF56', 'FPY86', 'GBW75', 'GJP78', 'HKF06', 'C4982', 'L2593']);
+          let matchedRow = null;
+          let matchedBy = '';
+
+          for (const code of codeMatches) {
+            if (asstCodes.has(code)) continue;
+            const hit = db.find((row) => String(row.t || row.toy || row.code || '').toUpperCase() === code);
+            if (hit) {
+              matchedRow = hit;
+              matchedBy = `품번 ${code}`;
+              break;
+            }
+          }
+
+          if (!matchedRow && parsed.name) {
+            const cleanName = String(parsed.name).replace(/#\s*\d+[a-z]?/gi, ' ');
+            const tokens = normHw(cleanName).split(' ').filter((w) => w.length >= 2);
+            if (tokens.length >= 2) {
+              const scored = [];
+              for (const row of db) {
+                const hay = normHw(`${row.s || row.series || ''} ${row.m || row.name || ''}`);
+                if (!hay) continue;
+                let hits = 0;
+                for (const tk of tokens) {
+                  if (hay.includes(tk)) hits += 1;
+                }
+                const ratio = hits / tokens.length;
+                if (hits >= 2 && ratio >= 0.75) {
+                  scored.push({ row, hits, ratio, y: Number(row.y || row.year || 0) });
+                }
+              }
+              if (scored.length) {
+                scored.sort((a, b) => (b.ratio - a.ratio) || (b.hits - a.hits) || (b.y - a.y));
+                const top = scored[0];
+                const sameTopYears = new Set(
+                  scored.filter((x) => x.ratio === top.ratio && x.hits === top.hits && x.y > 0).map((x) => x.y)
+                );
+                if (sameTopYears.size === 1) {
+                  matchedRow = top.row;
+                  matchedBy = '모델명 DB 일치';
+                }
+              }
+            }
+          }
+
+          if (matchedRow) {
+            const dbYear = Number(matchedRow.y || matchedRow.year || 0);
+            if (dbYear >= 1968 && dbYear <= 2030) {
+              parsed.year = dbYear;
+              const note = `DB ${matchedBy} 검증: ${dbYear}년`;
+              parsed.priceNote = parsed.priceNote ? `${parsed.priceNote} (${note})` : note;
+            }
+          }
+          return parsed;
+        }
 
         const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
         const targetNames = setList.map(norm).filter(x => x.length >= 4);
