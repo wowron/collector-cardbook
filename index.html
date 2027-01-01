@@ -2764,7 +2764,6 @@ JSON 스키마:
         if (el.fName && !el.fName.value.trim()) {
           el.fName.value = parsed?.name || parsed?.brand || '미확인 제품';
         }
-        showToast(`AI 분석 완료! 내용을 확인한 뒤 최종 저장을 눌러주세요. (${model})`);
       } catch (err) {
         showToast(err?.message || 'AI 분석 중 오류가 발생했습니다.', true);
       } finally {
