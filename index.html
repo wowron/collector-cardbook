@@ -2788,10 +2788,11 @@ JSON 스키마:
       const tokenize = (s) => Array.from(new Set(
         String(s || '')
           .toLowerCase()
+          .replace(/#\s*\d+[a-z]?/gi, ' ')
           .replace(/[^a-z0-9가-힣]+/g, ' ')
           .trim()
           .split(/\s+/)
-          .filter(w => w.length >= 2 || /^\d+$/.test(w))
+          .filter(w => w.length >= 2)
       ));
       const targetTokens = tokenize(targetName);
 
@@ -2859,15 +2860,49 @@ JSON 스키마:
     }
 
     function renderAiDuplicateWarning(brand, name) {
-      if (!el.aiConfirmDupWrap || !el.aiConfirmDupList) return;
+      const dupWrap = el.aiConfirmDupWrap || document.getElementById('aiConfirmDupWrap');
+      const dupList = el.aiConfirmDupList || document.getElementById('aiConfirmDupList');
+      if (!dupWrap || !dupList) return;
+      el.aiConfirmDupWrap = dupWrap;
+      el.aiConfirmDupList = dupList;
+
+      if (!dupList._dupActionBound) {
+        dupList.addEventListener('click', (e) => {
+          const viewBtn = e.target.closest('[data-dup-view]');
+          if (viewBtn) {
+            const id = viewBtn.dataset.dupView;
+            const found = items.find((x) => String(x.id) === String(id));
+            if (found) {
+              el.aiConfirmModal?.classList.add('hidden');
+              if (typeof openDetailModal === 'function') openDetailModal(found);
+            }
+            return;
+          }
+          const plusBtn = e.target.closest('[data-dup-plus]');
+          if (plusBtn) {
+            const id = plusBtn.dataset.dupPlus;
+            const found = items.find((x) => String(x.id) === String(id));
+            if (found) {
+              found.quantity = Math.max(1, parseNumeric(found.quantity || 1)) + 1;
+              if (typeof saveItems === 'function') saveItems();
+              if (typeof renderAll === 'function') renderAll();
+              el.aiConfirmModal?.classList.add('hidden');
+              if (typeof closeFormModal === 'function') closeFormModal();
+              if (typeof showToast === 'function') showToast(`기존 카드 수량을 ${found.quantity}개로 늘렸습니다.`);
+            }
+          }
+        });
+        dupList._dupActionBound = true;
+      }
+
       const dups = findDuplicateItems(brand, name);
       if (dups.length === 0) {
-        el.aiConfirmDupWrap.classList.add('hidden');
-        el.aiConfirmDupList.innerHTML = '';
+        dupWrap.classList.add('hidden');
+        dupList.innerHTML = '';
         return;
       }
 
-      el.aiConfirmDupList.innerHTML = dups.map(({ item, viaSet }) => {
+      dupList.innerHTML = dups.map(({ item, viaSet }) => {
         const thumb = (Array.isArray(item.images) && item.images[0]) || item.image || '';
         const qty = Math.max(1, parseNumeric(item.quantity || 1));
         const meta = [item.mint || 'MISB', item.year || '', `현재 ${qty}개 보유`].filter(Boolean).join(' · ');
@@ -4961,7 +4996,7 @@ JSON: {"status": "완전 구성 또는 누락 있음 또는 미확인", "missing
           const rawPkg = packageType || _activeDupPkg || el.fPackageType?.value || '';
           if (!rawPkg) return list;
           const targetPkg = rawPkg === '블리스터' ? '블리스터' : '박스';
-          return list.filter(it => (it?.packageType === '블리스터' ? '블리스터' : '박스') === targetPkg);
+          return list.filter(it => ((it?.item?.packageType ?? it?.packageType) === '블리스터' ? '블리스터' : '박스') === targetPkg);
         };
         findDuplicateItems._pkgWrapped = true;
       }
@@ -8183,9 +8218,7 @@ JSON:
           formPhotoPool.extras = cur.slice(1);
           syncPoolKeys();
           renderMultiGrid();
-          if (typeof showToast === 'function') {
-            showToast(`사진 ${cur.length}장 촬영 완료! 더 찍으려면 [사진 촬영], 끝났으면 [AI 분석]을 누르세요.`);
-          }
+
         }, true);
       }
 
